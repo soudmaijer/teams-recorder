@@ -14,6 +14,7 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 - **Summaries.** Summary, decisions, action items and open questions, made by a local model (Ollama, LM Studio) or a remote one (OpenRouter, OpenAI). The instructions to the model are editable.
 - **Model choice per meeting.** Settings holds the models you want to use and the defaults. Per meeting you pick one of them.
 - **Launch at login.**
+- **Automatic updates.** The app installs new releases itself (on by default).
 
 ## Requirements
 
@@ -31,6 +32,12 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 2. Open the DMG and drag **Teams Recorder** to **Applications**.
 3. Start the app. The app is not notarized by Apple, so macOS blocks it the first time. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the message about Teams Recorder.
 
+## Updates
+
+The app checks for a new release at start and every 6 hours. It downloads the update, checks that it is signed with the same certificate as the installed app, and restarts. During a call it waits until the call has ended. Turn it off, or check by hand, in **Instellingen → Algemeen → Automatisch bijwerken**.
+
+The app updates itself only when it is in `/Applications` or `~/Applications`. Version 0.1.0 has no updater: install 0.1.1 or later by hand once.
+
 ## Permissions
 
 The app asks for these permissions on first use:
@@ -45,7 +52,7 @@ The app asks for these permissions on first use:
 ## Usage
 
 - The menu bar icon shows a waveform while waiting, and a record symbol during a call.
-- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) configures models, endpoints, API keys and launch at login.
+- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) configures models, endpoints, API keys, launch at login and updates.
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
 
 <img src="docs/screenshots/settings.png" alt="Settings: launch at login, transcription models and remote provider" width="420">
@@ -107,3 +114,4 @@ The screenshots in this README show made-up demo data. Regenerate them with:
 | Meeting title for ad hoc calls | Accessibility API on the Teams windows. |
 | Transcription | `ffmpeg` and `whisper-cli`, or an OpenAI-compatible transcription API in 5-minute chunks. |
 | Summary | OpenAI-compatible chat completions API. |
+| Updates | GitHub Releases API, signature check with the Security framework. |
