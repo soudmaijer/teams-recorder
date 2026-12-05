@@ -9,23 +9,34 @@ final class SettingsStore: ObservableObject {
     private static let summaryDefaultsKey = "summarySettings"
     private static let summaryAPIKeyAccount = "summary-api-key"
 
+    /// False for the demo data of the screenshots: nothing is read from or written to disk or Keychain.
+    private let persistent: Bool
+
     @Published var transcription: TranscriptionSettings {
         didSet { save() }
     }
 
     @Published var remoteAPIKey: String {
-        didSet { KeychainStore.write(remoteAPIKey, for: Self.apiKeyAccount) }
+        didSet { if persistent { KeychainStore.write(remoteAPIKey, for: Self.apiKeyAccount) } }
     }
 
     @Published var summary: SummarySettings {
-        didSet { UserDefaults.standard.set(try? JSONEncoder().encode(summary), forKey: Self.summaryDefaultsKey) }
+        didSet { if persistent { UserDefaults.standard.set(try? JSONEncoder().encode(summary), forKey: Self.summaryDefaultsKey) } }
     }
 
     @Published var summaryAPIKey: String {
-        didSet { KeychainStore.write(summaryAPIKey, for: Self.summaryAPIKeyAccount) }
+        didSet { if persistent { KeychainStore.write(summaryAPIKey, for: Self.summaryAPIKeyAccount) } }
     }
 
-    init() {
+    init(persistent: Bool = true) {
+        self.persistent = persistent
+        guard persistent else {
+            transcription = TranscriptionSettings()
+            remoteAPIKey = ""
+            summary = SummarySettings()
+            summaryAPIKey = ""
+            return
+        }
         let data = UserDefaults.standard.data(forKey: Self.defaultsKey)
         transcription = data.flatMap { try? JSONDecoder().decode(TranscriptionSettings.self, from: $0) } ?? TranscriptionSettings()
         remoteAPIKey = KeychainStore.read(Self.apiKeyAccount) ?? ""
@@ -35,6 +46,7 @@ final class SettingsStore: ObservableObject {
     }
 
     private func save() {
+        guard persistent else { return }
         UserDefaults.standard.set(try? JSONEncoder().encode(transcription), forKey: Self.defaultsKey)
     }
 }

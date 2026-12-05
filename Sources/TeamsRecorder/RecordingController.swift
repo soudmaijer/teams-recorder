@@ -17,10 +17,13 @@ final class RecordingController: ObservableObject {
     private var microphoneRecorder: MicrophoneRecorder?
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "recording")
 
-    init(store: RecordingStore) {
+    /// `watchForCalls` is false only when rendering screenshots with demo data.
+    init(store: RecordingStore, watchForCalls: Bool = true) {
         self.store = store
         refreshRecordings()
-        Task { await start() }
+        if watchForCalls {
+            Task { await start() }
+        }
     }
 
     private func start() async {

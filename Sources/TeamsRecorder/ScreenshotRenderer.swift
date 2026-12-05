@@ -1,0 +1,154 @@
+import AppKit
+import AVFoundation
+import SwiftUI
+import TeamsRecorderCore
+
+/// Renders the app's windows with made-up demo data to PNG files, for the README.
+/// Run with `TeamsRecorder --screenshots <directory>`; the app exits when done.
+/// Nothing is recorded and no permissions are needed: the views are drawn off screen.
+@MainActor
+enum ScreenshotRenderer {
+    static func run(outputDirectory: URL) -> Never {
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.prohibited)
+        do {
+            try FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent("TeamsRecorderDemo-\(UUID().uuidString)")
+            let store = RecordingStore(root: root)
+            try DemoData.fill(store)
+
+            let settings = SettingsStore(persistent: false)
+            let models = ModelLibrary()
+            let controller = RecordingController(store: store, watchForCalls: false)
+            let transcription = TranscriptionService(store: store, settings: settings, models: models)
+            let summaries = SummaryService(store: store, settings: settings)
+
+            try render(
+                RecordingsView(controller: controller, transcription: transcription, summaries: summaries),
+                size: CGSize(width: 1180, height: 1150),
+                to: outputDirectory.appendingPathComponent("meetings.png")
+            )
+            try render(
+                SettingsView(settings: settings, models: models, transcription: transcription, summaries: summaries),
+                size: CGSize(width: 600, height: 720),
+                to: outputDirectory.appendingPathComponent("settings.png")
+            )
+            try? FileManager.default.removeItem(at: root)
+            print("Screenshots written to \(outputDirectory.path)")
+            exit(0)
+        } catch {
+            print("Screenshots failed: \(error)")
+            exit(1)
+        }
+    }
+
+    private static func render<Content: View>(_ view: Content, size: CGSize, to file: URL) throws {
+        let window = NSWindow(
+            contentRect: CGRect(origin: CGPoint(x: -10_000, y: -10_000), size: size),
+            styleMask: [.titled, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        window.titlebarAppearsTransparent = true
+        window.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        window.orderFrontRegardless()
+        // Let SwiftUI lay out, load lists and run onAppear before drawing.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+
+        guard let content = window.contentView,
+              let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds)
+        else { throw CocoaError(.fileWriteUnknown) }
+        content.cacheDisplay(in: content.bounds, to: bitmap)
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+        try png.write(to: file)
+        window.close()
+    }
+}
+
+/// Made-up meetings, people and conversations. No real data.
+private enum DemoData {
+    static func fill(_ store: RecordingStore) throws {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        func at(_ dayOffset: Int, _ hour: Int, _ minute: Int) -> Date {
+            calendar.date(byAdding: DateComponents(day: dayOffset, hour: hour, minute: minute), to: today)!
+        }
+
+        let anna = Participant(name: "Anna de Vries", email: "anna@example.com")
+        let mark = Participant(name: "Mark Jansen", email: "mark@example.com")
+        let sofie = Participant(name: "Sofie Bakker", email: "sofie@example.com")
+        let tom = Participant(name: "Tom Visser", email: "tom@example.com")
+
+        try add(store, start: at(-2, 14, 0), minutes: 25, title: "Architectuur-sync", organizer: tom, invitees: [mark])
+        try add(store, start: at(-1, 11, 30), minutes: 8, title: nil, organizer: nil, invitees: [], adHoc: true)
+        try add(store, start: at(-1, 9, 0), minutes: 45, title: "Klantoverleg Acme", organizer: sofie, invitees: [anna, tom])
+        try add(store, start: at(0, 13, 2), minutes: 4, title: "Mark Jansen", organizer: nil, invitees: [], adHoc: true)
+        let review = try add(
+            store, start: at(0, 10, 0), minutes: 32, title: "Sprint review", organizer: anna, invitees: [mark, sofie, tom]
+        )
+        // Newest meeting is shown first; give the sprint review the newest start so it is selected.
+        var selected = review
+        selected.metadata.startedAt = at(0, 15, 0)
+        selected.metadata.endedAt = at(0, 15, 32)
+        try store.save(selected)
+
+        try store.saveTranscript(transcript, for: selected)
+        try store.saveSummary(Summary(markdown: summary, engine: "Remote: anthropic/claude-sonnet-5.5", createdAt: Date()), for: selected)
+    }
+
+    @discardableResult
+    private static func add(
+        _ store: RecordingStore, start: Date, minutes: Double, title: String?,
+        organizer: Participant?, invitees: [Participant], adHoc: Bool = false
+    ) throws -> Recording {
+        var recording = try store.createRecording(startedAt: start)
+        recording.metadata.endedAt = start.addingTimeInterval(minutes * 60)
+        recording.metadata.title = title
+        recording.metadata.organizer = organizer
+        recording.metadata.invitees = invitees
+        recording.metadata.isAdHoc = adHoc
+        try store.save(recording)
+        try writeSilence(to: recording.teamsAudioFile, seconds: minutes * 60)
+        try writeSilence(to: recording.microphoneAudioFile, seconds: minutes * 60)
+        return recording
+    }
+
+    /// A short silent file, so the player shows the real duration control.
+    private static func writeSilence(to url: URL, seconds: Double) throws {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1)!
+        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        let frames = AVAudioFrameCount(min(seconds, 2) * format.sampleRate)
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
+        buffer.frameLength = frames
+        try file.write(from: buffer)
+    }
+
+    static let transcript = Transcript(
+        segments: [
+            TranscriptSegment(speaker: .others, start: 4, end: 9, text: "Goedemorgen allemaal. Zullen we beginnen met de demo van de nieuwe zoekfunctie?"),
+            TranscriptSegment(speaker: .me, start: 10, end: 16, text: "Ja, ik deel mijn scherm. Je kunt nu zoeken op onderwerp en op deelnemer."),
+            TranscriptSegment(speaker: .others, start: 17, end: 22, text: "Mooi. Werkt dat ook voor meetings van vorige maand?"),
+            TranscriptSegment(speaker: .me, start: 23, end: 28, text: "Ja, alle opnames worden doorzocht. Het blijft snel, ook met honderden meetings."),
+            TranscriptSegment(speaker: .others, start: 30, end: 37, text: "Dan stel ik voor dat we dit vrijdag uitrollen. Mark, kun jij de release notes schrijven?"),
+            TranscriptSegment(speaker: .others, start: 38, end: 41, text: "Doe ik, dan heb je ze donderdag."),
+            TranscriptSegment(speaker: .me, start: 42, end: 47, text: "Eén open punt: willen we de export naar PDF nog in deze sprint?"),
+        ],
+        engine: "Lokaal: large-v3-turbo",
+        language: "nl",
+        createdAt: Date()
+    )
+
+    static let summary = """
+        ## Samenvatting
+        Het team bekeek de demo van de nieuwe zoekfunctie. Zoeken werkt op onderwerp en deelnemer, over alle opnames. De functie gaat vrijdag live.
+
+        ## Besluiten
+        - De zoekfunctie wordt vrijdag uitgerold.
+
+        ## Actiepunten
+        - **Mark**: release notes schrijven (donderdag)
+
+        ## Open vragen
+        - Komt de export naar PDF nog in deze sprint?
+        """
+}

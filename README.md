@@ -2,6 +2,8 @@
 
 A native macOS menu bar app that records every Microsoft Teams call automatically, so you never forget to record or transcribe a meeting. Recordings stay on your Mac. Transcripts and summaries are made on demand, locally or with a remote provider of your choice.
 
+![Meeting overview with participants, transcript and summary](docs/screenshots/meetings.png)
+
 ## Features
 
 - **Automatic recording.** The app detects when the Teams desktop app uses the microphone and starts recording. It stops 10 seconds after the call ends.
@@ -46,6 +48,8 @@ The app asks for these permissions on first use:
 - **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) configures models, endpoints, API keys and launch at login.
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
 
+<img src="docs/screenshots/settings.png" alt="Settings: launch at login, transcription models and remote provider" width="420">
+
 Each meeting is stored in its own folder under `~/Library/Application Support/TeamsRecorder/Recordings/`:
 
 | File | Content |
@@ -78,6 +82,12 @@ To build a universal DMG (Apple Silicon and Intel) for a release:
 
 ```bash
 ./scripts/make-dmg.sh 0.1.0   # build/TeamsRecorder-0.1.0.dmg
+```
+
+The screenshots in this README show made-up demo data. Regenerate them with:
+
+```bash
+"$(swift build --show-bin-path)/TeamsRecorder" --screenshots docs/screenshots
 ```
 
 ## Logs
