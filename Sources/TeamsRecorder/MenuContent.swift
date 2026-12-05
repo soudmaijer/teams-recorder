@@ -3,6 +3,7 @@ import SwiftUI
 
 struct MenuContent: View {
     @ObservedObject var controller: RecordingController
+    @ObservedObject var updater: Updater
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -24,6 +25,11 @@ struct MenuContent: View {
             NSWorkspace.shared.open(controller.store.root)
         }
         SettingsLink { Text("Instellingen…") }
+        if let update = updater.available {
+            Button("Update \(update.version.description) installeren") {
+                Task { await updater.install() }
+            }
+        }
         Divider()
         Button("Stoppen") { NSApp.terminate(nil) }
     }

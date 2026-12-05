@@ -4,6 +4,7 @@ import TeamsRecorderCore
 /// The only place where providers and models are configured. Order is always Lokaal, then Remote.
 struct SettingsView: View {
     @ObservedObject var settings: SettingsStore
+    @ObservedObject var updater: Updater
     @ObservedObject var models: ModelLibrary
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
@@ -19,6 +20,8 @@ struct SettingsView: View {
                 if let error = launchAtLogin.lastError {
                     Text(error).foregroundStyle(.red)
                 }
+                Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)
+                UpdateRow(updater: updater)
             }
 
             Section("Transcriptie") {

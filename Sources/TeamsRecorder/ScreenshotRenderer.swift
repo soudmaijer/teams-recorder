@@ -29,7 +29,7 @@ enum ScreenshotRenderer {
                 to: outputDirectory.appendingPathComponent("meetings.png")
             )
             try render(
-                SettingsView(settings: settings, models: models, transcription: transcription, summaries: summaries),
+                SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries),
                 size: CGSize(width: 600, height: 720),
                 to: outputDirectory.appendingPathComponent("settings.png")
             )

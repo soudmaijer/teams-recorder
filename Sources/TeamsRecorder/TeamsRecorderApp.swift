@@ -8,6 +8,7 @@ struct TeamsRecorderApp: App {
     @StateObject private var models: ModelLibrary
     @StateObject private var transcription: TranscriptionService
     @StateObject private var summaries: SummaryService
+    @StateObject private var updater: Updater
 
     init() {
         if let index = CommandLine.arguments.firstIndex(of: "--screenshots"), index + 1 < CommandLine.arguments.count {
@@ -16,7 +17,11 @@ struct TeamsRecorderApp: App {
         let store = RecordingStore()
         let settings = SettingsStore()
         let models = ModelLibrary()
-        _controller = StateObject(wrappedValue: RecordingController(store: store))
+        let controller = RecordingController(store: store)
+        let updater = Updater(isRecording: { [weak controller] in controller?.activeRecording != nil })
+        updater.start()
+        _controller = StateObject(wrappedValue: controller)
+        _updater = StateObject(wrappedValue: updater)
         _settings = StateObject(wrappedValue: settings)
         _models = StateObject(wrappedValue: models)
         _transcription = StateObject(wrappedValue: TranscriptionService(store: store, settings: settings, models: models))
@@ -25,7 +30,7 @@ struct TeamsRecorderApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(controller: controller)
+            MenuContent(controller: controller, updater: updater)
         } label: {
             Image(systemName: controller.activeRecording == nil ? "waveform" : "record.circle.fill")
         }
@@ -35,7 +40,7 @@ struct TeamsRecorderApp: App {
         }
 
         Settings {
-            SettingsView(settings: settings, models: models, transcription: transcription, summaries: summaries)
+            SettingsView(settings: settings, updater: updater, models: models, transcription: transcription, summaries: summaries)
         }
     }
 }
