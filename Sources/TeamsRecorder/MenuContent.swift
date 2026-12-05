@@ -5,6 +5,7 @@ struct MenuContent: View {
     @ObservedObject var controller: RecordingController
     @ObservedObject var updater: Updater
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         if let recording = controller.activeRecording {
@@ -17,14 +18,15 @@ struct MenuContent: View {
         }
         Divider()
         Button("Opnames tonen") {
-            openWindow(id: "recordings")
-            NSApp.activate(ignoringOtherApps: true)
+            WindowFront.bring(identifierContaining: "recordings") { openWindow(id: "recordings") }
         }
         Button("Opnamemap openen") {
             try? FileManager.default.createDirectory(at: controller.store.root, withIntermediateDirectories: true)
             NSWorkspace.shared.open(controller.store.root)
         }
-        SettingsLink { Text("Instellingen…") }
+        Button("Instellingen…") {
+            WindowFront.bring(identifierContaining: "Settings") { openSettings() }
+        }
         if let update = updater.available {
             Button("Update \(update.version.description) installeren") {
                 Task { await updater.install() }
