@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Builds a universal app (Apple Silicon and Intel) and packs it into build/TeamsRecorder-<version>.dmg.
+#   ./scripts/make-dmg.sh 0.1.0
+set -euo pipefail
+cd "$(dirname "$0")/.."
+VERSION="${1:?Usage: $0 <version>}"
+
+plutil -replace CFBundleShortVersionString -string "$VERSION" Resources/Info.plist
+./scripts/build-app.sh universal
+
+STAGING=$(mktemp -d)
+trap 'rm -rf "$STAGING"' EXIT
+cp -R "build/Teams Recorder.app" "$STAGING/"
+ln -s /Applications "$STAGING/Applications"
+
+DMG="build/TeamsRecorder-$VERSION.dmg"
+rm -f "$DMG"
+hdiutil create -volname "Teams Recorder" -srcfolder "$STAGING" -format UDZO -quiet "$DMG"
+echo "Created $DMG"

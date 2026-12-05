@@ -1,0 +1,101 @@
+import SwiftUI
+import TeamsRecorderCore
+
+/// Shows the summary of a recording, or lets you make one.
+struct SummarySection: View {
+    let recording: Recording
+    @ObservedObject var service: SummaryService
+    /// Reloads the section when a transcript appears, so the button becomes useful.
+    let transcriptRevision: Int
+    @StateObject private var options: SummaryOptions
+
+    init(recording: Recording, service: SummaryService, transcriptRevision: Int) {
+        self.recording = recording
+        self.service = service
+        self.transcriptRevision = transcriptRevision
+        _options = StateObject(wrappedValue: SummaryOptions(choice: service.defaultChoice))
+    }
+
+    var body: some View {
+        let summary = service.revision >= 0 && transcriptRevision >= 0 ? service.summary(for: recording) : nil
+        let hasTranscript = transcriptRevision >= 0 && FileManager.default.fileExists(atPath: recording.transcriptFile.path)
+
+        DetailSection(title: "Samenvatting") {
+            VStack(alignment: .leading, spacing: 12) {
+                EngineChoicePicker(groups: service.choices, selection: $options.choice)
+                HStack {
+                    switch service.status[recording.id] {
+                    case .running:
+                        ProgressView().controlSize(.small)
+                        Text("Samenvatting maken").foregroundStyle(.secondary)
+                    case .failed(let message):
+                        summarizeButton(hasSummary: summary != nil)
+                        Text(message).foregroundStyle(.red).lineLimit(3)
+                    case nil:
+                        summarizeButton(hasSummary: summary != nil)
+                            .disabled(!hasTranscript)
+                        if !hasTranscript {
+                            Text("Maak eerst een transcript.").foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if let summary {
+                    Text("\(summary.engine) · \(summary.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    MarkdownView(markdown: summary.markdown)
+                }
+            }
+        }
+    }
+
+    private func summarizeButton(hasSummary: Bool) -> some View {
+        Button(hasSummary ? "Opnieuw samenvatten" : "Samenvatten") {
+            if let choice = options.choice { service.summarize(recording, using: choice) }
+        }
+        .disabled(options.choice == nil)
+    }
+}
+
+final class SummaryOptions: ObservableObject {
+    @Published var choice: EngineChoice?
+
+    init(choice: EngineChoice?) {
+        self.choice = choice
+    }
+}
+
+/// Renders the Markdown a summary uses: `##` headings, bullet lists and inline styling.
+struct MarkdownView: View {
+    let markdown: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(markdown.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
+                lineView(line)
+            }
+        }
+        .textSelection(.enabled)
+    }
+
+    @ViewBuilder
+    private func lineView(_ line: String) -> some View {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("#") {
+            Text(inline(trimmed.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)))
+                .font(.title3.bold())
+                .padding(.top, 6)
+        } else if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text("•")
+                Text(inline(String(trimmed.dropFirst(2))))
+            }
+        } else if !trimmed.isEmpty {
+            Text(inline(trimmed))
+        }
+    }
+
+    private func inline(_ text: String) -> AttributedString {
+        (try? AttributedString(markdown: text)) ?? AttributedString(text)
+    }
+}

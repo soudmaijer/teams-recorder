@@ -1,0 +1,97 @@
+import Foundation
+
+public enum Speaker: String, Codable {
+    case me
+    case others
+
+    public var label: String {
+        switch self {
+        case .me: "Ik"
+        case .others: "Anderen"
+        }
+    }
+}
+
+public struct TranscriptSegment: Codable, Equatable {
+    public var speaker: Speaker
+    public var start: TimeInterval
+    public var end: TimeInterval
+    public var text: String
+
+    public init(speaker: Speaker, start: TimeInterval, end: TimeInterval, text: String) {
+        self.speaker = speaker
+        self.start = start
+        self.end = end
+        self.text = text
+    }
+}
+
+public struct Transcript: Codable, Equatable {
+    public var segments: [TranscriptSegment]
+    /// Human-readable description of what produced the transcript, for example "Lokaal: large-v3-turbo".
+    public var engine: String
+    public var language: String
+    public var createdAt: Date
+
+    public init(segments: [TranscriptSegment], engine: String, language: String, createdAt: Date) {
+        self.segments = segments
+        self.engine = engine
+        self.language = language
+        self.createdAt = createdAt
+    }
+
+    /// Plain-text version with timestamps and speaker labels, for reading and for summarizing.
+    public var markdown: String {
+        segments.map { "[\(Self.timestamp($0.start))] **\($0.speaker.label):** \($0.text)" }
+            .joined(separator: "\n\n")
+    }
+
+    public static func timestamp(_ seconds: TimeInterval) -> String {
+        let total = Int(seconds)
+        let hours = total / 3600, minutes = (total % 3600) / 60, secs = total % 60
+        return hours > 0
+            ? String(format: "%d:%02d:%02d", hours, minutes, secs)
+            : String(format: "%02d:%02d", minutes, secs)
+    }
+}
+
+/// Text without a speaker or position yet, as returned by a transcription engine.
+public struct RawSegment: Equatable {
+    public var start: TimeInterval
+    public var end: TimeInterval
+    public var text: String
+
+    public init(start: TimeInterval, end: TimeInterval, text: String) {
+        self.start = start
+        self.end = end
+        self.text = text
+    }
+
+    public func shifted(by offset: TimeInterval) -> RawSegment {
+        RawSegment(start: start + offset, end: end + offset, text: text)
+    }
+}
+
+public enum TranscriptMerger {
+    /// Combines the segments of both tracks into one conversation, ordered by start time.
+    /// Empty segments and whisper's non-speech markers like "[BLANK_AUDIO]" are dropped.
+    public static func merge(others: [RawSegment], me: [RawSegment]) -> [TranscriptSegment] {
+        let tagged = others.map { ($0, Speaker.others) } + me.map { ($0, Speaker.me) }
+        return tagged
+            .map { segment, speaker in
+                TranscriptSegment(
+                    speaker: speaker,
+                    start: segment.start,
+                    end: segment.end,
+                    text: segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                )
+            }
+            .filter { !$0.text.isEmpty && !isNonSpeechMarker($0.text) }
+            .sorted { $0.start < $1.start }
+    }
+
+    static func isNonSpeechMarker(_ text: String) -> Bool {
+        let bracketed = (text.hasPrefix("[") && text.hasSuffix("]")) || (text.hasPrefix("(") && text.hasSuffix(")"))
+        return bracketed && !text.dropFirst().dropLast().contains(where: { $0 == "[" || $0 == "(" })
+    }
+}

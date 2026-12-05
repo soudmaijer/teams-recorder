@@ -1,0 +1,74 @@
+import SwiftUI
+import TeamsRecorderCore
+
+/// Picks one of the models configured in Settings, grouped as Lokaal, then Remote.
+struct EngineChoicePicker: View {
+    var title = "Model"
+    let groups: [EngineChoiceGroup]
+    @Binding var selection: EngineChoice?
+
+    var body: some View {
+        if groups.isEmpty {
+            Text("Geen modellen. Voeg ze toe in Instellingen.").foregroundStyle(.secondary)
+        } else {
+            Picker(title, selection: $selection) {
+                ForEach(groups) { group in
+                    Section(group.provider.label) {
+                        ForEach(group.choices) { choice in
+                            Text(choice.model).tag(Optional(choice))
+                        }
+                    }
+                }
+            }
+            .fixedSize()
+        }
+    }
+}
+
+/// Edits a list of model IDs in Settings: remove a model, or add one (typed or from suggestions).
+struct ModelListEditor: View {
+    @Binding var models: [String]
+    let suggestions: [String]
+    @StateObject private var draft = ModelDraft()
+
+    var body: some View {
+        ForEach(models, id: \.self) { model in
+            HStack {
+                Text(model)
+                Spacer()
+                Button {
+                    models.removeAll { $0 == model }
+                } label: {
+                    Image(systemName: "minus.circle")
+                }
+                .buttonStyle(.borderless)
+            }
+        }
+        HStack {
+            TextField("Model-ID toevoegen", text: $draft.text)
+                .onSubmit(add)
+            let remaining = suggestions.filter { !models.contains($0) }
+            if !remaining.isEmpty {
+                Menu("Suggesties") {
+                    ForEach(remaining, id: \.self) { suggestion in
+                        Button(suggestion) { models.append(suggestion) }
+                    }
+                }
+                .fixedSize()
+            }
+            Button("Voeg toe", action: add)
+                .disabled(draft.text.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+    }
+
+    private func add() {
+        let model = draft.text.trimmingCharacters(in: .whitespaces)
+        guard !model.isEmpty, !models.contains(model) else { return }
+        models.append(model)
+        draft.text = ""
+    }
+}
+
+final class ModelDraft: ObservableObject {
+    @Published var text = ""
+}

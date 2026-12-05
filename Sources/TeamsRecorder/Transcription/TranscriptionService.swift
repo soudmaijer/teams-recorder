@@ -1,0 +1,117 @@
+import Foundation
+import OSLog
+import TeamsRecorderCore
+
+/// Transcribes recordings in the background, one at a time.
+@MainActor
+final class TranscriptionService: ObservableObject {
+    enum Status: Equatable {
+        case running(String)
+        case failed(String)
+    }
+
+    @Published private(set) var status: [String: Status] = [:]
+    /// Bumped after a transcript is saved, so views reload it.
+    @Published private(set) var revision = 0
+
+    private let store: RecordingStore
+    private let settings: SettingsStore
+    private let models: ModelLibrary
+    private var queue: [(Recording, TranscriptionLanguage, EngineChoice)] = []
+    private var isWorking = false
+    private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
+
+    init(store: RecordingStore, settings: SettingsStore, models: ModelLibrary) {
+        self.store = store
+        self.settings = settings
+        self.models = models
+    }
+
+    func transcript(for recording: Recording) -> Transcript? {
+        store.loadTranscript(for: recording)
+    }
+
+    /// What you can pick per meeting: downloaded local models, then the remote models from Settings.
+    var choices: [EngineChoiceGroup] {
+        EngineChoices.grouped(
+            local: LocalWhisperModel.all.filter(models.isDownloaded).map(\.id),
+            remote: settings.transcription.remoteModels
+        )
+    }
+
+    var defaultChoice: EngineChoice? {
+        EngineChoices.resolve(settings.transcription.defaultChoice, in: choices)
+    }
+
+    func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice) {
+        guard status[recording.id].map({ if case .running = $0 { true } else { false } }) != true else { return }
+        status[recording.id] = .running("In de wachtrij")
+        queue.append((recording, language, choice))
+        Task { await processQueue() }
+    }
+
+    private func processQueue() async {
+        guard !isWorking else { return }
+        isWorking = true
+        while !queue.isEmpty {
+            let (recording, language, choice) = queue.removeFirst()
+            await transcribe(recording, language: language, choice: choice)
+        }
+        isWorking = false
+    }
+
+    private func transcribe(_ recording: Recording, language: TranscriptionLanguage, choice: EngineChoice) async {
+        let workDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("TeamsRecorder-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: workDirectory) }
+
+        do {
+            let transcriber = try makeTranscriber(choice)
+            let engine = choice.description
+            logger.info("Transcribing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
+
+            status[recording.id] = .running("Anderen transcriberen")
+            let others = try await transcribeTrack(recording.teamsAudioFile, with: transcriber, language: language, in: workDirectory, name: "others")
+            status[recording.id] = .running("Ik transcriberen")
+            let me = try await transcribeTrack(recording.microphoneAudioFile, with: transcriber, language: language, in: workDirectory, name: "me")
+
+            let transcript = Transcript(
+                segments: TranscriptMerger.merge(others: others, me: me),
+                engine: engine,
+                language: language.rawValue,
+                createdAt: Date()
+            )
+            try store.saveTranscript(transcript, for: recording)
+            status[recording.id] = nil
+            revision += 1
+            logger.info("Transcript saved with \(transcript.segments.count) segments")
+        } catch {
+            logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
+            status[recording.id] = .failed(error.localizedDescription)
+        }
+    }
+
+    private func transcribeTrack(
+        _ audio: URL, with transcriber: Transcriber, language: TranscriptionLanguage, in workDirectory: URL, name: String
+    ) async throws -> [RawSegment] {
+        guard FileManager.default.fileExists(atPath: audio.path) else { return [] }
+        let trackDirectory = workDirectory.appendingPathComponent(name)
+        try FileManager.default.createDirectory(at: trackDirectory, withIntermediateDirectories: true)
+        return try await transcriber.transcribe(audio, language: language, workDirectory: trackDirectory)
+    }
+
+    private func makeTranscriber(_ choice: EngineChoice) throws -> Transcriber {
+        let converter = try AudioConverter()
+        switch choice.provider {
+        case .local:
+            guard let model = LocalWhisperModel.named(choice.model), models.isDownloaded(model) else {
+                throw RemoteTranscriber.Failure(message: "Model \(choice.model) is niet gedownload. Download het in Instellingen.")
+            }
+            return try WhisperCppTranscriber(model: models.file(for: model), converter: converter)
+        case .remote:
+            guard let baseURL = URL(string: settings.transcription.remoteBaseURL), !settings.remoteAPIKey.isEmpty else {
+                throw RemoteTranscriber.Failure(message: "Vul de URL en API-sleutel van de remote provider in bij Instellingen.")
+            }
+            return RemoteTranscriber(baseURL: baseURL, model: choice.model, apiKey: settings.remoteAPIKey, converter: converter)
+        }
+    }
+}

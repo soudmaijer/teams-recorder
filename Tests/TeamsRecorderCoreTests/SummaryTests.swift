@@ -1,0 +1,61 @@
+import Foundation
+import Testing
+@testable import TeamsRecorderCore
+
+struct SummaryTests {
+    let transcript = Transcript(
+        segments: [TranscriptSegment(speaker: .others, start: 0, end: 2, text: "Zullen we de release vrijdag doen?")],
+        engine: "Lokaal: small", language: "nl", createdAt: Date()
+    )
+
+    @Test func buildsMessagesWithMeetingDetailsAndTranscript() {
+        let metadata = RecordingMetadata(
+            startedAt: Date(timeIntervalSince1970: 1_700_000_000),
+            title: "Release-overleg",
+            organizer: Participant(name: "Piet"),
+            invitees: [Participant(name: "Kees")]
+        )
+        let messages = SummaryPrompt.messages(instructions: "Vat samen.", metadata: metadata, transcript: transcript)
+
+        #expect(messages.map(\.role) == ["system", "user"])
+        #expect(messages[0].content == "Vat samen.")
+        #expect(messages[1].content.contains("Onderwerp: Release-overleg"))
+        #expect(messages[1].content.contains("Genodigden: Piet, Kees"))
+        #expect(messages[1].content.contains("Soort: geplande meeting"))
+        #expect(messages[1].content.hasSuffix("[00:00] **Anderen:** Zullen we de release vrijdag doen?"))
+    }
+
+    @Test func leavesOutInviteesForAdHocCall() {
+        let metadata = RecordingMetadata(startedAt: Date(), isAdHoc: true)
+        let user = SummaryPrompt.messages(instructions: "", metadata: metadata, transcript: transcript)[1].content
+        #expect(user.contains("Soort: ad-hoc call"))
+        #expect(!user.contains("Genodigden"))
+    }
+
+    @Test func parsesChatCompletionContent() throws {
+        let json = ###"{"id":"x","choices":[{"index":0,"message":{"role":"assistant","content":"## Samenvatting\nKort."}}]}"###
+        #expect(try ChatCompletionParser.content(from: Data(json.utf8)) == "## Samenvatting\nKort.")
+    }
+
+    @Test func stripsThinkingFromReasoningModels() throws {
+        let json = ###"{"choices":[{"message":{"content":"<think>hmm</think>\n\n## Samenvatting\nKort."}}]}"###
+        #expect(try ChatCompletionParser.content(from: Data(json.utf8)) == "## Samenvatting\nKort.")
+    }
+
+    @Test func rejectsEmptyAnswer() {
+        let json = #"{"choices":[{"message":{"content":null}}]}"#
+        #expect(throws: ChatCompletionParser.Failure.self) { try ChatCompletionParser.content(from: Data(json.utf8)) }
+    }
+
+    @Test func settingsPickEndpointPerProvider() {
+        let settings = SummarySettings()
+        #expect(settings.baseURL(for: EngineChoice(provider: .remote, model: "x")) == "https://openrouter.ai/api/v1")
+        #expect(settings.baseURL(for: EngineChoice(provider: .local, model: "x")) == "http://localhost:11434/v1")
+    }
+
+    @Test func decodesOlderSettingsWithDefaults() throws {
+        let settings = try JSONDecoder().decode(SummarySettings.self, from: Data(#"{"remoteBaseURL":"https://example.com/v1"}"#.utf8))
+        #expect(settings.remoteBaseURL == "https://example.com/v1")
+        #expect(settings.localModels == ["qwen3:14b"])
+    }
+}

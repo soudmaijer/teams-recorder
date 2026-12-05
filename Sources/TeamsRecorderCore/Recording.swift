@@ -1,0 +1,100 @@
+import Foundation
+
+public struct Participant: Codable, Equatable, Hashable {
+    public var name: String
+    public var email: String?
+
+    public init(name: String, email: String? = nil) {
+        self.name = name
+        self.email = email
+    }
+}
+
+public struct RecordingMetadata: Codable, Equatable {
+    public var startedAt: Date
+    public var endedAt: Date?
+    public var title: String?
+    public var organizer: Participant?
+    public var invitees: [Participant]
+    /// True when no calendar meeting matched the call, for example a "Meet now" call.
+    public var isAdHoc: Bool
+
+    public init(
+        startedAt: Date,
+        endedAt: Date? = nil,
+        title: String? = nil,
+        organizer: Participant? = nil,
+        invitees: [Participant] = [],
+        isAdHoc: Bool = false
+    ) {
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.title = title
+        self.organizer = organizer
+        self.invitees = invitees
+        self.isAdHoc = isAdHoc
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
+        title = try container.decodeIfPresent(String.self, forKey: .title)
+        organizer = try container.decodeIfPresent(Participant.self, forKey: .organizer)
+        invitees = try container.decodeIfPresent([Participant].self, forKey: .invitees) ?? []
+        isAdHoc = try container.decodeIfPresent(Bool.self, forKey: .isAdHoc) ?? false
+    }
+
+    public var duration: TimeInterval? {
+        endedAt.map { $0.timeIntervalSince(startedAt) }
+    }
+
+    public var displayTitle: String {
+        guard let title, !title.isEmpty else { return "Teams-call" }
+        return title
+    }
+
+    /// Organizer first, then the other invitees, without duplicates.
+    public var participants: [Participant] {
+        var seen = Set<String>()
+        return ([organizer].compactMap { $0 } + invitees).filter { participant in
+            seen.insert((participant.email ?? participant.name).lowercased()).inserted
+        }
+    }
+}
+
+public struct Recording: Identifiable, Equatable, Hashable {
+    public let folder: URL
+    public var metadata: RecordingMetadata
+
+    public init(folder: URL, metadata: RecordingMetadata) {
+        self.folder = folder
+        self.metadata = metadata
+    }
+
+    public var id: String { folder.lastPathComponent }
+    public var teamsAudioFile: URL { folder.appendingPathComponent(RecordingFiles.teamsAudio) }
+    public var microphoneAudioFile: URL { folder.appendingPathComponent(RecordingFiles.microphoneAudio) }
+    public var transcriptFile: URL { folder.appendingPathComponent(RecordingFiles.transcript) }
+    public var transcriptMarkdownFile: URL { folder.appendingPathComponent(RecordingFiles.transcriptMarkdown) }
+    public var summaryFile: URL { folder.appendingPathComponent(RecordingFiles.summary) }
+    public var summaryMarkdownFile: URL { folder.appendingPathComponent(RecordingFiles.summaryMarkdown) }
+
+    public static func == (lhs: Recording, rhs: Recording) -> Bool {
+        lhs.id == rhs.id && lhs.metadata == rhs.metadata
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+    }
+}
+
+public enum RecordingFiles {
+    public static let metadata = "meta.json"
+    public static let teamsAudio = "teams.m4a"
+    public static let microphoneAudio = "microphone.m4a"
+    public static let transcript = "transcript.json"
+    public static let transcriptMarkdown = "transcript.md"
+    public static let summary = "summary.json"
+    public static let summaryMarkdown = "summary.md"
+}

@@ -1,0 +1,115 @@
+import SwiftUI
+import TeamsRecorderCore
+
+/// Main window: meetings grouped per day on the left, details of the selected meeting on the right.
+struct RecordingsView: View {
+    @ObservedObject var controller: RecordingController
+    @ObservedObject var transcription: TranscriptionService
+    @ObservedObject var summaries: SummaryService
+    @StateObject private var viewState = RecordingsViewState()
+
+    private var sections: [RecordingSection] {
+        RecordingSections.group(RecordingSections.filter(controller.recordings, query: viewState.searchText))
+    }
+
+    private var selectedRecording: Recording? {
+        controller.recordings.first { $0.id == viewState.selectedID }
+    }
+
+    var body: some View {
+        NavigationSplitView {
+            List(selection: $viewState.selectedID) {
+                ForEach(sections) { section in
+                    Section(section.title) {
+                        ForEach(section.recordings) { recording in
+                            RecordingListRow(recording: recording, isActive: recording.id == controller.activeRecording?.id)
+                                .tag(recording.id)
+                        }
+                    }
+                }
+            }
+            .searchable(text: $viewState.searchText, placement: .sidebar, prompt: "Zoek op onderwerp of deelnemer")
+            .navigationSplitViewColumnWidth(min: 260, ideal: 300)
+            .safeAreaInset(edge: .bottom) {
+                HStack {
+                    SettingsLink {
+                        Label("Instellingen", systemImage: "gearshape")
+                    }
+                    .buttonStyle(.borderless)
+                    Spacer()
+                }
+                .padding(12)
+            }
+            .overlay {
+                if controller.recordings.isEmpty {
+                    ContentUnavailableView("Nog geen meetings", systemImage: "waveform", description: Text("Teams-calls worden automatisch opgenomen."))
+                }
+            }
+        } detail: {
+            if let recording = selectedRecording {
+                RecordingDetailView(
+                    recording: recording,
+                    isActive: recording.id == controller.activeRecording?.id,
+                    transcription: transcription,
+                    summaries: summaries,
+                    onRename: { controller.rename(recording, to: $0) }
+                )
+                .id(recording.id)
+            } else {
+                ContentUnavailableView("Kies een meeting", systemImage: "list.bullet.rectangle")
+            }
+        }
+        .frame(minWidth: 820, minHeight: 520)
+        // The window toolbar has its own background with a hard edge that does not line up
+        // with the floating sidebar; without it, the details run to the top of the window.
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .onAppear {
+            controller.refreshRecordings()
+            if viewState.selectedID == nil { viewState.selectedID = controller.recordings.first?.id }
+        }
+    }
+}
+
+/// View state lives in an ObservableObject: the Command Line Tools lack the SwiftUI macro plugin that `@State` needs.
+final class RecordingsViewState: ObservableObject {
+    @Published var selectedID: String?
+    @Published var searchText = ""
+}
+
+private struct RecordingListRow: View {
+    let recording: Recording
+    let isActive: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                if isActive {
+                    Image(systemName: "record.circle.fill").foregroundStyle(.red)
+                }
+                Text(recording.metadata.displayTitle).font(.headline).lineLimit(1)
+            }
+            HStack(spacing: 10) {
+                Text(recording.metadata.startedAt.formatted(date: .omitted, time: .shortened))
+                Text(RecordingFormat.duration(recording.metadata, isActive: isActive))
+                if recording.metadata.isAdHoc {
+                    Text("Ad-hoc")
+                }
+                if !recording.metadata.participants.isEmpty {
+                    Label("\(recording.metadata.participants.count)", systemImage: "person.2")
+                }
+            }
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 3)
+    }
+}
+
+enum RecordingFormat {
+    static func duration(_ metadata: RecordingMetadata, isActive: Bool) -> String {
+        if isActive { return "Opname loopt" }
+        guard let duration = metadata.duration else { return "Onbekende duur" }
+        let units: Set<Duration.UnitsFormatStyle.Unit> = duration < 60 ? [.seconds] : [.hours, .minutes]
+        return Duration.seconds(duration).formatted(.units(allowed: units, width: .abbreviated))
+    }
+}

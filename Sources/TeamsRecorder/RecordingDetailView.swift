@@ -1,0 +1,128 @@
+import AppKit
+import SwiftUI
+import TeamsRecorderCore
+
+struct RecordingDetailView: View {
+    let recording: Recording
+    let isActive: Bool
+    @ObservedObject var transcription: TranscriptionService
+    @ObservedObject var summaries: SummaryService
+    let onRename: (String) -> Void
+
+    @StateObject private var titleEditor: TitleEditor
+
+    init(recording: Recording, isActive: Bool, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void) {
+        self.recording = recording
+        self.isActive = isActive
+        self.transcription = transcription
+        self.summaries = summaries
+        self.onRename = onRename
+        _titleEditor = StateObject(wrappedValue: TitleEditor(title: recording.metadata.title ?? ""))
+    }
+
+    private var metadata: RecordingMetadata { recording.metadata }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                header
+                if isActive {
+                    Label("Deze meeting wordt nu opgenomen", systemImage: "record.circle.fill")
+                        .foregroundStyle(.red)
+                } else {
+                    DetailSection(title: "Opname") {
+                        AudioPlayerView(recording: recording)
+                    }
+                }
+                participants
+                if !isActive {
+                    TranscriptSection(recording: recording, service: transcription)
+                    SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .toolbar {
+            Button {
+                NSWorkspace.shared.activateFileViewerSelecting([recording.folder])
+            } label: {
+                Label("Toon in Finder", systemImage: "folder")
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            TextField("Teams-call", text: $titleEditor.title)
+                .textFieldStyle(.plain)
+                .font(.largeTitle.bold())
+                .onSubmit { onRename(titleEditor.title) }
+            HStack(spacing: 16) {
+                Label(metadata.startedAt.formatted(date: .complete, time: .omitted), systemImage: "calendar")
+                Label(timeRange, systemImage: "clock")
+                Label(RecordingFormat.duration(metadata, isActive: isActive), systemImage: "hourglass")
+                Label(metadata.isAdHoc ? "Ad-hoc call" : "Geplande meeting", systemImage: metadata.isAdHoc ? "phone" : "calendar.badge.clock")
+            }
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private var timeRange: String {
+        let start = metadata.startedAt.formatted(date: .omitted, time: .shortened)
+        guard let end = metadata.endedAt else { return start }
+        return "\(start) – \(end.formatted(date: .omitted, time: .shortened))"
+    }
+
+    private var participants: some View {
+        DetailSection(title: "Deelnemers (\(metadata.participants.count))") {
+            if metadata.participants.isEmpty {
+                Text(metadata.isAdHoc ? "Ad-hoc call: er is geen agenda-afspraak met deelnemers." : "Geen deelnemers bekend.")
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(metadata.participants, id: \.self) { participant in
+                        ParticipantRow(participant: participant, isOrganizer: participant == metadata.organizer)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+}
+
+final class TitleEditor: ObservableObject {
+    @Published var title: String
+    init(title: String) { self.title = title }
+}
+
+private struct ParticipantRow: View {
+    let participant: Participant
+    let isOrganizer: Bool
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(initials)
+                .font(.caption.bold())
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color.accentColor.opacity(0.2)))
+            VStack(alignment: .leading) {
+                HStack {
+                    Text(participant.name)
+                    if isOrganizer {
+                        Text("Organisator").font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                if let email = participant.email {
+                    Text(email).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private var initials: String {
+        participant.name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
+    }
+}

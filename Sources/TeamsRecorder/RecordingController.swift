@@ -1,0 +1,148 @@
+import Foundation
+import OSLog
+import TeamsRecorderCore
+
+/// Watches Teams and records every call automatically.
+@MainActor
+final class RecordingController: ObservableObject {
+    @Published private(set) var activeRecording: Recording?
+    @Published private(set) var recordings: [Recording] = []
+    @Published private(set) var lastError: String?
+
+    let store: RecordingStore
+    private let calendar = CalendarLookup()
+    private var stateMachine = CallStateMachine(endGracePeriod: 10)
+    private var pollTimer: Timer?
+    private var tapRecorder: TeamsAudioTapRecorder?
+    private var microphoneRecorder: MicrophoneRecorder?
+    private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "recording")
+
+    init(store: RecordingStore) {
+        self.store = store
+        refreshRecordings()
+        Task { await start() }
+    }
+
+    private func start() async {
+        if !(await MicrophoneRecorder.requestPermission()) {
+            report("Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen.")
+        }
+        if !(await calendar.requestAccess()) {
+            logger.warning("No calendar access, meetings get no subject or participants from the calendar")
+        }
+        TeamsWindowReader.requestAccess()
+
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.poll() }
+        }
+        logger.info("Watching Teams for calls")
+    }
+
+    func refreshRecordings() {
+        recordings = store.list()
+    }
+
+    func rename(_ recording: Recording, to title: String) {
+        var renamed = recording
+        renamed.metadata.title = title.trimmingCharacters(in: .whitespaces)
+        save(renamed)
+        if activeRecording?.id == recording.id { activeRecording = renamed }
+        refreshRecordings()
+    }
+
+    private func poll() {
+        let event = stateMachine.update(teamsUsesMicrophone: TeamsAudioProcesses.teamsUsesMicrophone(), at: Date())
+        switch event {
+        case .callStarted: startRecording()
+        case .callEnded: stopRecording()
+        case nil: fillTitleFromTeamsWindow()
+        }
+    }
+
+    private func startRecording() {
+        do {
+            var recording = try store.createRecording(startedAt: Date())
+            applyCalendarMeeting(to: &recording)
+
+            let teamsProcesses = try TeamsAudioProcesses.current()
+            logger.info("Call started, tapping \(teamsProcesses.count) Teams processes")
+
+            let tap = TeamsAudioTapRecorder()
+            try tap.start(processObjectIDs: teamsProcesses.map(\.objectID), outputURL: recording.teamsAudioFile)
+            tapRecorder = tap
+
+            startMicrophone(outputURL: recording.microphoneAudioFile)
+            activeRecording = recording
+            lastError = nil
+            refreshRecordings()
+        } catch {
+            report("Opname starten mislukt: \(error.localizedDescription)")
+            tapRecorder?.stop()
+            tapRecorder = nil
+        }
+    }
+
+    private func applyCalendarMeeting(to recording: inout Recording) {
+        let startedAt = recording.metadata.startedAt
+        guard let meeting = MeetingMatcher.bestMatch(for: startedAt, in: calendar.meetings(around: startedAt)) else {
+            logger.info("No calendar meeting found, treating this as an ad-hoc call")
+            recording.metadata.isAdHoc = true
+            save(recording)
+            return
+        }
+        recording.metadata.title = meeting.title
+        recording.metadata.organizer = meeting.organizer
+        recording.metadata.invitees = meeting.invitees
+        save(recording)
+        logger.info("Matched calendar meeting '\(meeting.title, privacy: .public)' with \(meeting.invitees.count) invitees")
+    }
+
+    /// Ad-hoc calls have no calendar meeting: take the title from the Teams meeting window instead.
+    private func fillTitleFromTeamsWindow() {
+        guard var recording = activeRecording, recording.metadata.title == nil else { return }
+        let windowTitles = TeamsWindowReader.windowTitles()
+        guard let title = TeamsWindowTitle.meetingTitle(from: windowTitles) else { return }
+        logger.info("Title from Teams window '\(title, privacy: .public)', windows: \(windowTitles, privacy: .public)")
+        recording.metadata.title = title
+        save(recording)
+        activeRecording = recording
+        refreshRecordings()
+    }
+
+    private func startMicrophone(outputURL: URL) {
+        let microphone = MicrophoneRecorder()
+        do {
+            try microphone.start(outputURL: outputURL)
+            microphoneRecorder = microphone
+        } catch {
+            report("Microfoon opnemen mislukt: \(error.localizedDescription)")
+        }
+    }
+
+    private func stopRecording() {
+        tapRecorder?.stop()
+        microphoneRecorder?.stop()
+        tapRecorder = nil
+        microphoneRecorder = nil
+
+        guard var recording = activeRecording else { return }
+        recording.metadata.endedAt = Date()
+        save(recording)
+        logger.info("Call ended, saved \(recording.id)")
+        activeRecording = nil
+        refreshRecordings()
+    }
+
+    private func save(_ recording: Recording) {
+        do {
+            try store.save(recording)
+        } catch {
+            report("Opslaan van metadata mislukt: \(error.localizedDescription)")
+        }
+    }
+
+    private func report(_ message: String) {
+        logger.error("\(message)")
+        lastError = message
+    }
+}
