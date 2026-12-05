@@ -6,6 +6,8 @@ struct EngineChoicePicker: View {
     var title = "Model"
     let groups: [EngineChoiceGroup]
     @Binding var selection: EngineChoice?
+    /// True in a Form (Settings): the row fills the width and the picker sits on the right.
+    var fillsRow = false
 
     var body: some View {
         if groups.isEmpty {
@@ -20,7 +22,7 @@ struct EngineChoicePicker: View {
                     }
                 }
             }
-            .fixedSize()
+            .fixedSize(horizontal: !fillsRow, vertical: false)
         }
     }
 }

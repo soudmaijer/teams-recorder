@@ -28,7 +28,7 @@ struct SettingsView: View {
                 EngineChoicePicker(title: "Standaardmodel", groups: transcription.choices, selection: Binding(
                     get: { transcription.defaultChoice },
                     set: { if let choice = $0 { settings.transcription.defaultChoice = choice } }
-                ))
+                ), fillsRow: true)
             }
 
             Section("Transcriptie: lokaal (whisper.cpp)") {
@@ -50,7 +50,7 @@ struct SettingsView: View {
                 EngineChoicePicker(title: "Standaardmodel", groups: summaries.choices, selection: Binding(
                     get: { summaries.defaultChoice },
                     set: { if let choice = $0 { settings.summary.defaultChoice = choice } }
-                ))
+                ), fillsRow: true)
                 VStack(alignment: .leading) {
                     Text("Instructies voor het model")
                     TextEditor(text: $settings.summary.instructions)
