@@ -40,7 +40,6 @@ struct SummarySection: View {
                     }
                 }
                 if let summary {
-                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
                     ScrollView {
                         MarkdownView(markdown: summary.markdown)
@@ -50,6 +49,7 @@ struct SummarySection: View {
                     .frame(maxHeight: 360)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
+                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
                 }
             }
         }

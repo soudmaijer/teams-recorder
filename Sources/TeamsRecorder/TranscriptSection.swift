@@ -21,7 +21,6 @@ struct TranscriptSection: View {
             VStack(alignment: .leading, spacing: 12) {
                 controls(hasTranscript: transcript != nil)
                 if let transcript {
-                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -37,6 +36,7 @@ struct TranscriptSection: View {
                     .frame(maxHeight: 360)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
+                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                 }
             }
         }
