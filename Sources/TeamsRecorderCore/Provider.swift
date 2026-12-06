@@ -1,7 +1,7 @@
 import Foundation
 
 /// A server with an OpenAI-compatible API: a remote provider (OpenRouter, OpenAI) or a server
-/// on your own network (Ollama, LM Studio, llama-server). Its API key is kept in the Keychain.
+/// on your own network (Ollama, LM Studio). Its API key is kept in the Keychain.
 public struct Provider: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
@@ -15,14 +15,20 @@ public struct Provider: Codable, Hashable, Identifiable, Sendable {
 
     public var isOpenRouter: Bool { URL(string: baseURL)?.host == "openrouter.ai" }
 
-    /// Providers you can add with one click.
-    public static let presets: [(name: String, baseURL: String)] = [
+    /// Cloud providers you can add with one click.
+    public static let cloudPresets: [(name: String, baseURL: String)] = [
         ("OpenRouter", "https://openrouter.ai/api/v1"),
         ("OpenAI", "https://api.openai.com/v1"),
+    ]
+
+    /// Servers you run yourself that you can add with one click. llama-server is not listed:
+    /// the app runs its own for the built-in models.
+    public static let ownServerPresets: [(name: String, baseURL: String)] = [
         ("Ollama", "http://localhost:11434/v1"),
         ("LM Studio", "http://localhost:1234/v1"),
-        ("llama-server", "http://localhost:8080/v1"),
     ]
+
+    public static var presets: [(name: String, baseURL: String)] { cloudPresets + ownServerPresets }
 
     /// A readable name for a base URL: the preset name, or the host.
     public static func name(for baseURL: String) -> String {

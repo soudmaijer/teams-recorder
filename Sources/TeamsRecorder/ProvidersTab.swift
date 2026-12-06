@@ -7,6 +7,10 @@ struct ProvidersTab: View {
 
     var body: some View {
         Form {
+            Section("Lokaal (ingebouwd)") {
+                Text("Parakeet, Whisper en de llama.cpp-modellen draaien in de app zelf. Je hoeft er geen provider voor toe te voegen. Download ze in Transcriptie en Samenvatting.")
+                    .foregroundStyle(.secondary)
+            }
             ForEach($settings.providers) { $provider in
                 Section {
                     TextField("Naam", text: $provider.name)
@@ -20,14 +24,21 @@ struct ProvidersTab: View {
             }
             Section {
                 Menu("Provider toevoegen") {
-                    ForEach(Provider.presets, id: \.name) { preset in
-                        Button(preset.name) { settings.addProvider(name: preset.name, baseURL: preset.baseURL) }
+                    Section("Cloud") {
+                        ForEach(Provider.cloudPresets, id: \.name) { preset in
+                            Button(preset.name) { settings.addProvider(name: preset.name, baseURL: preset.baseURL) }
+                        }
+                    }
+                    Section("Eigen server (op je Mac of netwerk)") {
+                        ForEach(Provider.ownServerPresets, id: \.name) { preset in
+                            Button(preset.name) { settings.addProvider(name: preset.name, baseURL: preset.baseURL) }
+                        }
                     }
                     Divider()
                     Button("Andere (OpenAI-compatibel)") { settings.addProvider(name: "Nieuwe provider", baseURL: "https://") }
                 }
                 .fixedSize()
-                Text("Elke server met een OpenAI-compatibele API. Welke modellen je per provider gebruikt, kies je in Transcriptie en Samenvatting.")
+                Text("Een externe server met een OpenAI-compatibele API. Welke modellen je per provider gebruikt, kies je in Transcriptie en Samenvatting.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -50,11 +50,14 @@ public struct EngineChoiceGroup: Identifiable, Equatable {
 }
 
 public enum EngineChoices {
+    /// Prefix in the label stored with a transcript or summary.
     public static let localTitle = "Lokaal"
+    /// Group title in pickers: these models run inside the app, not at a provider.
+    public static let localGroupTitle = "Lokaal (ingebouwd)"
 
     /// Lokaal first, then each provider in the order of Settings. Empty groups, blanks and duplicates are left out.
     public static func grouped(local: [String], providers: [(Provider, [String])]) -> [EngineChoiceGroup] {
-        let sources = [(EngineChoice.localSource, localTitle, local)] + providers.map { ($0.0.id, $0.0.name, $0.1) }
+        let sources = [(EngineChoice.localSource, localGroupTitle, local)] + providers.map { ($0.0.id, $0.0.name, $0.1) }
         return sources.compactMap { source, title, models in
             let unique = models.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.uniqued()
             guard !unique.isEmpty else { return nil }

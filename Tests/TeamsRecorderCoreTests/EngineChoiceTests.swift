@@ -8,7 +8,7 @@ struct EngineChoiceTests {
 
     @Test func groupsLocalFirstThenProvidersInOrder() {
         let groups = EngineChoices.grouped(local: ["small"], providers: [(ollama, ["qwen"]), (openRouter, ["a"])])
-        #expect(groups.map(\.title) == ["Lokaal", "Ollama", "OpenRouter"])
+        #expect(groups.map(\.title) == ["Lokaal (ingebouwd)", "Ollama", "OpenRouter"])
         #expect(groups[0].choices == [.local("small")])
         #expect(groups[1].choices == [EngineChoice(source: "ollama", model: "qwen")])
     }

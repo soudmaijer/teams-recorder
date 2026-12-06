@@ -52,7 +52,7 @@ struct SettingsView: View {
                 ), fillsRow: true)
             }
 
-            Section("Lokaal") {
+            Section("Lokaal (ingebouwd)") {
                 if LocalTranscriptionAdvisor.supportsParakeet(on: hardware) {
                     ModelDownloadRow(
                         name: "Parakeet v3",
@@ -94,7 +94,7 @@ struct SettingsView: View {
                 ), fillsRow: true)
             }
 
-            Section("Lokaal (llama.cpp)") {
+            Section("Lokaal (ingebouwd, llama.cpp)") {
                 if let reason = LocalChatModelAdvisor.reasonForNoLocalModels(on: summaries.hardware) {
                     Text(reason).foregroundStyle(.secondary)
                 } else {
