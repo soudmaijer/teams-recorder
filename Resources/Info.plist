@@ -4,21 +4,21 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>nl</string>
+	<key>CFBundleExecutable</key>
+	<string>TeamsRecorder</string>
+	<key>CFBundleIdentifier</key>
+	<string>nl.sourcelabs.teamsrecorder</string>
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>nl</string>
 		<string>en</string>
 	</array>
-	<key>CFBundleExecutable</key>
-	<string>TeamsRecorder</string>
-	<key>CFBundleIdentifier</key>
-	<string>nl.sourcelabs.teamsrecorder</string>
 	<key>CFBundleName</key>
 	<string>Teams Recorder</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.14</string>
+	<string>0.1.15</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSMinimumSystemVersion</key>
