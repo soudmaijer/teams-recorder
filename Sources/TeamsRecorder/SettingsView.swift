@@ -11,8 +11,17 @@ struct SettingsView: View {
     @StateObject private var launchAtLogin = LaunchAtLogin()
 
     var body: some View {
+        TabView {
+            general.tabItem { Label("Algemeen", systemImage: "gearshape") }
+            transcriptionTab.tabItem { Label("Transcriptie", systemImage: "waveform") }
+            summaryTab.tabItem { Label("Samenvatting", systemImage: "text.alignleft") }
+        }
+        .frame(width: 600, height: 620)
+    }
+
+    private var general: some View {
         Form {
-            Section("Algemeen") {
+            Section {
                 Toggle("Start bij inloggen", isOn: Binding(
                     get: { launchAtLogin.isEnabled },
                     set: { launchAtLogin.setEnabled($0) }
@@ -21,57 +30,83 @@ struct SettingsView: View {
                     Text(error).foregroundStyle(.red)
                 }
                 AccessibilityRow()
+            }
+            Section("Updates") {
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)
                 UpdateRow(updater: updater)
             }
+        }
+        .formStyle(.grouped)
+    }
 
-            Section("Transcriptie") {
+    /// Internal so the README screenshot can show this tab: off screen the tab bar is not drawn.
+    var transcriptionTab: some View {
+        let hardware = transcription.hardware
+        let recommended = LocalTranscriptionAdvisor.recommendedModelID(on: hardware)
+        return Form {
+            Section {
                 EngineChoicePicker(title: "Standaardmodel", groups: transcription.choices, selection: Binding(
                     get: { transcription.defaultChoice },
                     set: { if let choice = $0 { settings.transcription.defaultChoice = choice } }
                 ), fillsRow: true)
             }
 
-            Section("Transcriptie: lokaal (whisper.cpp)") {
+            Section("Lokaal") {
+                if LocalTranscriptionAdvisor.supportsParakeet(on: hardware) {
+                    ModelDownloadRow(
+                        name: "Parakeet v3",
+                        detail: "Snelst, 25 Europese talen, draait op de Neural Engine · 0,5 GB",
+                        isRecommended: recommended == LocalTranscriptionAdvisor.parakeetID,
+                        isDownloaded: models.isParakeetDownloaded,
+                        isDownloading: models.downloading.contains(LocalTranscriptionAdvisor.parakeetID),
+                        download: models.downloadParakeet
+                    )
+                }
                 ForEach(LocalWhisperModel.all) { model in
-                    LocalModelRow(model: model, models: models)
+                    ModelDownloadRow(
+                        name: "Whisper \(model.id)",
+                        detail: "\(model.description) · \(model.sizeInGB.formatted()) GB",
+                        isRecommended: recommended == model.id,
+                        isDownloaded: models.isDownloaded(model),
+                        isDownloading: models.downloading.contains(model.id),
+                        download: { models.download(model) }
+                    )
                 }
                 if let error = models.lastError {
                     Text(error).foregroundStyle(.red)
                 }
             }
 
-            Section("Transcriptie: remote (OpenAI-compatibel)") {
+            Section("Remote (OpenAI-compatibel)") {
                 TextField("Basis-URL", text: $settings.transcription.remoteBaseURL)
                 SecureField("API-sleutel", text: $settings.remoteAPIKey)
                 ModelListEditor(models: $settings.transcription.remoteModels, suggestions: TranscriptionSettings.remoteModelSuggestions)
             }
+        }
+        .formStyle(.grouped)
+    }
 
-            Section("Samenvatting") {
+    private var summaryTab: some View {
+        Form {
+            Section {
                 EngineChoicePicker(title: "Standaardmodel", groups: summaries.choices, selection: Binding(
                     get: { summaries.defaultChoice },
                     set: { if let choice = $0 { settings.summary.defaultChoice = choice } }
                 ), fillsRow: true)
-                VStack(alignment: .leading) {
-                    Text("Instructies voor het model")
-                    TextEditor(text: $settings.summary.instructions)
-                        .font(.body.monospaced())
-                        .frame(height: 160)
-                    Button("Standaardinstructies herstellen") {
-                        settings.summary.instructions = SummaryPrompt.defaultInstructions
-                    }
-                }
             }
 
-            Section("Samenvatting: lokaal (llama.cpp)") {
+            Section("Lokaal (llama.cpp)") {
                 if let reason = LocalChatModelAdvisor.reasonForNoLocalModels(on: summaries.hardware) {
                     Text(reason).foregroundStyle(.secondary)
                 } else {
                     ForEach(summaries.supportedLocalModels) { model in
-                        LocalChatModelRow(
-                            model: model,
+                        ModelDownloadRow(
+                            name: model.name,
+                            detail: "\(model.description) · \(model.sizeInGB.formatted()) GB",
                             isRecommended: model == LocalChatModelAdvisor.recommended(on: summaries.hardware),
-                            models: models
+                            isDownloaded: models.isDownloaded(model),
+                            isDownloading: models.downloading.contains(model.id),
+                            download: { models.download(model) }
                         )
                     }
                     Text("De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp")
@@ -80,54 +115,44 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Samenvatting: eigen server (Ollama, LM Studio, llama-server)") {
+            Section("Eigen server (Ollama, LM Studio, llama-server)") {
                 TextField("Basis-URL", text: $settings.summary.localBaseURL)
                 ModelListEditor(models: $settings.summary.localModels, suggestions: [])
             }
 
-            Section("Samenvatting: remote (OpenRouter, OpenAI)") {
+            Section("Remote (OpenRouter, OpenAI)") {
                 TextField("Basis-URL", text: $settings.summary.remoteBaseURL)
                 SecureField("API-sleutel", text: $settings.summaryAPIKey)
                 ModelListEditor(models: $settings.summary.remoteModels, suggestions: SummarySettings.remoteModelSuggestions)
             }
+
+            Section("Instructies voor het model") {
+                TextEditor(text: $settings.summary.instructions)
+                    .font(.body.monospaced())
+                    .frame(height: 160)
+                Button("Standaardinstructies herstellen") {
+                    settings.summary.instructions = SummaryPrompt.defaultInstructions
+                }
+            }
         }
         .formStyle(.grouped)
-        .frame(width: 600, height: 720)
     }
 }
 
-private struct LocalModelRow: View {
-    let model: LocalWhisperModel
-    @ObservedObject var models: ModelLibrary
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(model.id)
-                Text("\(model.description) · \(model.sizeInGB.formatted()) GB").font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            if models.isDownloaded(model) {
-                Text("Gedownload").foregroundStyle(.secondary)
-            } else if models.downloading.contains(model.id) {
-                ProgressView().controlSize(.small)
-            } else {
-                Button("Download") { models.download(model) }
-            }
-        }
-    }
-}
-
-private struct LocalChatModelRow: View {
-    let model: LocalChatModel
+/// A model you download in Settings: name, size, and a download button or its state.
+private struct ModelDownloadRow: View {
+    let name: String
+    let detail: String
     let isRecommended: Bool
-    @ObservedObject var models: ModelLibrary
+    let isDownloaded: Bool
+    let isDownloading: Bool
+    let download: () -> Void
 
     var body: some View {
         HStack {
             VStack(alignment: .leading) {
                 HStack(spacing: 6) {
-                    Text(model.name)
+                    Text(name)
                     if isRecommended {
                         Text("Aanbevolen voor deze Mac")
                             .font(.caption)
@@ -136,15 +161,15 @@ private struct LocalChatModelRow: View {
                             .background(.green.opacity(0.2), in: Capsule())
                     }
                 }
-                Text("\(model.description) · \(model.sizeInGB.formatted()) GB").font(.caption).foregroundStyle(.secondary)
+                Text(detail).font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            if models.isDownloaded(model) {
+            if isDownloaded {
                 Text("Gedownload").foregroundStyle(.secondary)
-            } else if models.downloading.contains(model.id) {
+            } else if isDownloading {
                 ProgressView().controlSize(.small)
             } else {
-                Button("Download") { models.download(model) }
+                Button("Download", action: download)
             }
         }
     }

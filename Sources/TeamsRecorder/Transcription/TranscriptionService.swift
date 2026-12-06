@@ -18,6 +18,7 @@ final class TranscriptionService: ObservableObject {
     private let store: RecordingStore
     private let settings: SettingsStore
     private let models: ModelLibrary
+    let hardware = MacHardware.current
     private var queue: [(Recording, TranscriptionLanguage, EngineChoice)] = []
     private var isWorking = false
     private var subscriptions: Set<AnyCancellable> = []
@@ -39,8 +40,10 @@ final class TranscriptionService: ObservableObject {
 
     /// What you can pick per meeting: downloaded local models, then the remote models from Settings.
     var choices: [EngineChoiceGroup] {
-        EngineChoices.grouped(
-            local: LocalWhisperModel.all.filter(models.isDownloaded).map(\.id),
+        let parakeet = LocalTranscriptionAdvisor.supportsParakeet(on: hardware) && models.isParakeetDownloaded
+            ? [LocalTranscriptionAdvisor.parakeetID] : []
+        return EngineChoices.grouped(
+            local: parakeet + LocalWhisperModel.all.filter(models.isDownloaded).map(\.id),
             remote: settings.transcription.remoteModels
         )
     }
@@ -106,6 +109,13 @@ final class TranscriptionService: ObservableObject {
     }
 
     private func makeTranscriber(_ choice: EngineChoice) throws -> Transcriber {
+        // Parakeet reads the audio itself: it needs no ffmpeg.
+        if choice.provider == .local && choice.model == LocalTranscriptionAdvisor.parakeetID {
+            guard models.isParakeetDownloaded else {
+                throw RemoteTranscriber.Failure(message: "Parakeet is niet gedownload. Download het in Instellingen.")
+            }
+            return ParakeetTranscriber()
+        }
         let converter = try AudioConverter()
         switch choice.provider {
         case .local:

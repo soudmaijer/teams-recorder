@@ -29,8 +29,8 @@ enum ScreenshotRenderer {
                 to: outputDirectory.appendingPathComponent("meetings.png")
             )
             try render(
-                SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries),
-                size: CGSize(width: 600, height: 720),
+                SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries).transcriptionTab,
+                size: CGSize(width: 600, height: 620),
                 to: outputDirectory.appendingPathComponent("settings.png")
             )
             try? FileManager.default.removeItem(at: root)
@@ -50,7 +50,13 @@ enum ScreenshotRenderer {
             defer: false
         )
         window.titlebarAppearsTransparent = true
-        window.contentView = NSHostingView(rootView: view.frame(width: size.width, height: size.height))
+        // Always light and opaque: the README must look the same whatever the appearance of this Mac,
+        // and a transparent detail pane is unreadable on GitHub's dark theme.
+        window.appearance = NSAppearance(named: .aqua)
+        window.contentView = NSHostingView(rootView: view
+            .frame(width: size.width, height: size.height)
+            .background(Color(nsColor: .windowBackgroundColor))
+            .environment(\.colorScheme, .light))
         window.orderFrontRegardless()
         // Let SwiftUI lay out, load lists and run onAppear before drawing.
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))

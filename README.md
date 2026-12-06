@@ -10,8 +10,9 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 - **Two audio tracks per call.** `teams.m4a` holds the other participants (only the audio of Teams, no other system sound). `microphone.m4a` holds your own voice. Transcripts use this split to label who said what.
 - **Meeting details.** For a scheduled meeting the subject, organizer and invitees come from your calendar. A call without a matching calendar event (for example "Meet now") is marked as ad hoc, and its title comes from the Teams meeting window.
 - **Meeting overview.** All meetings grouped per day, searchable by subject and participant, with a player for the other participants, yourself, or both together.
-- **Transcription.** Local with [whisper.cpp](https://github.com/ggerganov/whisper.cpp), or remote through any OpenAI-compatible `/audio/transcriptions` endpoint (OpenRouter, OpenAI). Language is detected automatically or chosen per meeting (Dutch, English).
-- **Summaries.** Summary, decisions, action items and open questions, made by a local model (Ollama, LM Studio) or a remote one (OpenRouter, OpenAI). The instructions to the model are editable.
+- **Transcription.** Local with NVIDIA Parakeet v3 (on the Neural Engine, through [FluidAudio](https://github.com/FluidInference/FluidAudio)) or [whisper.cpp](https://github.com/ggerganov/whisper.cpp), or remote through any OpenAI-compatible `/audio/transcriptions` endpoint (OpenRouter, OpenAI). Language is detected automatically or chosen per meeting (Dutch, English).
+- **Summaries.** Summary, decisions, action items and open questions, made by a local model or a remote one (OpenRouter, OpenAI). The app downloads local models and runs them itself with llama.cpp, or uses your own server (Ollama, LM Studio, llama-server). The instructions to the model are editable.
+- **Recommendations for your Mac.** Settings marks the local models that suit the chip and memory of this Mac. Parakeet on Apple Silicon, whisper on Intel. Local summary models need Apple Silicon and at least 24 GB of memory; with less, use a remote model.
 - **Model choice per meeting.** Settings holds the models you want to use and the defaults. Per meeting you pick one of them.
 - **Launch at login.**
 - **Automatic updates.** The app installs new releases itself (on by default).
@@ -20,10 +21,10 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 
 - macOS 15 or later, Apple Silicon or Intel.
 - Microsoft Teams desktop app (the new Teams, `com.microsoft.teams2`).
-- For transcription: [Homebrew](https://brew.sh) with `ffmpeg`, and `whisper-cpp` for local transcription:
+- Parakeet needs nothing else. For whisper and remote transcription, [Homebrew](https://brew.sh) with `ffmpeg` and `whisper-cpp`. For local summaries, `llama.cpp`:
 
   ```bash
-  brew install ffmpeg whisper-cpp
+  brew install ffmpeg whisper-cpp llama.cpp
   ```
 
 ## Install
@@ -40,22 +41,23 @@ The app updates itself only when it is in `/Applications` or `~/Applications`. V
 
 ## Permissions
 
-The app asks for these permissions on first use:
+The app asks for these permissions:
 
 | Permission | Why |
 |---|---|
 | Microphone | Records your own voice. |
 | Audio capture | Records the audio of Teams (the other participants). Asked when the first call starts. |
 | Calendars | Finds the subject and invitees of a meeting. Your work account must be added in System Settings → Internet Accounts. |
-| Accessibility | Reads the title of the Teams meeting window for ad hoc calls. |
+| Accessibility | Reads the title of the Teams meeting window for ad hoc calls. Optional: grant it in Settings → Algemeen. macOS forgets it after an update of a self-signed app; the button there clears the old entry and asks again. |
+| Notifications | Tells you when a recording starts and is saved, and about updates. |
 
 ## Usage
 
 - The menu bar icon shows a waveform while waiting, and a record symbol during a call.
-- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) configures models, endpoints, API keys, launch at login and updates.
+- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has three tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (models, endpoints, API keys).
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
 
-<img src="docs/screenshots/settings.png" alt="Settings: launch at login, transcription models and remote provider" width="420">
+<img src="docs/screenshots/settings.png" alt="Settings: transcription models with a recommendation for this Mac, and the remote provider" width="420">
 
 Each meeting is stored in its own folder under `~/Library/Application Support/TeamsRecorder/Recordings/`:
 
@@ -66,7 +68,7 @@ Each meeting is stored in its own folder under `~/Library/Application Support/Te
 | `transcript.json`, `transcript.md` | Transcript with timestamps and speakers. |
 | `summary.json`, `summary.md` | Summary. |
 
-Local whisper models are downloaded from Settings into `~/Library/Application Support/TeamsRecorder/Models/`. API keys are stored in the macOS Keychain.
+Local whisper and summary models are downloaded from Settings into `~/Library/Application Support/TeamsRecorder/Models/`, Parakeet into `~/Library/Application Support/FluidAudio/Models/`. A local summary model runs only while it is used: the app stops llama-server after 5 minutes without use. API keys are stored in the macOS Keychain.
 
 ## Recording consent
 
@@ -112,6 +114,6 @@ The screenshots in this README show made-up demo data. Regenerate them with:
 | Microphone | `AVAudioEngine`. |
 | Calendar | EventKit. A meeting matches when it runs at the start of the call and has a Teams link or invitees. |
 | Meeting title for ad hoc calls | Accessibility API on the Teams windows. |
-| Transcription | `ffmpeg` and `whisper-cli`, or an OpenAI-compatible transcription API in 5-minute chunks. |
-| Summary | OpenAI-compatible chat completions API. |
+| Transcription | Parakeet TDT v3 with FluidAudio (Core ML), `ffmpeg` and `whisper-cli`, or an OpenAI-compatible transcription API in 5-minute chunks. |
+| Summary | OpenAI-compatible chat completions API: llama-server started by the app, your own server, or a remote provider. |
 | Updates | GitHub Releases API, signature check with the Security framework. |

@@ -36,6 +36,23 @@ final class ModelLibrary: ObservableObject {
         download(id: model.id, from: model.downloadURL, to: file(for: model))
     }
 
+    var isParakeetDownloaded: Bool { ParakeetEngine.isDownloaded }
+
+    func downloadParakeet() {
+        let id = LocalTranscriptionAdvisor.parakeetID
+        guard !downloading.contains(id) else { return }
+        downloading.insert(id)
+        lastError = nil
+        Task {
+            do {
+                try await ParakeetEngine.download()
+            } catch {
+                lastError = "Download van Parakeet mislukt: \(error.localizedDescription)"
+            }
+            downloading.remove(id)
+        }
+    }
+
     private func download(id: String, from url: URL, to destination: URL) {
         guard !downloading.contains(id) else { return }
         downloading.insert(id)
