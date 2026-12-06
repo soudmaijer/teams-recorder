@@ -50,10 +50,10 @@ public struct EngineChoiceGroup: Identifiable, Equatable {
 }
 
 public enum EngineChoices {
-    /// Prefix in the label stored with a transcript or summary.
+    /// Prefix in the label stored with a transcript or summary. Not localized: EngineLabel parses it.
     public static let localTitle = "Lokaal"
     /// Group title in pickers: these models run inside the app, not at a provider.
-    public static let localGroupTitle = "Lokaal (ingebouwd)"
+    public static var localGroupTitle: String { String(localized: "Lokaal (ingebouwd)") }
 
     /// Lokaal first, then each provider in the order of Settings. Empty groups, blanks and duplicates are left out.
     public static func grouped(local: [String], providers: [(Provider, [String])]) -> [EngineChoiceGroup] {

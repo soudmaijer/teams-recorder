@@ -107,8 +107,8 @@ private struct RecordingListRow: View {
 
 enum RecordingFormat {
     static func duration(_ metadata: RecordingMetadata, isActive: Bool) -> String {
-        if isActive { return "Opname loopt" }
-        guard let duration = metadata.duration else { return "Onbekende duur" }
+        if isActive { return String(localized: "Opname loopt") }
+        guard let duration = metadata.duration else { return String(localized: "Onbekende duur") }
         let units: Set<Duration.UnitsFormatStyle.Unit> = duration < 60 ? [.seconds] : [.hours, .minutes]
         return Duration.seconds(duration).formatted(.units(allowed: units, width: .abbreviated))
     }

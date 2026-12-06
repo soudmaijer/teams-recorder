@@ -17,12 +17,12 @@ public struct LocalChatModel: Identifiable, Equatable, Sendable {
 
     public static let all = [
         LocalChatModel(
-            id: "gemma-4-12b", name: "Gemma 4 12B", description: "Sterk in meerdere talen",
+            id: "gemma-4-12b", name: "Gemma 4 12B", description: String(localized: "Sterk in meerdere talen"),
             repository: "unsloth/gemma-4-12b-it-GGUF", fileName: "gemma-4-12b-it-Q4_K_M.gguf",
             sizeInGB: 7.1, minimumMemoryGB: 32
         ),
         LocalChatModel(
-            id: "qwen3.5-9b", name: "Qwen3.5 9B", description: "Snel, goed in meerdere talen",
+            id: "qwen3.5-9b", name: "Qwen3.5 9B", description: String(localized: "Snel, goed in meerdere talen"),
             repository: "unsloth/Qwen3.5-9B-GGUF", fileName: "Qwen3.5-9B-Q4_K_M.gguf",
             sizeInGB: 5.7, minimumMemoryGB: 24
         ),
@@ -74,9 +74,9 @@ public enum LocalChatModelAdvisor {
 
     /// Why local models are not offered, or nil when they are.
     public static func reasonForNoLocalModels(on hardware: MacHardware) -> String? {
-        if !hardware.isAppleSilicon { return "Lokale modellen werken alleen goed op een Mac met Apple Silicon." }
+        if !hardware.isAppleSilicon { return String(localized: "Lokale modellen werken alleen goed op een Mac met Apple Silicon.") }
         if supported(on: hardware).isEmpty {
-            return "Deze Mac heeft \(hardware.memoryGB) GB geheugen. Voor een lokaal model is minstens 24 GB nodig: gebruik een remote model."
+            return String(localized: "Deze Mac heeft \(hardware.memoryGB) GB geheugen. Voor een lokaal model is minstens 24 GB nodig: gebruik een remote model.")
         }
         return nil
     }

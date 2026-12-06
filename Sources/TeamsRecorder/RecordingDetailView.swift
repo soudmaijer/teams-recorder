@@ -62,7 +62,7 @@ struct RecordingDetailView: View {
                 Label(metadata.startedAt.formatted(date: .complete, time: .omitted), systemImage: "calendar")
                 Label(timeRange, systemImage: "clock")
                 Label(RecordingFormat.duration(metadata, isActive: isActive), systemImage: "hourglass")
-                Label(metadata.isAdHoc ? "Ad-hoc call" : "Geplande meeting", systemImage: metadata.isAdHoc ? "phone" : "calendar.badge.clock")
+                Label(metadata.isAdHoc ? String(localized: "Ad-hoc call") : String(localized: "Geplande meeting"), systemImage: metadata.isAdHoc ? "phone" : "calendar.badge.clock")
             }
             .foregroundStyle(.secondary)
         }
@@ -77,7 +77,7 @@ struct RecordingDetailView: View {
     private var participants: some View {
         DetailSection(title: "Deelnemers (\(metadata.participants.count))") {
             if metadata.participants.isEmpty {
-                Text(metadata.isAdHoc ? "Ad-hoc call: er is geen agenda-afspraak met deelnemers." : "Geen deelnemers bekend.")
+                Text(metadata.isAdHoc ? String(localized: "Ad-hoc call: er is geen agenda-afspraak met deelnemers.") : String(localized: "Geen deelnemers bekend."))
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             } else {

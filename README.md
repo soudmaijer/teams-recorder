@@ -54,6 +54,7 @@ The app asks for these permissions:
 
 ## Usage
 
+- The app follows the macOS language (Dutch or English). Change it per app in System Settings → General → Language & Region → Applications. The labels below are the Dutch ones.
 - The menu bar icon shows a waveform while waiting, and a record symbol during a call.
 - During a call the menu has **Opname stoppen** (keep what was recorded so far) and **Opname stoppen en verwijderen** (move it to the Trash). The next call is recorded again.
 - **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has four tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries).
@@ -98,7 +99,7 @@ To build a universal DMG (Apple Silicon and Intel) for a release:
 The screenshots in this README show made-up demo data. Regenerate them with:
 
 ```bash
-"$(swift build --show-bin-path)/TeamsRecorder" --screenshots docs/screenshots
+./scripts/build-app.sh && "build/Teams Recorder.app/Contents/MacOS/TeamsRecorder" --screenshots docs/screenshots -AppleLanguages '(en)'
 ```
 
 ## Logs

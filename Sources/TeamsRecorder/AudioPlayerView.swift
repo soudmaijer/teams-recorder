@@ -5,10 +5,16 @@ import TeamsRecorderCore
 /// Plays the audio of a recording: the other participants, yourself, or both together.
 struct AudioPlayerView: View {
     enum Track: String, CaseIterable, Identifiable {
-        case both = "Beide"
-        case others = "Anderen"
-        case me = "Ik"
+        case both, others, me
         var id: String { rawValue }
+
+        var label: String {
+            switch self {
+            case .both: String(localized: "Beide")
+            case .others: String(localized: "Anderen")
+            case .me: String(localized: "Ik")
+            }
+        }
     }
 
     let recording: Recording
@@ -17,7 +23,7 @@ struct AudioPlayerView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Picker("Spoor", selection: $player.track) {
-                ForEach(Track.allCases) { Text($0.rawValue).tag($0) }
+                ForEach(Track.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()

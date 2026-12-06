@@ -56,18 +56,18 @@ final class SummaryService: ObservableObject {
     func summarize(_ recording: Recording, using choice: EngineChoice) {
         guard status[recording.id] != .running else { return }
         guard let transcript = store.loadTranscript(for: recording) else {
-            status[recording.id] = .failed("Maak eerst een transcript.")
+            status[recording.id] = .failed(String(localized: "Maak eerst een transcript."))
             return
         }
         let configuration = settings.summary
         let managedModel = choice.isLocal ? LocalChatModel.named(choice.model) : nil
         let provider = settings.provider(id: choice.source)
         if managedModel == nil && provider == nil {
-            status[recording.id] = .failed("De provider van dit model bestaat niet meer. Kies een ander model.")
+            status[recording.id] = .failed(String(localized: "De provider van dit model bestaat niet meer. Kies een ander model."))
             return
         }
         guard let configuredURL = URL(string: provider?.baseURL ?? "http://127.0.0.1") else {
-            status[recording.id] = .failed("De URL van \(provider?.name ?? "de provider") is ongeldig.")
+            status[recording.id] = .failed(String(localized: "De URL van \(provider?.name ?? String(localized: "de provider")) is ongeldig."))
             return
         }
         let apiKey = provider.map { settings.apiKey(for: $0.id) } ?? ""

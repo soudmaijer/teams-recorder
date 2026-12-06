@@ -56,7 +56,7 @@ struct SettingsView: View {
                 if LocalTranscriptionAdvisor.supportsParakeet(on: hardware) {
                     ModelDownloadRow(
                         name: "Parakeet v3",
-                        detail: "Snelst, 25 Europese talen, draait op de Neural Engine · 0,5 GB",
+                        detail: String(localized: "Snelst, 25 Europese talen, draait op de Neural Engine · 0,5 GB"),
                         isRecommended: recommended == LocalTranscriptionAdvisor.parakeetID,
                         isDownloaded: models.isParakeetDownloaded,
                         isDownloading: models.downloading.contains(LocalTranscriptionAdvisor.parakeetID),
@@ -66,7 +66,7 @@ struct SettingsView: View {
                 ForEach(LocalWhisperModel.all) { model in
                     ModelDownloadRow(
                         name: "Whisper \(model.id)",
-                        detail: "\(model.description) · \(model.sizeInGB.formatted()) GB",
+                        detail: "\(model.description) · \(model.sizeInGB.formatted(.number.locale(Locale(identifier: AppLanguage.current)))) GB",
                         isRecommended: recommended == model.id,
                         isDownloaded: models.isDownloaded(model),
                         isDownloading: models.downloading.contains(model.id),
@@ -101,7 +101,7 @@ struct SettingsView: View {
                     ForEach(summaries.supportedLocalModels) { model in
                         ModelDownloadRow(
                             name: model.name,
-                            detail: "\(model.description) · \(model.sizeInGB.formatted()) GB",
+                            detail: "\(model.description) · \(model.sizeInGB.formatted(.number.locale(Locale(identifier: AppLanguage.current)))) GB",
                             isRecommended: model == LocalChatModelAdvisor.recommended(on: summaries.hardware),
                             isDownloaded: models.isDownloaded(model),
                             isDownloading: models.downloading.contains(model.id),

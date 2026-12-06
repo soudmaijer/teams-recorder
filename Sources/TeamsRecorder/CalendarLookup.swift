@@ -35,6 +35,6 @@ final class CalendarLookup {
     private static func participant(from attendee: EKParticipant) -> Participant {
         let address = attendee.url.absoluteString.replacingOccurrences(of: "mailto:", with: "")
         let email = address.contains("@") ? address : nil
-        return Participant(name: attendee.name ?? email ?? "Onbekend", email: email)
+        return Participant(name: attendee.name ?? email ?? String(localized: "Onbekend"), email: email)
     }
 }

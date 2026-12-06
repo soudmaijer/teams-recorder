@@ -61,7 +61,7 @@ final class LlamaServer {
         for _ in 0..<240 {
             guard process.isRunning else {
                 stop()
-                throw ExternalTool.Failure(tool: "llama-server", message: "llama-server stopte tijdens het laden van het model")
+                throw ExternalTool.Failure(tool: "llama-server", message: String(localized: "llama-server stopte tijdens het laden van het model"))
             }
             if let (_, response) = try? await URLSession.shared.data(from: health),
                (response as? HTTPURLResponse)?.statusCode == 200 {
@@ -70,7 +70,7 @@ final class LlamaServer {
             try await Task.sleep(for: .milliseconds(500))
         }
         stop()
-        throw ExternalTool.Failure(tool: "llama-server", message: "Het model laadde niet binnen 2 minuten")
+        throw ExternalTool.Failure(tool: "llama-server", message: String(localized: "Het model laadde niet binnen 2 minuten"))
     }
 
     private func scheduleIdleStop() {
@@ -94,7 +94,7 @@ final class LlamaServer {
     /// Asks the system for a free TCP port on localhost.
     private static func freePort() throws -> Int {
         let socketFD = socket(AF_INET, SOCK_STREAM, 0)
-        guard socketFD >= 0 else { throw ExternalTool.Failure(tool: "llama-server", message: "Geen vrije poort gevonden") }
+        guard socketFD >= 0 else { throw ExternalTool.Failure(tool: "llama-server", message: String(localized: "Geen vrije poort gevonden")) }
         defer { close(socketFD) }
         var address = sockaddr_in()
         address.sin_family = sa_family_t(AF_INET)
@@ -106,7 +106,7 @@ final class LlamaServer {
                 bind(socketFD, $0, length) == 0 && getsockname(socketFD, $0, &length) == 0
             }
         }
-        guard bound else { throw ExternalTool.Failure(tool: "llama-server", message: "Geen vrije poort gevonden") }
+        guard bound else { throw ExternalTool.Failure(tool: "llama-server", message: String(localized: "Geen vrije poort gevonden")) }
         return Int(UInt16(bigEndian: address.sin_port))
     }
 }

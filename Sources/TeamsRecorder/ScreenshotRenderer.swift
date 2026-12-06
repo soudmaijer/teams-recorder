@@ -85,9 +85,10 @@ private enum DemoData {
         let sofie = Participant(name: "Sofie Bakker", email: "sofie@example.com")
         let tom = Participant(name: "Tom Visser", email: "tom@example.com")
 
-        try add(store, start: at(-2, 14, 0), minutes: 25, title: "Architectuur-sync", organizer: tom, invitees: [mark])
+        let english = AppLanguage.current == AppLanguage.english
+        try add(store, start: at(-2, 14, 0), minutes: 25, title: english ? "Architecture sync" : "Architectuur-sync", organizer: tom, invitees: [mark])
         try add(store, start: at(-1, 11, 30), minutes: 8, title: nil, organizer: nil, invitees: [], adHoc: true)
-        try add(store, start: at(-1, 9, 0), minutes: 45, title: "Klantoverleg Acme", organizer: sofie, invitees: [anna, tom])
+        try add(store, start: at(-1, 9, 0), minutes: 45, title: english ? "Acme customer meeting" : "Klantoverleg Acme", organizer: sofie, invitees: [anna, tom])
         try add(store, start: at(0, 13, 2), minutes: 4, title: "Mark Jansen", organizer: nil, invitees: [], adHoc: true)
         let review = try add(
             store, start: at(0, 10, 0), minutes: 32, title: "Sprint review", organizer: anna, invitees: [mark, sofie, tom]
@@ -98,8 +99,8 @@ private enum DemoData {
         selected.metadata.endedAt = at(0, 15, 32)
         try store.save(selected)
 
-        try store.saveTranscript(transcript, for: selected)
-        try store.saveSummary(Summary(markdown: summary, engine: "OpenRouter: anthropic/claude-sonnet-5.5", createdAt: Date()), for: selected)
+        try store.saveTranscript(english ? englishTranscript : transcript, for: selected)
+        try store.saveSummary(Summary(markdown: english ? englishSummary : summary, engine: "OpenRouter: anthropic/claude-sonnet-5.5", createdAt: Date()), for: selected)
     }
 
     @discardableResult
@@ -143,6 +144,35 @@ private enum DemoData {
         language: "nl",
         createdAt: Date()
     )
+
+    static let englishTranscript = Transcript(
+        segments: [
+            TranscriptSegment(speaker: .others, start: 4, end: 9, text: "Good morning everyone. Shall we start with the demo of the new search feature?"),
+            TranscriptSegment(speaker: .me, start: 10, end: 16, text: "Yes, I'll share my screen. You can now search by subject and by participant."),
+            TranscriptSegment(speaker: .others, start: 17, end: 22, text: "Nice. Does that also work for meetings from last month?"),
+            TranscriptSegment(speaker: .me, start: 23, end: 28, text: "Yes, all recordings are searched. It stays fast, even with hundreds of meetings."),
+            TranscriptSegment(speaker: .others, start: 30, end: 37, text: "Then I suggest we roll this out on Friday. Mark, can you write the release notes?"),
+            TranscriptSegment(speaker: .others, start: 38, end: 41, text: "Will do, you'll have them on Thursday."),
+            TranscriptSegment(speaker: .me, start: 42, end: 47, text: "One open point: do we still want the PDF export in this sprint?"),
+        ],
+        engine: "Lokaal: large-v3-turbo",
+        language: "en",
+        createdAt: Date()
+    )
+
+    static let englishSummary = """
+        ## Summary
+        The team reviewed the demo of the new search feature. Search works by subject and participant, across all recordings. The feature goes live on Friday.
+
+        ## Decisions
+        - The search feature is rolled out on Friday.
+
+        ## Action items
+        - **Mark**: write release notes (Thursday)
+
+        ## Open questions
+        - Will the PDF export make it into this sprint?
+        """
 
     static let summary = """
         ## Samenvatting

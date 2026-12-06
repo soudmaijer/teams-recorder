@@ -27,7 +27,7 @@ struct ChatCompletionClient {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let body = String(decoding: data.prefix(500), as: UTF8.self)
-            throw ChatCompletionParser.Failure(message: "Samenvattings-API gaf HTTP \(status): \(body)")
+            throw ChatCompletionParser.Failure(message: String(localized: "Samenvattings-API gaf HTTP \(status): \(body)"))
         }
         return try ChatCompletionParser.content(from: data)
     }

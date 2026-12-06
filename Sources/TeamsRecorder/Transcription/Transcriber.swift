@@ -68,7 +68,7 @@ struct RemoteTranscriber: Transcriber {
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
             let body = String(decoding: data.prefix(500), as: UTF8.self)
-            throw Failure(message: "Transcriptie-API gaf HTTP \(status): \(body)")
+            throw Failure(message: String(localized: "Transcriptie-API gaf HTTP \(status): \(body)"))
         }
         return try TranscriptionResponseParser.parseOpenAI(data, chunkDuration: AudioConverter.remoteChunkSeconds)
     }

@@ -6,8 +6,8 @@ public enum Speaker: String, Codable {
 
     public var label: String {
         switch self {
-        case .me: "Ik"
-        case .others: "Anderen"
+        case .me: String(localized: "Ik")
+        case .others: String(localized: "Anderen")
         }
     }
 }

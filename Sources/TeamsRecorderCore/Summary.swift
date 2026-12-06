@@ -17,7 +17,7 @@ public struct SummarySettings: Codable, Equatable {
         let defaults = SummarySettings()
         providerModels = try container.decodeIfPresent([String: [String]].self, forKey: .providerModels) ?? defaults.providerModels
         defaultChoice = try container.decodeIfPresent(EngineChoice.self, forKey: .defaultChoice) ?? defaults.defaultChoice
-        instructions = try container.decodeIfPresent(String.self, forKey: .instructions) ?? defaults.instructions
+        instructions = try container.decodeIfPresent(String.self, forKey: .instructions).map { SummaryPrompt.resolved($0) } ?? defaults.instructions
     }
 }
 
@@ -44,7 +44,20 @@ public struct ChatMessage: Codable, Equatable {
 }
 
 public enum SummaryPrompt {
-    public static let defaultInstructions = """
+    /// The default instructions in the language of the app.
+    public static var defaultInstructions: String { defaultInstructions(for: AppLanguage.current) }
+
+    public static func defaultInstructions(for language: String) -> String {
+        language == AppLanguage.english ? englishInstructions : dutchInstructions
+    }
+
+    /// The instructions to use for stored ones: unedited defaults (in either language) follow the language of the app,
+    /// instructions that you edited stay as they are.
+    public static func resolved(_ stored: String, for language: String = AppLanguage.current) -> String {
+        [dutchInstructions, englishInstructions].contains(stored) ? defaultInstructions(for: language) : stored
+    }
+
+    static let dutchInstructions = """
         Je vat een opgenomen Teams-meeting samen voor iemand die erbij was en later terugkijkt.
         Schrijf in de taal van het transcript. Gebruik Markdown met precies deze koppen:
 
@@ -66,13 +79,35 @@ public enum SummaryPrompt {
         - Het transcript komt van spraakherkenning en kan fouten bevatten. Corrigeer duidelijke fouten stilzwijgend.
         """
 
+    static let englishInstructions = """
+        You summarize a recorded Teams meeting for someone who attended and looks back at it later.
+        Write in the language of the transcript. Use Markdown with exactly these headings:
+
+        ## Summary
+        Three to six sentences: what the meeting was about and what the outcome is.
+
+        ## Decisions
+        A list of decisions made. Write "None" if there are none.
+
+        ## Action items
+        A list in the form "**Who**: what (deadline if mentioned)". Write "None" if there are none.
+
+        ## Open questions
+        Questions that stayed unanswered. Leave this heading out if there are none.
+
+        Rules:
+        - "Me" in the transcript is the person who recorded the meeting. "Others" are the other participants.
+        - Only use names of participants when they appear in the transcript. Do not make anything up.
+        - The transcript comes from speech recognition and can contain errors. Silently correct obvious errors.
+        """
+
     /// The chat messages for summarizing one meeting: instructions, then the meeting details and transcript.
     public static func messages(instructions: String, metadata: RecordingMetadata, transcript: Transcript) -> [ChatMessage] {
-        var details = ["Onderwerp: \(metadata.displayTitle)"]
-        details.append("Datum: \(ISO8601DateFormatter().string(from: metadata.startedAt))")
-        details.append(metadata.isAdHoc ? "Soort: ad-hoc call" : "Soort: geplande meeting")
+        var details = [String(localized: "Onderwerp: \(metadata.displayTitle)")]
+        details.append(String(localized: "Datum: \(ISO8601DateFormatter().string(from: metadata.startedAt))"))
+        details.append(metadata.isAdHoc ? String(localized: "Soort: ad-hoc call") : String(localized: "Soort: geplande meeting"))
         if !metadata.participants.isEmpty {
-            details.append("Genodigden: " + metadata.participants.map(\.name).joined(separator: ", "))
+            details.append(String(localized: "Genodigden: \(metadata.participants.map(\.name).joined(separator: ", "))"))
         }
         let user = details.joined(separator: "\n") + "\n\nTranscript:\n\n" + transcript.markdown
         return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
@@ -98,7 +133,7 @@ public enum ChatCompletionParser {
         }
         let response = try JSONDecoder().decode(Response.self, from: data)
         guard let content = response.choices.first?.message.content, !content.isEmpty else {
-            throw Failure(message: "Het model gaf een leeg antwoord.")
+            throw Failure(message: String(localized: "Het model gaf een leeg antwoord."))
         }
         return stripThinking(content).trimmingCharacters(in: .whitespacesAndNewlines)
     }

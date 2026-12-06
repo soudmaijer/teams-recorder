@@ -16,7 +16,7 @@ final class LaunchAtLogin: ObservableObject {
             }
             lastError = nil
         } catch {
-            lastError = "Wijzigen mislukt: \(error.localizedDescription)"
+            lastError = String(localized: "Wijzigen mislukt: \(error.localizedDescription)")
         }
         isEnabled = SMAppService.mainApp.status == .enabled
     }

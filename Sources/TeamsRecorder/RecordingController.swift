@@ -42,7 +42,7 @@ final class RecordingController: ObservableObject {
     private func start() async {
         logPermissions()
         if !(await MicrophoneRecorder.requestPermission()) {
-            report("Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen.")
+            report(String(localized: "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen."))
         }
         if !(await calendar.requestAccess()) {
             logger.warning("No calendar access, meetings get no subject or participants from the calendar")
@@ -94,9 +94,9 @@ final class RecordingController: ObservableObject {
             activeRecording = recording
             lastError = nil
             refreshRecordings()
-            Notifier.show("Opname gestart", recording.metadata.displayTitle)
+            Notifier.show(String(localized: "Opname gestart"), recording.metadata.displayTitle)
         } catch {
-            report("Opname starten mislukt: \(error.localizedDescription)")
+            report(String(localized: "Opname starten mislukt: \(error.localizedDescription)"))
             tapRecorder?.stop()
             tapRecorder = nil
         }
@@ -135,7 +135,7 @@ final class RecordingController: ObservableObject {
             try microphone.start(outputURL: outputURL)
             microphoneRecorder = microphone
         } catch {
-            report("Microfoon opnemen mislukt: \(error.localizedDescription)")
+            report(String(localized: "Microfoon opnemen mislukt: \(error.localizedDescription)"))
         }
     }
 
@@ -153,9 +153,9 @@ final class RecordingController: ObservableObject {
         do {
             try store.delete(recording)
             logger.notice("Recording discarded by hand")
-            Notifier.show("Opname verwijderd", recording.metadata.displayTitle)
+            Notifier.show(String(localized: "Opname verwijderd"), recording.metadata.displayTitle)
         } catch {
-            report("Verwijderen van de opname mislukt: \(error.localizedDescription)")
+            report(String(localized: "Verwijderen van de opname mislukt: \(error.localizedDescription)"))
         }
         refreshRecordings()
     }
@@ -175,7 +175,7 @@ final class RecordingController: ObservableObject {
         recording.metadata.endedAt = Date()
         save(recording)
         logger.info("Call ended, saved \(recording.id)")
-        Notifier.show("Opname opgeslagen", "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
+        Notifier.show(String(localized: "Opname opgeslagen"), "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
         activeRecording = nil
         refreshRecordings()
     }
@@ -184,7 +184,7 @@ final class RecordingController: ObservableObject {
         do {
             try store.save(recording)
         } catch {
-            report("Opslaan van metadata mislukt: \(error.localizedDescription)")
+            report(String(localized: "Opslaan van metadata mislukt: \(error.localizedDescription)"))
         }
     }
 

@@ -56,7 +56,7 @@ struct SummarySection: View {
     }
 
     private func summarizeButton(hasSummary: Bool) -> some View {
-        Button(hasSummary ? "Opnieuw samenvatten" : "Samenvatten") {
+        Button(hasSummary ? String(localized: "Opnieuw samenvatten") : String(localized: "Samenvatten")) {
             if let choice = options.choice { service.summarize(recording, using: choice) }
         }
         .disabled(options.choice == nil)

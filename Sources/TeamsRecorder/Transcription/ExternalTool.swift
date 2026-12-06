@@ -21,7 +21,7 @@ struct ExternalTool {
                 return ExternalTool(name: name, executable: url)
             }
         }
-        throw Failure(tool: name, message: "niet gevonden. Installeer het met: brew install \(brewPackage)")
+        throw Failure(tool: name, message: String(localized: "niet gevonden. Installeer het met: brew install \(brewPackage)"))
     }
 
     /// Runs the tool and returns its standard output. Throws with the error output when it fails.

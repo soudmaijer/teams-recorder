@@ -18,8 +18,8 @@ Native macOS menu bar app that records Teams calls, transcribes and summarizes t
 
 ## Conventions
 
-- UI text is Dutch. README, code, comments and commit messages are English. Conventional commits.
-- Keep `README.md` current with every feature. Regenerate screenshots with `"$(swift build --show-bin-path)/TeamsRecorder" --screenshots docs/screenshots`: light, opaque, made-up demo data only.
+- The UI is Dutch and English, following the macOS language. Dutch is the development language: the Dutch text is the key. A new UI string needs an entry in both `Resources/Localization/{nl,en}.lproj/Localizable.strings` (same key; a test checks this). SwiftUI literals localize themselves; strings built as `String` use `String(localized:)`. Stored labels (`EngineChoices.localTitle`) and log messages are not localized. README, code, comments and commit messages are English. Conventional commits.
+- Keep `README.md` current with every feature. Regenerate screenshots (English) with `./scripts/build-app.sh && "build/Teams Recorder.app/Contents/MacOS/TeamsRecorder" --screenshots docs/screenshots -AppleLanguages '(en)'`: light, opaque, made-up demo data only.
 - Pickers in a Form fill the row (`fillsRow: true`), so they align right.
 - Logs that must persist use `Logger.notice`; `.info` is not kept.
 

@@ -47,7 +47,7 @@ final class Updater: ObservableObject {
 
     func start() {
         if preferences.isFirstStartAfterUpdate(currentVersion: currentVersion) {
-            Notifier.show("Teams Recorder bijgewerkt", "Je gebruikt nu versie \(currentVersion).")
+            Notifier.show(String(localized: "Teams Recorder bijgewerkt"), String(localized: "Je gebruikt nu versie \(currentVersion)."))
         }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.checkIfAutomatic() }
@@ -72,11 +72,11 @@ final class Updater: ObservableObject {
             if let available, available != previous {
                 logger.notice("Update \(available.version.description, privacy: .public) available")
                 if !automaticallyUpdate {
-                    Notifier.show("Update beschikbaar", "Versie \(available.version.description) staat klaar. Installeer hem via het menu of Instellingen.")
+                    Notifier.show(String(localized: "Update beschikbaar"), String(localized: "Versie \(available.version.description) staat klaar. Installeer hem via het menu of Instellingen."))
                 }
             }
         } catch {
-            fail("Controle op updates mislukt: \(error.localizedDescription)")
+            fail(String(localized: "Controle op updates mislukt: \(error.localizedDescription)"))
         }
     }
 
@@ -85,7 +85,7 @@ final class Updater: ObservableObject {
         guard let update = available else { return }
         let version = update.version.description
         guard let installTarget = installTarget() else {
-            fail("Zet Teams Recorder in de map Programma's om automatisch bij te werken.")
+            fail(String(localized: "Zet Teams Recorder in de map Programma's om automatisch bij te werken."))
             return
         }
         do {
@@ -102,7 +102,7 @@ final class Updater: ObservableObject {
             relaunch(installTarget)
         } catch {
             stagedApp = nil
-            fail("Bijwerken naar \(version) mislukt: \(error.localizedDescription)")
+            fail(String(localized: "Bijwerken naar \(version) mislukt: \(error.localizedDescription)"))
         }
     }
 
@@ -132,7 +132,7 @@ final class Updater: ObservableObject {
         defer { try? run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"]) }
 
         guard let appName = try FileManager.default.contentsOfDirectory(atPath: mountPoint.path).first(where: { $0.hasSuffix(".app") }) else {
-            throw UpdateError("Geen app gevonden in de DMG")
+            throw UpdateError(String(localized: "Geen app gevonden in de DMG"))
         }
         let staged = work.appending(path: appName)
         try run("/usr/bin/ditto", [mountPoint.appending(path: appName).path, staged.path])
@@ -150,11 +150,11 @@ final class Updater: ObservableObject {
               SecCodeCopyStaticCode(selfCode, [], &staticSelf) == errSecSuccess, let staticSelf,
               SecCodeCopyDesignatedRequirement(staticSelf, [], &requirement) == errSecSuccess, let requirement,
               SecStaticCodeCreateWithPath(app as CFURL, [], &candidate) == errSecSuccess, let candidate
-        else { throw UpdateError("Handtekening kon niet worden gelezen") }
+        else { throw UpdateError(String(localized: "Handtekening kon niet worden gelezen")) }
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
         let result = SecStaticCodeCheckValidity(candidate, flags, requirement)
         guard result == errSecSuccess else {
-            throw UpdateError("De update is niet ondertekend met hetzelfde certificaat (\(result))")
+            throw UpdateError(String(localized: "De update is niet ondertekend met hetzelfde certificaat (\(result))"))
         }
     }
 
@@ -181,7 +181,7 @@ final class Updater: ObservableObject {
         try process.run()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
-            throw UpdateError("\(URL(fileURLWithPath: tool).lastPathComponent) gaf foutcode \(process.terminationStatus)")
+            throw UpdateError(String(localized: "\(URL(fileURLWithPath: tool).lastPathComponent) gaf foutcode \(process.terminationStatus)"))
         }
     }
 }

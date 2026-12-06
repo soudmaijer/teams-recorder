@@ -35,7 +35,7 @@ struct ProvidersTab: View {
                         }
                     }
                     Divider()
-                    Button("Andere (OpenAI-compatibel)") { settings.addProvider(name: "Nieuwe provider", baseURL: "https://") }
+                    Button("Andere (OpenAI-compatibel)") { settings.addProvider(name: String(localized: "Nieuwe provider"), baseURL: "https://") }
                 }
                 .fixedSize()
                 Text("Een externe server met een OpenAI-compatibele API. Welke modellen je per provider gebruikt, kies je in Transcriptie en Samenvatting.")

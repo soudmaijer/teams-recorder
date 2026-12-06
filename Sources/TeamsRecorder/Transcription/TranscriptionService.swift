@@ -54,7 +54,7 @@ final class TranscriptionService: ObservableObject {
 
     func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice) {
         guard status[recording.id].map({ if case .running = $0 { true } else { false } }) != true else { return }
-        status[recording.id] = .running("In de wachtrij")
+        status[recording.id] = .running(String(localized: "In de wachtrij"))
         queue.append((recording, language, choice))
         Task { await processQueue() }
     }
@@ -78,9 +78,9 @@ final class TranscriptionService: ObservableObject {
             let engine = EngineChoices.label(for: choice, providers: settings.providers)
             logger.info("Transcribing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
 
-            status[recording.id] = .running("Anderen transcriberen")
+            status[recording.id] = .running(String(localized: "Anderen transcriberen"))
             let others = try await transcribeTrack(recording.teamsAudioFile, with: transcriber, language: language, in: workDirectory, name: "others")
-            status[recording.id] = .running("Ik transcriberen")
+            status[recording.id] = .running(String(localized: "Ik transcriberen"))
             let me = try await transcribeTrack(recording.microphoneAudioFile, with: transcriber, language: language, in: workDirectory, name: "me")
 
             let transcript = Transcript(
@@ -112,19 +112,19 @@ final class TranscriptionService: ObservableObject {
         // Parakeet reads the audio itself: it needs no ffmpeg.
         if choice.isLocal && choice.model == LocalTranscriptionAdvisor.parakeetID {
             guard models.isParakeetDownloaded else {
-                throw RemoteTranscriber.Failure(message: "Parakeet is niet gedownload. Download het in Instellingen.")
+                throw RemoteTranscriber.Failure(message: String(localized: "Parakeet is niet gedownload. Download het in Instellingen."))
             }
             return ParakeetTranscriber()
         }
         let converter = try AudioConverter()
         if choice.isLocal {
             guard let model = LocalWhisperModel.named(choice.model), models.isDownloaded(model) else {
-                throw RemoteTranscriber.Failure(message: "Model \(choice.model) is niet gedownload. Download het in Instellingen.")
+                throw RemoteTranscriber.Failure(message: String(localized: "Model \(choice.model) is niet gedownload. Download het in Instellingen."))
             }
             return try WhisperCppTranscriber(model: models.file(for: model), converter: converter)
         }
         guard let provider = settings.provider(id: choice.source), let baseURL = URL(string: provider.baseURL) else {
-            throw RemoteTranscriber.Failure(message: "De provider van dit model bestaat niet meer. Kies een ander model.")
+            throw RemoteTranscriber.Failure(message: String(localized: "De provider van dit model bestaat niet meer. Kies een ander model."))
         }
         return RemoteTranscriber(baseURL: baseURL, model: choice.model, apiKey: settings.apiKey(for: provider.id), converter: converter)
     }

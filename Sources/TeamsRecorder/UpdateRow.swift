@@ -31,11 +31,11 @@ struct UpdateRow: View {
 
     private var statusText: String {
         switch updater.status {
-        case .idle: updater.available.map { "Versie \($0.version.description) is beschikbaar" } ?? "Nog niet gecontroleerd"
-        case .checking: "Controleren…"
-        case .upToDate: "Je hebt de nieuwste versie"
-        case .downloading(let version): "Versie \(version) downloaden…"
-        case .waitingForCallToEnd(let version): "Versie \(version) wordt geïnstalleerd na de call"
+        case .idle: updater.available.map { String(localized: "Versie \($0.version.description) is beschikbaar") } ?? String(localized: "Nog niet gecontroleerd")
+        case .checking: String(localized: "Controleren…")
+        case .upToDate: String(localized: "Je hebt de nieuwste versie")
+        case .downloading(let version): String(localized: "Versie \(version) downloaden…")
+        case .waitingForCallToEnd(let version): String(localized: "Versie \(version) wordt geïnstalleerd na de call")
         case .failed(let message): message
         }
     }

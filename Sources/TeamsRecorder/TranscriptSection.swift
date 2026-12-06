@@ -64,7 +64,7 @@ struct TranscriptSection: View {
     }
 
     private func transcribeButton(hasTranscript: Bool) -> some View {
-        Button(hasTranscript ? "Opnieuw transcriberen" : "Transcriberen") {
+        Button(hasTranscript ? String(localized: "Opnieuw transcriberen") : String(localized: "Transcriberen")) {
             if let choice = options.choice {
                 service.enqueue(recording, language: options.language, using: choice)
             }

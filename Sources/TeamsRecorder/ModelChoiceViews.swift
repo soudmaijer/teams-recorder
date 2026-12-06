@@ -3,7 +3,7 @@ import TeamsRecorderCore
 
 /// Picks one of the models configured in Settings, grouped as Lokaal, then Remote.
 struct EngineChoicePicker: View {
-    var title = "Model"
+    var title: LocalizedStringKey = "Model"
     let groups: [EngineChoiceGroup]
     @Binding var selection: EngineChoice?
     /// True in a Form (Settings): the row fills the width and the picker sits on the right.

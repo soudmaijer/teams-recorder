@@ -54,3 +54,23 @@ struct SummaryTests {
         #expect(settings.defaultChoice == SummarySettings().defaultChoice)
     }
 }
+
+struct SummaryInstructionsTests {
+    @Test func defaultFollowsTheLanguage() {
+        #expect(SummaryPrompt.defaultInstructions(for: "nl").hasPrefix("Je vat een opgenomen"))
+        #expect(SummaryPrompt.defaultInstructions(for: "en").hasPrefix("You summarize a recorded"))
+    }
+
+    @Test func uneditedDefaultsFollowTheCurrentLanguage() {
+        for stored in [SummaryPrompt.dutchInstructions, SummaryPrompt.englishInstructions] {
+            #expect(SummaryPrompt.resolved(stored, for: "en") == SummaryPrompt.englishInstructions)
+            #expect(SummaryPrompt.resolved(stored, for: "nl") == SummaryPrompt.dutchInstructions)
+        }
+    }
+
+    @Test func editedInstructionsStay() {
+        let edited = SummaryPrompt.dutchInstructions + "\n- Houd het kort."
+        #expect(SummaryPrompt.resolved(edited, for: "en") == edited)
+        #expect(SummaryPrompt.resolved("", for: "en") == "")
+    }
+}

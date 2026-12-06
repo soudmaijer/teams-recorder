@@ -50,7 +50,7 @@ public struct RecordingMetadata: Codable, Equatable {
     }
 
     public var displayTitle: String {
-        guard let title, !title.isEmpty else { return "Teams-call" }
+        guard let title, !title.isEmpty else { return String(localized: "Teams-call") }
         return title
     }
 

@@ -5,7 +5,7 @@ struct CoreAudioError: LocalizedError {
     let status: OSStatus
     let operation: String
 
-    var errorDescription: String? { "\(operation) mislukt (OSStatus \(status))" }
+    var errorDescription: String? { String(localized: "\(operation) mislukt (OSStatus \(Int(status)))") }
 }
 
 func checkStatus(_ status: OSStatus, _ operation: String) throws {
@@ -27,7 +27,7 @@ func readValue<T>(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySele
     let status = withUnsafeMutablePointer(to: &value) { pointer in
         AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, pointer)
     }
-    try checkStatus(status, "Lezen van property \(selector)")
+    try checkStatus(status, String(localized: "Lezen van property \(Int(selector))"))
     return value
 }
 
@@ -39,8 +39,8 @@ func readString(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySelect
 func readObjectList(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) throws -> [AudioObjectID] {
     var address = globalAddress(selector)
     var size: UInt32 = 0
-    try checkStatus(AudioObjectGetPropertyDataSize(objectID, &address, 0, nil, &size), "Grootte van lijst \(selector)")
+    try checkStatus(AudioObjectGetPropertyDataSize(objectID, &address, 0, nil, &size), String(localized: "Grootte van lijst \(Int(selector))"))
     var list = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
-    try checkStatus(AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, &list), "Lezen van lijst \(selector)")
+    try checkStatus(AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, &list), String(localized: "Lezen van lijst \(Int(selector))"))
     return list
 }

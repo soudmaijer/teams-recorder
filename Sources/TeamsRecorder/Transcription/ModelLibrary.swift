@@ -47,7 +47,7 @@ final class ModelLibrary: ObservableObject {
             do {
                 try await ParakeetEngine.download()
             } catch {
-                lastError = "Download van Parakeet mislukt: \(error.localizedDescription)"
+                lastError = String(localized: "Download van Parakeet mislukt: \(error.localizedDescription)")
             }
             downloading.remove(id)
         }
@@ -67,7 +67,7 @@ final class ModelLibrary: ObservableObject {
                 try? FileManager.default.removeItem(at: destination)
                 try FileManager.default.moveItem(at: temporary, to: destination)
             } catch {
-                lastError = "Download van \(id) mislukt: \(error.localizedDescription)"
+                lastError = String(localized: "Download van \(id) mislukt: \(error.localizedDescription)")
             }
             downloading.remove(id)
         }

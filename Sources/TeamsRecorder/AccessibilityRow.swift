@@ -14,8 +14,8 @@ struct AccessibilityRow: View {
         )) {
             Text("Titel van ad-hoc calls uit Teams lezen")
             Text(state.isTrusted
-                 ? "Gebruikt Toegankelijkheid"
-                 : "Vraagt Toegankelijkheid. Zet Teams Recorder daarna aan in Systeeminstellingen.")
+                 ? String(localized: "Gebruikt Toegankelijkheid")
+                 : String(localized: "Vraagt Toegankelijkheid. Zet Teams Recorder daarna aan in Systeeminstellingen."))
         }
         .onAppear { state.startWatching() }
         .onDisappear { state.stopWatching() }

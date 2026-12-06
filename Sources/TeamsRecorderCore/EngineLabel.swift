@@ -20,6 +20,6 @@ public struct EngineLabel: Equatable, Sendable {
 
     /// "op deze Mac" or "via OpenRouter".
     public var place: String {
-        provider.map { "via \($0)" } ?? "op deze Mac"
+        provider.map { String(localized: "via \($0)") } ?? String(localized: "op deze Mac")
     }
 }

@@ -25,7 +25,7 @@ struct RecordingSectionsTests {
             recording("c", hoursAgo: 24),
             recording("d", hoursAgo: 72),
         ]
-        let sections = RecordingSections.group(recordings, now: now, calendar: calendar)
+        let sections = RecordingSections.group(recordings, now: now, calendar: calendar, locale: Locale(identifier: "nl_NL"))
 
         #expect(sections.map(\.title) == ["Vandaag", "Gisteren", "woensdag 2 december 2026"])
         #expect(sections[0].recordings.map(\.id) == ["a", "b"])

@@ -31,6 +31,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 mv "$BINARY" "$APP/Contents/MacOS/TeamsRecorder"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
+cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
 
 DEFAULT_IDENTITY="Teams Recorder Local Signing"
 if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-identity -p codesigning | grep -q "$DEFAULT_IDENTITY"; then

@@ -16,13 +16,13 @@ final class TeamsAudioTapRecorder {
         tapDescription.uuid = UUID()
         tapDescription.muteBehavior = .unmuted
         tapDescription.isPrivate = true
-        try checkStatus(AudioHardwareCreateProcessTap(tapDescription, &tapID), "Aanmaken van process tap")
+        try checkStatus(AudioHardwareCreateProcessTap(tapDescription, &tapID), String(localized: "Aanmaken van process tap"))
 
         var streamDescription: AudioStreamBasicDescription = try readValue(
             tapID, kAudioTapPropertyFormat, initial: AudioStreamBasicDescription()
         )
         guard let format = AVAudioFormat(streamDescription: &streamDescription) else {
-            throw CoreAudioError(status: -1, operation: "Lezen van tap-formaat")
+            throw CoreAudioError(status: -1, operation: String(localized: "Lezen van tap-formaat"))
         }
 
         try createAggregateDevice(tapUUID: tapDescription.uuid)
@@ -42,9 +42,9 @@ final class TeamsAudioTapRecorder {
                 }
                 try? audioFile.write(from: buffer)
             },
-            "Aanmaken van IO-proc"
+            String(localized: "Aanmaken van IO-proc")
         )
-        try checkStatus(AudioDeviceStart(aggregateDeviceID, ioProcID), "Starten van tap-opname")
+        try checkStatus(AudioDeviceStart(aggregateDeviceID, ioProcID), String(localized: "Starten van tap-opname"))
     }
 
     func stop() {
@@ -84,7 +84,7 @@ final class TeamsAudioTapRecorder {
         ]
         try checkStatus(
             AudioHardwareCreateAggregateDevice(description as CFDictionary, &aggregateDeviceID),
-            "Aanmaken van aggregate device"
+            String(localized: "Aanmaken van aggregate device")
         )
     }
 }

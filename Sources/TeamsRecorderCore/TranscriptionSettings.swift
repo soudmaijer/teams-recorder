@@ -9,9 +9,9 @@ public enum TranscriptionLanguage: String, Codable, CaseIterable, Identifiable {
 
     public var label: String {
         switch self {
-        case .automatic: "Automatisch"
-        case .dutch: "Nederlands"
-        case .english: "Engels"
+        case .automatic: String(localized: "Automatisch")
+        case .dutch: String(localized: "Nederlands")
+        case .english: String(localized: "Engels")
         }
     }
 }
@@ -28,9 +28,9 @@ public struct LocalWhisperModel: Identifiable, Equatable {
     }
 
     public static let all = [
-        LocalWhisperModel(id: "large-v3-turbo", description: "Snel, goed in Nederlands en Engels", sizeInGB: 1.6),
-        LocalWhisperModel(id: "large-v3", description: "Nauwkeurigst voor Nederlands, trager", sizeInGB: 3.1),
-        LocalWhisperModel(id: "small", description: "Snel, prima voor Engels", sizeInGB: 0.5),
+        LocalWhisperModel(id: "large-v3-turbo", description: String(localized: "Snel, goed in Nederlands en Engels"), sizeInGB: 1.6),
+        LocalWhisperModel(id: "large-v3", description: String(localized: "Nauwkeurigst voor Nederlands, trager"), sizeInGB: 3.1),
+        LocalWhisperModel(id: "small", description: String(localized: "Snel, prima voor Engels"), sizeInGB: 0.5),
     ]
 
     public static func named(_ id: String) -> LocalWhisperModel? {
