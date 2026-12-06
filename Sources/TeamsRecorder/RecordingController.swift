@@ -1,3 +1,6 @@
+import ApplicationServices
+import AVFoundation
+import EventKit
 import Foundation
 import OSLog
 import TeamsRecorderCore
@@ -26,7 +29,18 @@ final class RecordingController: ObservableObject {
         }
     }
 
+    /// Logs which permissions the app has at start, before it asks for any of them.
+    /// Shows which permission macOS forgets after an update.
+    private func logPermissions() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        let microphone = AVCaptureDevice.authorizationStatus(for: .audio).rawValue
+        let calendar = EKEventStore.authorizationStatus(for: .event).rawValue
+        let accessibility = AXIsProcessTrusted()
+        logger.notice("Version \(version, privacy: .public) at \(Bundle.main.bundlePath, privacy: .public): microphone=\(microphone) calendar=\(calendar) accessibility=\(accessibility)")
+    }
+
     private func start() async {
+        logPermissions()
         if !(await MicrophoneRecorder.requestPermission()) {
             report("Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen.")
         }

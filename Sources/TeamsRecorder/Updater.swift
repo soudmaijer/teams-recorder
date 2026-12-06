@@ -57,7 +57,7 @@ final class Updater: ObservableObject {
             let (data, _) = try await URLSession.shared.data(for: request)
             available = try UpdateCheck.availableUpdate(in: data, currentVersion: currentVersion)
             status = available == nil ? .upToDate : .idle
-            if let available { logger.info("Update \(available.version.description, privacy: .public) available") }
+            if let available { logger.notice("Update \(available.version.description, privacy: .public) available") }
         } catch {
             fail("Controle op updates mislukt: \(error.localizedDescription)")
         }
@@ -81,7 +81,7 @@ final class Updater: ObservableObject {
                 try await Task.sleep(for: .seconds(15))
             }
             try replace(installTarget, with: stagedApp!)
-            logger.info("Installed update \(version, privacy: .public), restarting")
+            logger.notice("Installed update \(version, privacy: .public), restarting")
             relaunch(installTarget)
         } catch {
             stagedApp = nil
