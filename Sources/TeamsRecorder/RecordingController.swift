@@ -139,11 +139,37 @@ final class RecordingController: ObservableObject {
         }
     }
 
-    private func stopRecording() {
+    /// Stops recording the current call before it ends. The next call is recorded again.
+    func stopRecordingByHand() {
+        logger.notice("Recording stopped by hand")
+        stopRecording()
+    }
+
+    /// Stops recording the current call and moves what was recorded so far to the Trash.
+    func discardRecording() {
+        guard let recording = activeRecording else { return }
+        stopAudio()
+        activeRecording = nil
+        do {
+            try store.delete(recording)
+            logger.notice("Recording discarded by hand")
+            Notifier.show("Opname verwijderd", recording.metadata.displayTitle)
+        } catch {
+            report("Verwijderen van de opname mislukt: \(error.localizedDescription)")
+        }
+        refreshRecordings()
+    }
+
+    private func stopAudio() {
         tapRecorder?.stop()
         microphoneRecorder?.stop()
         tapRecorder = nil
         microphoneRecorder = nil
+    }
+
+    /// Also runs when the call ends after a stop by hand: then there is no active recording and nothing happens.
+    private func stopRecording() {
+        stopAudio()
 
         guard var recording = activeRecording else { return }
         recording.metadata.endedAt = Date()

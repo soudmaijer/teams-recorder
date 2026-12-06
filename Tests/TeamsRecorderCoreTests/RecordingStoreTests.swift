@@ -25,6 +25,16 @@ struct RecordingStoreTests {
         #expect(second.id.hasSuffix("-2"))
     }
 
+    @Test func deleteRemovesRecording() throws {
+        let kept = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        let deleted = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_100))
+
+        try store.delete(deleted)
+
+        #expect(!FileManager.default.fileExists(atPath: deleted.folder.path))
+        #expect(store.list().map(\.id) == [kept.id])
+    }
+
     @Test func savesEndTime() throws {
         var recording = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_000))
         recording.metadata.endedAt = recording.metadata.startedAt + 90

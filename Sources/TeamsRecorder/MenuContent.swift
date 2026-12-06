@@ -13,6 +13,10 @@ struct MenuContent: View {
         } else {
             Text("Wacht op een Teams-call")
         }
+        if controller.activeRecording != nil {
+            Button("Opname stoppen") { controller.stopRecordingByHand() }
+            Button("Opname stoppen en verwijderen") { controller.discardRecording() }
+        }
         if let error = controller.lastError {
             Text(error)
         }

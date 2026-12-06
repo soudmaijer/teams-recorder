@@ -34,6 +34,11 @@ public final class RecordingStore {
         try data.write(to: recording.folder.appendingPathComponent(RecordingFiles.metadata), options: .atomic)
     }
 
+    /// Moves the recording folder to the Trash, so a mistake can still be undone in Finder.
+    public func delete(_ recording: Recording) throws {
+        try fileManager.trashItem(at: recording.folder, resultingItemURL: nil)
+    }
+
     /// Writes the transcript as JSON (for the app) and as Markdown (for reading and summarizing).
     public func saveTranscript(_ transcript: Transcript, for recording: Recording) throws {
         try Self.encoder.encode(transcript).write(to: recording.transcriptFile, options: .atomic)
