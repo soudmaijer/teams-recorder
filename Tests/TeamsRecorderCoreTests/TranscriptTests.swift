@@ -62,4 +62,19 @@ struct TranscriptionResponseParserTests {
     @Test func returnsNothingForEmptyText() throws {
         #expect(try TranscriptionResponseParser.parseOpenAI(Data(#"{"text":""}"#.utf8), chunkDuration: 300).isEmpty)
     }
+
+    @Test func dropsKnownWhisperHallucinations() {
+        let others = [
+            RawSegment(start: 0, end: 2, text: "Transcription by CastingWords"),
+            RawSegment(start: 2, end: 4, text: "Ondertiteling door de Amara.org gemeenschap"),
+            RawSegment(start: 4, end: 6, text: "Thanks for watching!"),
+            RawSegment(start: 6, end: 8, text: "Bedankt voor het kijken."),
+        ]
+        #expect(TranscriptMerger.merge(others: others, me: []).isEmpty)
+    }
+
+    @Test func keepsClosingPhraseInsideRealSpeech() {
+        let me = [RawSegment(start: 0, end: 3, text: "Thanks for watching the demo, any questions?")]
+        #expect(TranscriptMerger.merge(others: [], me: me).count == 1)
+    }
 }

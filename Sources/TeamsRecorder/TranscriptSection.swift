@@ -27,9 +27,18 @@ struct TranscriptSection: View {
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
-                    ForEach(Array(transcript.segments.enumerated()), id: \.offset) { _, segment in
-                        SegmentRow(segment: segment)
+                    // A long meeting has hundreds of segments: they scroll in their own box, so the summary stays in reach.
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 12) {
+                            ForEach(Array(transcript.segments.enumerated()), id: \.offset) { _, segment in
+                                SegmentRow(segment: segment)
+                            }
+                        }
+                        .padding(.trailing, 12)
                     }
+                    .frame(maxHeight: 360)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .scrollBounceBehavior(.basedOnSize)
                 }
             }
         }

@@ -74,7 +74,7 @@ public struct RawSegment: Equatable {
 
 public enum TranscriptMerger {
     /// Combines the segments of both tracks into one conversation, ordered by start time.
-    /// Empty segments and whisper's non-speech markers like "[BLANK_AUDIO]" are dropped.
+    /// Empty segments, whisper's non-speech markers like "[BLANK_AUDIO]" and known hallucinations are dropped.
     public static func merge(others: [RawSegment], me: [RawSegment]) -> [TranscriptSegment] {
         let tagged = others.map { ($0, Speaker.others) } + me.map { ($0, Speaker.me) }
         return tagged
@@ -86,8 +86,23 @@ public enum TranscriptMerger {
                     text: segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 )
             }
-            .filter { !$0.text.isEmpty && !isNonSpeechMarker($0.text) }
+            .filter { !$0.text.isEmpty && !isNonSpeechMarker($0.text) && !isKnownHallucination($0.text) }
             .sorted { $0.start < $1.start }
+    }
+
+    /// Whisper learned these from subtitle credits and video endings, and writes them during silence.
+    /// A segment is dropped when it contains a credit phrase, or when it is nothing but a closing phrase.
+    static let hallucinatedCredits = ["castingwords", "amara.org", "ondertiteling door", "ondertitels ingediend door", "subtitles by"]
+    static let hallucinatedClosings = [
+        "thanks for watching", "thank you for watching", "please subscribe", "like and subscribe",
+        "bedankt voor het kijken", "bedankt voor het luisteren", "tot de volgende keer",
+    ]
+
+    static func isKnownHallucination(_ text: String) -> Bool {
+        let lowered = text.lowercased()
+        if hallucinatedCredits.contains(where: lowered.contains) { return true }
+        let bare = lowered.trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+        return hallucinatedClosings.contains(bare)
     }
 
     static func isNonSpeechMarker(_ text: String) -> Bool {
