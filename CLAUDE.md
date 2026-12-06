@@ -1,0 +1,38 @@
+# CLAUDE.md
+
+Native macOS menu bar app that records Teams calls, transcribes and summarizes them. See `README.md` for features and architecture.
+
+## Build and test
+
+- Swift 6 with SwiftPM and the Xcode Command Line Tools only. Xcode is not installed.
+- No `@State`/`@Observable` macros (no macro plugins without Xcode): use `ObservableObject` with `@Published`, `@StateObject` and `@ObservedObject`.
+- `swift test` sometimes fails with `error: fatalError` from the TestingMacros plugin. Rerun it, up to 10 times. A real failure prints `Test run with ... failed`.
+- Pure logic lives in `Sources/TeamsRecorderCore` and has tests in `Tests/TeamsRecorderCoreTests`. Every requirement gets a test there. UI and system code lives in `Sources/TeamsRecorder`.
+- `./scripts/build-app.sh` builds `build/Teams Recorder.app`, signed with the local certificate.
+
+## Release
+
+- Only after the user explicitly approves a version ("push en release 0.1.x"). Approval for one version does not cover the next. Without approval: commit locally and ask.
+- Steps: `./scripts/make-dmg.sh <version>`, commit "chore: release <version>" (Info.plist changes), `git push`, `gh release create v<version> build/TeamsRecorder-<version>.dmg`.
+- The installed app updates itself from GitHub Releases. Do not kill, replace or install the app in `/Applications` yourself; the user does that.
+
+## Conventions
+
+- UI text is Dutch. README, code, comments and commit messages are English. Conventional commits.
+- Keep `README.md` current with every feature. Regenerate screenshots with `"$(swift build --show-bin-path)/TeamsRecorder" --screenshots docs/screenshots`: light, opaque, made-up demo data only.
+- Pickers in a Form fill the row (`fillsRow: true`), so they align right.
+- Logs that must persist use `Logger.notice`; `.info` is not kept.
+
+## Architecture decisions
+
+- **Local is built in, not a provider.** Parakeet (FluidAudio, in-process), whisper (`whisper-cli`) and chat models (a `llama-server` the app starts and stops after 5 minutes idle) are grouped as "Lokaal (ingebouwd)". The provider menu has no llama-server preset for that reason.
+- **Providers** (`Provider`, tab Providers): OpenAI-compatible servers with name, base URL and a Keychain key (`provider-<id>`). Transcription and summary settings keep models per provider id. An `EngineChoice` is `source` ("local" or a provider id) plus `model`. Old settings migrate in `SettingsMigration`.
+- **Recommendations by hardware:** Parakeet on Apple Silicon, whisper on Intel. Local chat models need Apple Silicon and at least 24 GB (Qwen3.5 9B) or 32 GB (Gemma 4 12B). With 16 GB or less: no local chat model.
+- **Updater:** checks GitHub Releases at start and every 6 hours, verifies the DMG's signature against the running app's designated requirement, waits during a call, updates only from an Applications folder.
+- **Accessibility** is lost after each update (self-signed app). The switch in Algemeen runs `tccutil reset Accessibility nl.sourcelabs.teamsrecorder` and asks again. Never prompt for it at recording start.
+- Whisper hallucinations (subtitle credits, closing phrases) are filtered in `Transcript.isKnownHallucination`.
+
+## Safety
+
+- Never send the user's meeting audio, transcripts or API keys to an external service without explicit approval. Live tests use demo audio (`say`) or demo text only.
+- Never click privacy permission prompts on the user's behalf.
