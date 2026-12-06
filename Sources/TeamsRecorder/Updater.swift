@@ -38,6 +38,9 @@ final class Updater: ObservableObject {
     }
 
     func start() {
+        if preferences.isFirstStartAfterUpdate(currentVersion: currentVersion) {
+            Notifier.show("Teams Recorder bijgewerkt", "Je gebruikt nu versie \(currentVersion).")
+        }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.checkIfAutomatic() }
         }
@@ -51,13 +54,19 @@ final class Updater: ObservableObject {
 
     func check() async {
         status = .checking
+        let previous = available
         do {
             var request = URLRequest(url: UpdateCheck.latestReleaseURL)
             request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
             let (data, _) = try await URLSession.shared.data(for: request)
             available = try UpdateCheck.availableUpdate(in: data, currentVersion: currentVersion)
             status = available == nil ? .upToDate : .idle
-            if let available { logger.notice("Update \(available.version.description, privacy: .public) available") }
+            if let available, available != previous {
+                logger.notice("Update \(available.version.description, privacy: .public) available")
+                if !automaticallyUpdate {
+                    Notifier.show("Update beschikbaar", "Versie \(available.version.description) staat klaar. Installeer hem via het menu of Instellingen.")
+                }
+            }
         } catch {
             fail("Controle op updates mislukt: \(error.localizedDescription)")
         }

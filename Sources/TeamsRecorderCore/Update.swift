@@ -77,4 +77,12 @@ public struct UpdatePreferences {
         get { defaults.object(forKey: key) as? Bool ?? true }
         nonmutating set { defaults.set(newValue, forKey: key) }
     }
+
+    /// Records the running version and tells whether it differs from the version at the previous start.
+    /// The first start ever is no update: it returns false.
+    public func isFirstStartAfterUpdate(currentVersion: String) -> Bool {
+        let previous = defaults.string(forKey: "lastStartedVersion")
+        defaults.set(currentVersion, forKey: "lastStartedVersion")
+        return previous != nil && previous != currentVersion
+    }
 }

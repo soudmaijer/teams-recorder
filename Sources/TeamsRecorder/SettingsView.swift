@@ -20,6 +20,7 @@ struct SettingsView: View {
                 if let error = launchAtLogin.lastError {
                     Text(error).foregroundStyle(.red)
                 }
+                AccessibilityRow()
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)
                 UpdateRow(updater: updater)
             }

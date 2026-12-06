@@ -47,7 +47,9 @@ final class RecordingController: ObservableObject {
         if !(await calendar.requestAccess()) {
             logger.warning("No calendar access, meetings get no subject or participants from the calendar")
         }
-        TeamsWindowReader.requestAccess()
+        // No prompt for Accessibility here: macOS forgets it after each update, and asking at every start is a nuisance.
+        // Settings shows the status and asks when you click the button.
+        Notifier.requestPermission()
 
         pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.poll() }
@@ -92,6 +94,7 @@ final class RecordingController: ObservableObject {
             activeRecording = recording
             lastError = nil
             refreshRecordings()
+            Notifier.show("Opname gestart", recording.metadata.displayTitle)
         } catch {
             report("Opname starten mislukt: \(error.localizedDescription)")
             tapRecorder?.stop()
@@ -146,6 +149,7 @@ final class RecordingController: ObservableObject {
         recording.metadata.endedAt = Date()
         save(recording)
         logger.info("Call ended, saved \(recording.id)")
+        Notifier.show("Opname opgeslagen", "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
         activeRecording = nil
         refreshRecordings()
     }
