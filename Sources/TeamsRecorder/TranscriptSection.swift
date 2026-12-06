@@ -21,9 +21,7 @@ struct TranscriptSection: View {
             VStack(alignment: .leading, spacing: 12) {
                 controls(hasTranscript: transcript != nil)
                 if let transcript {
-                    Text("\(transcript.engine) · \(transcript.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }

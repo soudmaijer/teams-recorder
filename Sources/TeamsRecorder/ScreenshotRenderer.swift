@@ -99,7 +99,7 @@ private enum DemoData {
         try store.save(selected)
 
         try store.saveTranscript(transcript, for: selected)
-        try store.saveSummary(Summary(markdown: summary, engine: "Remote: anthropic/claude-sonnet-5.5", createdAt: Date()), for: selected)
+        try store.saveSummary(Summary(markdown: summary, engine: "OpenRouter: anthropic/claude-sonnet-5.5", createdAt: Date()), for: selected)
     }
 
     @discardableResult
