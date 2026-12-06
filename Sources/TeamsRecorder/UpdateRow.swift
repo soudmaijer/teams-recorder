@@ -13,7 +13,9 @@ struct UpdateRow: View {
                     .foregroundStyle(isFailure ? .red : .secondary)
             }
             Spacer()
-            if let update = updater.available {
+            if updater.isInstalling {
+                ProgressView().controlSize(.small)
+            } else if let update = updater.available {
                 Button("Installeer \(update.version.description)") { Task { await updater.install() } }
             } else {
                 Button("Nu controleren") { Task { await updater.check() } }

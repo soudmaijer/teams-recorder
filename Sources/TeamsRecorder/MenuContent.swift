@@ -32,9 +32,10 @@ struct MenuContent: View {
             WindowFront.bring(identifierContaining: "Settings") { openSettings() }
         }
         if let update = updater.available {
-            Button("Update \(update.version.description) installeren") {
+            Button(updater.isInstalling ? "Update \(update.version.description) wordt geïnstalleerd…" : "Update \(update.version.description) installeren") {
                 Task { await updater.install() }
             }
+            .disabled(updater.isInstalling)
         }
         Divider()
         Button("Stoppen") { NSApp.terminate(nil) }

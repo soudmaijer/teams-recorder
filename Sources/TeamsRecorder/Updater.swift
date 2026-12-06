@@ -16,6 +16,14 @@ final class Updater: ObservableObject {
         case failed(String)
     }
 
+    /// True while an update downloads or waits for the call to end.
+    var isInstalling: Bool {
+        switch status {
+        case .downloading, .waitingForCallToEnd: true
+        default: false
+        }
+    }
+
     @Published private(set) var status: Status = .idle
     @Published private(set) var available: AvailableUpdate?
     @Published var automaticallyUpdate: Bool {
