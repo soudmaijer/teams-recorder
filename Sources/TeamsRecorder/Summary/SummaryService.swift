@@ -43,7 +43,10 @@ final class SummaryService: ObservableObject {
     /// What you can pick per meeting: downloaded local models, models of your own server, then the remote models.
     var choices: [EngineChoiceGroup] {
         let downloaded = supportedLocalModels.filter(models.isDownloaded).map(\.id)
-        return settings.summary.choices(managedLocal: downloaded)
+        return EngineChoices.grouped(
+            local: downloaded,
+            providers: settings.providers.map { ($0, settings.summary.providerModels[$0.id] ?? []) }
+        )
     }
 
     var defaultChoice: EngineChoice? {
@@ -57,15 +60,18 @@ final class SummaryService: ObservableObject {
             return
         }
         let configuration = settings.summary
-        let managedModel = choice.provider == .local ? LocalChatModel.named(choice.model) : nil
-        guard let configuredURL = URL(string: configuration.baseURL(for: choice)) else {
-            status[recording.id] = .failed("De URL van de samenvattings-provider is ongeldig.")
+        let managedModel = choice.isLocal ? LocalChatModel.named(choice.model) : nil
+        let provider = settings.provider(id: choice.source)
+        if managedModel == nil && provider == nil {
+            status[recording.id] = .failed("De provider van dit model bestaat niet meer. Kies een ander model.")
             return
         }
-        if choice.provider == .remote && settings.summaryAPIKey.isEmpty {
-            status[recording.id] = .failed("Vul de API-sleutel voor samenvattingen in bij Instellingen.")
+        guard let configuredURL = URL(string: provider?.baseURL ?? "http://127.0.0.1") else {
+            status[recording.id] = .failed("De URL van \(provider?.name ?? "de provider") is ongeldig.")
             return
         }
+        let apiKey = provider.map { settings.apiKey(for: $0.id) } ?? ""
+        let engine = EngineChoices.label(for: choice, providers: settings.providers)
 
         status[recording.id] = .running
         let messages = SummaryPrompt.messages(
@@ -74,7 +80,7 @@ final class SummaryService: ObservableObject {
 
         Task {
             do {
-                logger.info("Summarizing \(recording.id, privacy: .public) with \(choice.description, privacy: .public)")
+                logger.info("Summarizing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
                 var baseURL = configuredURL
                 if let managedModel {
                     baseURL = try await llamaServer.baseURL(for: managedModel, file: models.file(for: managedModel))
@@ -83,11 +89,11 @@ final class SummaryService: ObservableObject {
                 let client = ChatCompletionClient(
                     baseURL: baseURL,
                     model: choice.model,
-                    apiKey: choice.provider == .remote ? settings.summaryAPIKey : ""
+                    apiKey: apiKey
                 )
                 let markdown = try await client.complete(messages)
                 try store.saveSummary(
-                    Summary(markdown: markdown, engine: choice.description, createdAt: Date()), for: recording
+                    Summary(markdown: markdown, engine: engine, createdAt: Date()), for: recording
                 )
                 status[recording.id] = nil
                 revision += 1

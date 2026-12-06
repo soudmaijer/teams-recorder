@@ -47,15 +47,10 @@ struct SummaryTests {
         #expect(throws: ChatCompletionParser.Failure.self) { try ChatCompletionParser.content(from: Data(json.utf8)) }
     }
 
-    @Test func settingsPickEndpointPerProvider() {
-        let settings = SummarySettings()
-        #expect(settings.baseURL(for: EngineChoice(provider: .remote, model: "x")) == "https://openrouter.ai/api/v1")
-        #expect(settings.baseURL(for: EngineChoice(provider: .local, model: "x")) == "http://localhost:11434/v1")
-    }
-
-    @Test func decodesOlderSettingsWithDefaults() throws {
-        let settings = try JSONDecoder().decode(SummarySettings.self, from: Data(#"{"remoteBaseURL":"https://example.com/v1"}"#.utf8))
-        #expect(settings.remoteBaseURL == "https://example.com/v1")
-        #expect(settings.localModels.isEmpty)
+    @Test func decodesSettingsWithMissingFieldsAsDefaults() throws {
+        let settings = try JSONDecoder().decode(SummarySettings.self, from: Data(#"{"instructions":"Kort."}"#.utf8))
+        #expect(settings.instructions == "Kort.")
+        #expect(settings.providerModels.isEmpty)
+        #expect(settings.defaultChoice == SummarySettings().defaultChoice)
     }
 }

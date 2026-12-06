@@ -38,12 +38,12 @@ public struct LocalWhisperModel: Identifiable, Equatable {
     }
 }
 
-/// Configured in Settings: the remote endpoint, which remote models are offered, and the default.
+/// Configured in Settings: which models of each provider are offered for transcription, and the default.
 /// Local models are offered when they are downloaded.
 public struct TranscriptionSettings: Codable, Equatable {
-    public var remoteBaseURL = "https://openrouter.ai/api/v1"
-    public var remoteModels = TranscriptionSettings.remoteModelSuggestions
-    public var defaultChoice = EngineChoice(provider: .local, model: LocalWhisperModel.all[0].id)
+    /// Per provider ID, the transcription models you use from it.
+    public var providerModels: [String: [String]] = [:]
+    public var defaultChoice = EngineChoice.local(LocalWhisperModel.all[0].id)
 
     /// Transcription models on OpenRouter, offered as suggestions; any other model ID can be added.
     public static let remoteModelSuggestions = ["openai/whisper-large-v3", "openai/gpt-4o-mini-transcribe", "openai/whisper-1"]
@@ -53,8 +53,7 @@ public struct TranscriptionSettings: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = TranscriptionSettings()
-        remoteBaseURL = try container.decodeIfPresent(String.self, forKey: .remoteBaseURL) ?? defaults.remoteBaseURL
-        remoteModels = try container.decodeIfPresent([String].self, forKey: .remoteModels) ?? defaults.remoteModels
+        providerModels = try container.decodeIfPresent([String: [String]].self, forKey: .providerModels) ?? defaults.providerModels
         defaultChoice = try container.decodeIfPresent(EngineChoice.self, forKey: .defaultChoice) ?? defaults.defaultChoice
     }
 }

@@ -13,6 +13,7 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 - **Transcription.** Local with NVIDIA Parakeet v3 (on the Neural Engine, through [FluidAudio](https://github.com/FluidInference/FluidAudio)) or [whisper.cpp](https://github.com/ggerganov/whisper.cpp), or remote through any OpenAI-compatible `/audio/transcriptions` endpoint (OpenRouter, OpenAI). Language is detected automatically or chosen per meeting (Dutch, English).
 - **Summaries.** Summary, decisions, action items and open questions, made by a local model or a remote one (OpenRouter, OpenAI). The app downloads local models and runs them itself with llama.cpp, or uses your own server (Ollama, LM Studio, llama-server). The instructions to the model are editable.
 - **Recommendations for your Mac.** Settings marks the local models that suit the chip and memory of this Mac. Parakeet on Apple Silicon, whisper on Intel. Local summary models need Apple Silicon and at least 24 GB of memory; with less, use a remote model.
+- **Providers in one place.** OpenRouter, OpenAI, Ollama, LM Studio or any OpenAI-compatible server, each with its own URL and API key, used for both transcription and summaries.
 - **Model choice per meeting.** Settings holds the models you want to use and the defaults. Per meeting you pick one of them.
 - **Launch at login.**
 - **Automatic updates.** The app installs new releases itself (on by default).
@@ -54,7 +55,7 @@ The app asks for these permissions:
 ## Usage
 
 - The menu bar icon shows a waveform while waiting, and a record symbol during a call.
-- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has three tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (models, endpoints, API keys).
+- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has four tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries).
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
 
 <img src="docs/screenshots/settings.png" alt="Settings: transcription models with a recommendation for this Mac, and the remote provider" width="420">

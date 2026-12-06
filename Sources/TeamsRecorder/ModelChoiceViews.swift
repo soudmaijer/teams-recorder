@@ -15,7 +15,7 @@ struct EngineChoicePicker: View {
         } else {
             Picker(title, selection: $selection) {
                 ForEach(groups) { group in
-                    Section(group.provider.label) {
+                    Section(group.title) {
                         ForEach(group.choices) { choice in
                             Text(choice.model).tag(Optional(choice))
                         }

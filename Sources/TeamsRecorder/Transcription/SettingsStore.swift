@@ -1,52 +1,101 @@
 import Foundation
 import TeamsRecorderCore
 
-/// Transcription and summary settings in UserDefaults, the API keys in the Keychain.
+/// Providers, transcription and summary settings in UserDefaults, the API keys in the Keychain.
 @MainActor
 final class SettingsStore: ObservableObject {
-    private static let defaultsKey = "transcriptionSettings"
-    private static let apiKeyAccount = "remote-transcription-api-key"
-    private static let summaryDefaultsKey = "summarySettings"
-    private static let summaryAPIKeyAccount = "summary-api-key"
+    private static let providersKey = "providers"
+    private static let transcriptionKey = "transcriptionSettings.v2"
+    private static let summaryKey = "summarySettings.v2"
 
     /// False for the demo data of the screenshots: nothing is read from or written to disk or Keychain.
     private let persistent: Bool
 
-    @Published var transcription: TranscriptionSettings {
-        didSet { save() }
+    @Published var providers: [Provider] {
+        didSet { store(providers, Self.providersKey) }
     }
 
-    @Published var remoteAPIKey: String {
-        didSet { if persistent { KeychainStore.write(remoteAPIKey, for: Self.apiKeyAccount) } }
+    /// Per provider ID.
+    @Published private(set) var apiKeys: [String: String]
+
+    @Published var transcription: TranscriptionSettings {
+        didSet { store(transcription, Self.transcriptionKey) }
     }
 
     @Published var summary: SummarySettings {
-        didSet { if persistent { UserDefaults.standard.set(try? JSONEncoder().encode(summary), forKey: Self.summaryDefaultsKey) } }
-    }
-
-    @Published var summaryAPIKey: String {
-        didSet { if persistent { KeychainStore.write(summaryAPIKey, for: Self.summaryAPIKeyAccount) } }
+        didSet { store(summary, Self.summaryKey) }
     }
 
     init(persistent: Bool = true) {
         self.persistent = persistent
-        guard persistent else {
-            transcription = TranscriptionSettings()
-            remoteAPIKey = ""
-            summary = SummarySettings()
-            summaryAPIKey = ""
+        let defaults = UserDefaults.standard
+        if persistent, let data = defaults.data(forKey: Self.providersKey),
+           let providers = try? JSONDecoder().decode([Provider].self, from: data) {
+            self.providers = providers
+            apiKeys = Dictionary(uniqueKeysWithValues: providers.map { ($0.id, KeychainStore.read(Self.account($0.id)) ?? "") })
+            transcription = Self.load(TranscriptionSettings.self, Self.transcriptionKey) ?? TranscriptionSettings()
+            summary = Self.load(SummarySettings.self, Self.summaryKey) ?? SummarySettings()
             return
         }
-        let data = UserDefaults.standard.data(forKey: Self.defaultsKey)
-        transcription = data.flatMap { try? JSONDecoder().decode(TranscriptionSettings.self, from: $0) } ?? TranscriptionSettings()
-        remoteAPIKey = KeychainStore.read(Self.apiKeyAccount) ?? ""
-        let summaryData = UserDefaults.standard.data(forKey: Self.summaryDefaultsKey)
-        summary = summaryData.flatMap { try? JSONDecoder().decode(SummarySettings.self, from: $0) } ?? SummarySettings()
-        summaryAPIKey = KeychainStore.read(Self.summaryAPIKeyAccount) ?? ""
+
+        // First start with providers: take over the settings and keys of earlier versions.
+        let legacy = persistent
+            ? LegacySettings(
+                transcriptionJSON: defaults.data(forKey: "transcriptionSettings"),
+                summaryJSON: defaults.data(forKey: "summarySettings"),
+                transcriptionKey: KeychainStore.read("remote-transcription-api-key") ?? "",
+                summaryKey: KeychainStore.read("summary-api-key") ?? ""
+            )
+            : LegacySettings(transcriptionJSON: nil, summaryJSON: nil, transcriptionKey: "", summaryKey: "")
+        let migrated = SettingsMigration.migrate(legacy)
+        providers = migrated.providers
+        apiKeys = migrated.apiKeys
+        transcription = migrated.transcription
+        summary = migrated.summary
+        guard persistent else { return }
+        for (id, key) in migrated.apiKeys { KeychainStore.write(key, for: Self.account(id)) }
+        store(providers, Self.providersKey)
+        store(transcription, Self.transcriptionKey)
+        store(summary, Self.summaryKey)
     }
 
-    private func save() {
+    func provider(id: String) -> Provider? {
+        providers.first { $0.id == id }
+    }
+
+    func apiKey(for providerID: String) -> String {
+        apiKeys[providerID] ?? ""
+    }
+
+    func setAPIKey(_ key: String, for providerID: String) {
+        apiKeys[providerID] = key
+        if persistent { KeychainStore.write(key, for: Self.account(providerID)) }
+    }
+
+    func addProvider(name: String, baseURL: String) {
+        let id = Provider.newID(for: name, existing: providers)
+        providers.append(Provider(id: id, name: name, baseURL: baseURL))
+        if baseURL == Provider.presets.first?.baseURL {
+            transcription.providerModels[id] = TranscriptionSettings.remoteModelSuggestions
+            summary.providerModels[id] = SummarySettings.remoteModelSuggestions
+        }
+    }
+
+    func removeProvider(_ provider: Provider) {
+        providers.removeAll { $0.id == provider.id }
+        transcription.providerModels[provider.id] = nil
+        summary.providerModels[provider.id] = nil
+        setAPIKey("", for: provider.id)
+    }
+
+    private static func account(_ providerID: String) -> String { "provider-\(providerID)" }
+
+    private static func load<T: Decodable>(_ type: T.Type, _ key: String) -> T? {
+        UserDefaults.standard.data(forKey: key).flatMap { try? JSONDecoder().decode(type, from: $0) }
+    }
+
+    private func store<T: Encodable>(_ value: T, _ key: String) {
         guard persistent else { return }
-        UserDefaults.standard.set(try? JSONEncoder().encode(transcription), forKey: Self.defaultsKey)
+        UserDefaults.standard.set(try? JSONEncoder().encode(value), forKey: key)
     }
 }

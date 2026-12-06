@@ -44,7 +44,7 @@ final class TranscriptionService: ObservableObject {
             ? [LocalTranscriptionAdvisor.parakeetID] : []
         return EngineChoices.grouped(
             local: parakeet + LocalWhisperModel.all.filter(models.isDownloaded).map(\.id),
-            remote: settings.transcription.remoteModels
+            providers: settings.providers.map { ($0, settings.transcription.providerModels[$0.id] ?? []) }
         )
     }
 
@@ -75,7 +75,7 @@ final class TranscriptionService: ObservableObject {
 
         do {
             let transcriber = try makeTranscriber(choice)
-            let engine = choice.description
+            let engine = EngineChoices.label(for: choice, providers: settings.providers)
             logger.info("Transcribing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
 
             status[recording.id] = .running("Anderen transcriberen")
@@ -110,24 +110,22 @@ final class TranscriptionService: ObservableObject {
 
     private func makeTranscriber(_ choice: EngineChoice) throws -> Transcriber {
         // Parakeet reads the audio itself: it needs no ffmpeg.
-        if choice.provider == .local && choice.model == LocalTranscriptionAdvisor.parakeetID {
+        if choice.isLocal && choice.model == LocalTranscriptionAdvisor.parakeetID {
             guard models.isParakeetDownloaded else {
                 throw RemoteTranscriber.Failure(message: "Parakeet is niet gedownload. Download het in Instellingen.")
             }
             return ParakeetTranscriber()
         }
         let converter = try AudioConverter()
-        switch choice.provider {
-        case .local:
+        if choice.isLocal {
             guard let model = LocalWhisperModel.named(choice.model), models.isDownloaded(model) else {
                 throw RemoteTranscriber.Failure(message: "Model \(choice.model) is niet gedownload. Download het in Instellingen.")
             }
             return try WhisperCppTranscriber(model: models.file(for: model), converter: converter)
-        case .remote:
-            guard let baseURL = URL(string: settings.transcription.remoteBaseURL), !settings.remoteAPIKey.isEmpty else {
-                throw RemoteTranscriber.Failure(message: "Vul de URL en API-sleutel van de remote provider in bij Instellingen.")
-            }
-            return RemoteTranscriber(baseURL: baseURL, model: choice.model, apiKey: settings.remoteAPIKey, converter: converter)
         }
+        guard let provider = settings.provider(id: choice.source), let baseURL = URL(string: provider.baseURL) else {
+            throw RemoteTranscriber.Failure(message: "De provider van dit model bestaat niet meer. Kies een ander model.")
+        }
+        return RemoteTranscriber(baseURL: baseURL, model: choice.model, apiKey: settings.apiKey(for: provider.id), converter: converter)
     }
 }

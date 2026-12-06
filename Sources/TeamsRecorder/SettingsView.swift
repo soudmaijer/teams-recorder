@@ -15,6 +15,7 @@ struct SettingsView: View {
             general.tabItem { Label("Algemeen", systemImage: "gearshape") }
             transcriptionTab.tabItem { Label("Transcriptie", systemImage: "waveform") }
             summaryTab.tabItem { Label("Samenvatting", systemImage: "text.alignleft") }
+            ProvidersTab(settings: settings).tabItem { Label("Providers", systemImage: "network") }
         }
         .frame(width: 600, height: 620)
     }
@@ -77,10 +78,8 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Remote (OpenAI-compatibel)") {
-                TextField("Basis-URL", text: $settings.transcription.remoteBaseURL)
-                SecureField("API-sleutel", text: $settings.remoteAPIKey)
-                ModelListEditor(models: $settings.transcription.remoteModels, suggestions: TranscriptionSettings.remoteModelSuggestions)
+            ProviderModelSections(providers: settings.providers, models: $settings.transcription.providerModels) { provider in
+                provider.isOpenRouter ? TranscriptionSettings.remoteModelSuggestions : []
             }
         }
         .formStyle(.grouped)
@@ -115,15 +114,8 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Eigen server (Ollama, LM Studio, llama-server)") {
-                TextField("Basis-URL", text: $settings.summary.localBaseURL)
-                ModelListEditor(models: $settings.summary.localModels, suggestions: [])
-            }
-
-            Section("Remote (OpenRouter, OpenAI)") {
-                TextField("Basis-URL", text: $settings.summary.remoteBaseURL)
-                SecureField("API-sleutel", text: $settings.summaryAPIKey)
-                ModelListEditor(models: $settings.summary.remoteModels, suggestions: SummarySettings.remoteModelSuggestions)
+            ProviderModelSections(providers: settings.providers, models: $settings.summary.providerModels) { provider in
+                provider.isOpenRouter ? SummarySettings.remoteModelSuggestions : []
             }
 
             Section("Instructies voor het model") {

@@ -1,0 +1,45 @@
+import Foundation
+
+/// A server with an OpenAI-compatible API: a remote provider (OpenRouter, OpenAI) or a server
+/// on your own network (Ollama, LM Studio, llama-server). Its API key is kept in the Keychain.
+public struct Provider: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var name: String
+    public var baseURL: String
+
+    public init(id: String, name: String, baseURL: String) {
+        self.id = id
+        self.name = name
+        self.baseURL = baseURL
+    }
+
+    public var isOpenRouter: Bool { URL(string: baseURL)?.host == "openrouter.ai" }
+
+    /// Providers you can add with one click.
+    public static let presets: [(name: String, baseURL: String)] = [
+        ("OpenRouter", "https://openrouter.ai/api/v1"),
+        ("OpenAI", "https://api.openai.com/v1"),
+        ("Ollama", "http://localhost:11434/v1"),
+        ("LM Studio", "http://localhost:1234/v1"),
+        ("llama-server", "http://localhost:8080/v1"),
+    ]
+
+    /// A readable name for a base URL: the preset name, or the host.
+    public static func name(for baseURL: String) -> String {
+        let url = URL(string: baseURL)
+        if let preset = presets.first(where: { URL(string: $0.baseURL)?.host == url?.host && URL(string: $0.baseURL)?.port == url?.port }) {
+            return preset.name
+        }
+        return url?.host ?? baseURL
+    }
+
+    /// An ID that is not used yet, made from the name: "openrouter", "openrouter-2".
+    public static func newID(for name: String, existing: [Provider]) -> String {
+        let base = name.lowercased().map { $0.isLetter || $0.isNumber ? $0 : "-" }.reduce(into: "") { $0.append($1) }
+        let ids = Set(existing.map(\.id))
+        if !ids.contains(base) && !base.isEmpty { return base }
+        var number = 2
+        while ids.contains("\(base)-\(number)") { number += 1 }
+        return "\(base)-\(number)"
+    }
+}

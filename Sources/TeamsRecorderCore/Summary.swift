@@ -1,13 +1,10 @@
 import Foundation
 
-/// Configured in Settings: the endpoints, which models are offered, the default and the instructions.
-/// Both endpoints speak the OpenAI-compatible chat completions API.
+/// Configured in Settings: which models of each provider are offered for summaries, the default and the instructions.
 public struct SummarySettings: Codable, Equatable {
-    public var localBaseURL = "http://localhost:11434/v1"
-    public var localModels: [String] = []
-    public var remoteBaseURL = "https://openrouter.ai/api/v1"
-    public var remoteModels = SummarySettings.remoteModelSuggestions
-    public var defaultChoice = EngineChoice(provider: .remote, model: SummarySettings.remoteModelSuggestions[0])
+    /// Per provider ID, the chat models you use from it.
+    public var providerModels: [String: [String]] = [:]
+    public var defaultChoice = EngineChoice(source: "openrouter", model: SummarySettings.remoteModelSuggestions[0])
     public var instructions = SummaryPrompt.defaultInstructions
 
     /// Chat models on OpenRouter, offered as suggestions; any other model ID can be added.
@@ -18,21 +15,9 @@ public struct SummarySettings: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         let defaults = SummarySettings()
-        localBaseURL = try container.decodeIfPresent(String.self, forKey: .localBaseURL) ?? defaults.localBaseURL
-        localModels = try container.decodeIfPresent([String].self, forKey: .localModels) ?? defaults.localModels
-        remoteBaseURL = try container.decodeIfPresent(String.self, forKey: .remoteBaseURL) ?? defaults.remoteBaseURL
-        remoteModels = try container.decodeIfPresent([String].self, forKey: .remoteModels) ?? defaults.remoteModels
+        providerModels = try container.decodeIfPresent([String: [String]].self, forKey: .providerModels) ?? defaults.providerModels
         defaultChoice = try container.decodeIfPresent(EngineChoice.self, forKey: .defaultChoice) ?? defaults.defaultChoice
         instructions = try container.decodeIfPresent(String.self, forKey: .instructions) ?? defaults.instructions
-    }
-
-    /// `managedLocal` are the chat models the app runs itself; they come before the models of your own server.
-    public func choices(managedLocal: [String] = []) -> [EngineChoiceGroup] {
-        EngineChoices.grouped(local: managedLocal + localModels, remote: remoteModels)
-    }
-
-    public func baseURL(for choice: EngineChoice) -> String {
-        choice.provider == .local ? localBaseURL : remoteBaseURL
     }
 }
 
