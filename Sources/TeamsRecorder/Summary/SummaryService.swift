@@ -17,14 +17,18 @@ final class SummaryService: ObservableObject {
 
     private let store: RecordingStore
     private let settings: SettingsStore
+    private let models: ModelLibrary
+    private let llamaServer = LlamaServer()
+    let hardware = MacHardware.current
     private var subscriptions: Set<AnyCancellable> = []
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "summary")
 
-    init(store: RecordingStore, settings: SettingsStore) {
+    init(store: RecordingStore, settings: SettingsStore, models: ModelLibrary) {
         self.store = store
         self.settings = settings
-        // `choices` comes from Settings: views that show it must update when Settings change.
-        settings.objectWillChange
+        self.models = models
+        // `choices` comes from Settings and the downloaded models: views that show it must update when those change.
+        Publishers.Merge(settings.objectWillChange, models.objectWillChange)
             .sink { [weak self] _ in self?.objectWillChange.send() }
             .store(in: &subscriptions)
     }
@@ -33,8 +37,14 @@ final class SummaryService: ObservableObject {
         store.loadSummary(for: recording)
     }
 
-    /// What you can pick per meeting: the local, then the remote models from Settings.
-    var choices: [EngineChoiceGroup] { settings.summary.choices }
+    /// Chat models this Mac can run, whether downloaded or not.
+    var supportedLocalModels: [LocalChatModel] { LocalChatModelAdvisor.supported(on: hardware) }
+
+    /// What you can pick per meeting: downloaded local models, models of your own server, then the remote models.
+    var choices: [EngineChoiceGroup] {
+        let downloaded = supportedLocalModels.filter(models.isDownloaded).map(\.id)
+        return settings.summary.choices(managedLocal: downloaded)
+    }
 
     var defaultChoice: EngineChoice? {
         EngineChoices.resolve(settings.summary.defaultChoice, in: choices)
@@ -47,7 +57,8 @@ final class SummaryService: ObservableObject {
             return
         }
         let configuration = settings.summary
-        guard let baseURL = URL(string: configuration.baseURL(for: choice)) else {
+        let managedModel = choice.provider == .local ? LocalChatModel.named(choice.model) : nil
+        guard let configuredURL = URL(string: configuration.baseURL(for: choice)) else {
             status[recording.id] = .failed("De URL van de samenvattings-provider is ongeldig.")
             return
         }
@@ -57,11 +68,6 @@ final class SummaryService: ObservableObject {
         }
 
         status[recording.id] = .running
-        let client = ChatCompletionClient(
-            baseURL: baseURL,
-            model: choice.model,
-            apiKey: choice.provider == .remote ? settings.summaryAPIKey : ""
-        )
         let messages = SummaryPrompt.messages(
             instructions: configuration.instructions, metadata: recording.metadata, transcript: transcript
         )
@@ -69,6 +75,16 @@ final class SummaryService: ObservableObject {
         Task {
             do {
                 logger.info("Summarizing \(recording.id, privacy: .public) with \(choice.description, privacy: .public)")
+                var baseURL = configuredURL
+                if let managedModel {
+                    baseURL = try await llamaServer.baseURL(for: managedModel, file: models.file(for: managedModel))
+                }
+                defer { if managedModel != nil { llamaServer.finishedRequest() } }
+                let client = ChatCompletionClient(
+                    baseURL: baseURL,
+                    model: choice.model,
+                    apiKey: choice.provider == .remote ? settings.summaryAPIKey : ""
+                )
                 let markdown = try await client.complete(messages)
                 try store.saveSummary(
                     Summary(markdown: markdown, engine: choice.description, createdAt: Date()), for: recording

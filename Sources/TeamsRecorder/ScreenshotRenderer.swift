@@ -21,7 +21,7 @@ enum ScreenshotRenderer {
             let models = ModelLibrary()
             let controller = RecordingController(store: store, watchForCalls: false)
             let transcription = TranscriptionService(store: store, settings: settings, models: models)
-            let summaries = SummaryService(store: store, settings: settings)
+            let summaries = SummaryService(store: store, settings: settings, models: models)
 
             try render(
                 RecordingsView(controller: controller, transcription: transcription, summaries: summaries),

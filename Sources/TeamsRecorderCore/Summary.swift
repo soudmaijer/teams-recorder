@@ -4,7 +4,7 @@ import Foundation
 /// Both endpoints speak the OpenAI-compatible chat completions API.
 public struct SummarySettings: Codable, Equatable {
     public var localBaseURL = "http://localhost:11434/v1"
-    public var localModels = ["qwen3:14b"]
+    public var localModels: [String] = []
     public var remoteBaseURL = "https://openrouter.ai/api/v1"
     public var remoteModels = SummarySettings.remoteModelSuggestions
     public var defaultChoice = EngineChoice(provider: .remote, model: SummarySettings.remoteModelSuggestions[0])
@@ -26,8 +26,9 @@ public struct SummarySettings: Codable, Equatable {
         instructions = try container.decodeIfPresent(String.self, forKey: .instructions) ?? defaults.instructions
     }
 
-    public var choices: [EngineChoiceGroup] {
-        EngineChoices.grouped(local: localModels, remote: remoteModels)
+    /// `managedLocal` are the chat models the app runs itself; they come before the models of your own server.
+    public func choices(managedLocal: [String] = []) -> [EngineChoiceGroup] {
+        EngineChoices.grouped(local: managedLocal + localModels, remote: remoteModels)
     }
 
     public func baseURL(for choice: EngineChoice) -> String {

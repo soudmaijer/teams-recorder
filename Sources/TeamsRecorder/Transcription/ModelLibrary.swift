@@ -1,7 +1,7 @@
 import Foundation
 import TeamsRecorderCore
 
-/// Downloads whisper.cpp models into Application Support and tells which ones are present.
+/// Downloads whisper.cpp models and llama.cpp chat models into Application Support and tells which ones are present.
 @MainActor
 final class ModelLibrary: ObservableObject {
     @Published private(set) var downloading: Set<String> = []
@@ -21,23 +21,38 @@ final class ModelLibrary: ObservableObject {
     }
 
     func download(_ model: LocalWhisperModel) {
-        guard !downloading.contains(model.id) else { return }
-        downloading.insert(model.id)
+        download(id: model.id, from: model.downloadURL, to: file(for: model))
+    }
+
+    func file(for model: LocalChatModel) -> URL {
+        Self.directory.appendingPathComponent(model.fileName)
+    }
+
+    func isDownloaded(_ model: LocalChatModel) -> Bool {
+        FileManager.default.fileExists(atPath: file(for: model).path)
+    }
+
+    func download(_ model: LocalChatModel) {
+        download(id: model.id, from: model.downloadURL, to: file(for: model))
+    }
+
+    private func download(id: String, from url: URL, to destination: URL) {
+        guard !downloading.contains(id) else { return }
+        downloading.insert(id)
         lastError = nil
         Task {
             do {
-                let (temporary, response) = try await URLSession.shared.download(from: model.downloadURL)
+                let (temporary, response) = try await URLSession.shared.download(from: url)
                 guard (response as? HTTPURLResponse)?.statusCode == 200 else {
                     throw URLError(.badServerResponse)
                 }
                 try FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
-                let destination = file(for: model)
                 try? FileManager.default.removeItem(at: destination)
                 try FileManager.default.moveItem(at: temporary, to: destination)
             } catch {
-                lastError = "Download van \(model.id) mislukt: \(error.localizedDescription)"
+                lastError = "Download van \(id) mislukt: \(error.localizedDescription)"
             }
-            downloading.remove(model.id)
+            downloading.remove(id)
         }
     }
 }

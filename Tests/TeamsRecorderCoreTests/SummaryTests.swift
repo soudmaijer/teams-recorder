@@ -56,6 +56,6 @@ struct SummaryTests {
     @Test func decodesOlderSettingsWithDefaults() throws {
         let settings = try JSONDecoder().decode(SummarySettings.self, from: Data(#"{"remoteBaseURL":"https://example.com/v1"}"#.utf8))
         #expect(settings.remoteBaseURL == "https://example.com/v1")
-        #expect(settings.localModels == ["qwen3:14b"])
+        #expect(settings.localModels.isEmpty)
     }
 }

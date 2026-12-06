@@ -63,7 +63,24 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Samenvatting: lokaal (Ollama, LM Studio)") {
+            Section("Samenvatting: lokaal (llama.cpp)") {
+                if let reason = LocalChatModelAdvisor.reasonForNoLocalModels(on: summaries.hardware) {
+                    Text(reason).foregroundStyle(.secondary)
+                } else {
+                    ForEach(summaries.supportedLocalModels) { model in
+                        LocalChatModelRow(
+                            model: model,
+                            isRecommended: model == LocalChatModelAdvisor.recommended(on: summaries.hardware),
+                            models: models
+                        )
+                    }
+                    Text("De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            Section("Samenvatting: eigen server (Ollama, LM Studio, llama-server)") {
                 TextField("Basis-URL", text: $settings.summary.localBaseURL)
                 ModelListEditor(models: $settings.summary.localModels, suggestions: [])
             }
@@ -87,6 +104,38 @@ private struct LocalModelRow: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(model.id)
+                Text("\(model.description) · \(model.sizeInGB.formatted()) GB").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+            if models.isDownloaded(model) {
+                Text("Gedownload").foregroundStyle(.secondary)
+            } else if models.downloading.contains(model.id) {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Download") { models.download(model) }
+            }
+        }
+    }
+}
+
+private struct LocalChatModelRow: View {
+    let model: LocalChatModel
+    let isRecommended: Bool
+    @ObservedObject var models: ModelLibrary
+
+    var body: some View {
+        HStack {
+            VStack(alignment: .leading) {
+                HStack(spacing: 6) {
+                    Text(model.name)
+                    if isRecommended {
+                        Text("Aanbevolen voor deze Mac")
+                            .font(.caption)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(.green.opacity(0.2), in: Capsule())
+                    }
+                }
                 Text("\(model.description) · \(model.sizeInGB.formatted()) GB").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()

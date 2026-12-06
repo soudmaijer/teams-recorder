@@ -25,7 +25,7 @@ struct TeamsRecorderApp: App {
         _settings = StateObject(wrappedValue: settings)
         _models = StateObject(wrappedValue: models)
         _transcription = StateObject(wrappedValue: TranscriptionService(store: store, settings: settings, models: models))
-        _summaries = StateObject(wrappedValue: SummaryService(store: store, settings: settings))
+        _summaries = StateObject(wrappedValue: SummaryService(store: store, settings: settings, models: models))
     }
 
     var body: some Scene {
