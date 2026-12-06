@@ -16,12 +16,17 @@ enum TeamsWindowReader {
     /// macOS keeps the Accessibility entry of an older build switched on, but it does not count for this build.
     /// Removes that entry, so the system prompt adds the current build and you only switch it on.
     static func resetAndRequestAccess() {
+        removeAccess()
+        requestAccess()
+    }
+
+    /// Removes the Accessibility entry of this app from System Settings.
+    static func removeAccess() {
         let reset = Process()
         reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
         reset.arguments = ["reset", "Accessibility", Bundle.main.bundleIdentifier ?? "nl.sourcelabs.teamsrecorder"]
         try? reset.run()
         reset.waitUntilExit()
-        requestAccess()
     }
 
     static func windowTitles() -> [String] {

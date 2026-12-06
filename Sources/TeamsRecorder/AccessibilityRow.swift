@@ -7,23 +7,15 @@ struct AccessibilityRow: View {
     @StateObject private var state = AccessibilityState()
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text("Titel van ad-hoc calls uit Teams lezen")
-                Text(state.isTrusted
-                     ? "Toegankelijkheid staat aan"
-                     : "Staat Teams Recorder al aan in Systeeminstellingen? Dan hoort die schakelaar bij een oudere versie. Klik op de knop en zet hem opnieuw aan.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            if state.isTrusted {
-                Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-            } else {
-                Button("Toestemming geven") {
-                    TeamsWindowReader.resetAndRequestAccess()
-                }
-            }
+        // Follows the real status: switching on asks for access, and the switch turns on once it is granted.
+        Toggle(isOn: Binding(
+            get: { state.isTrusted },
+            set: { $0 ? TeamsWindowReader.resetAndRequestAccess() : TeamsWindowReader.removeAccess() }
+        )) {
+            Text("Titel van ad-hoc calls uit Teams lezen")
+            Text(state.isTrusted
+                 ? "Gebruikt Toegankelijkheid"
+                 : "Vraagt Toegankelijkheid. Zet Teams Recorder daarna aan in Systeeminstellingen.")
         }
         .onAppear { state.startWatching() }
         .onDisappear { state.stopWatching() }
