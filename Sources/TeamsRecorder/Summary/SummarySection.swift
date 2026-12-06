@@ -22,8 +22,8 @@ struct SummarySection: View {
 
         DetailSection(title: "Samenvatting") {
             VStack(alignment: .leading, spacing: 12) {
-                EngineChoicePicker(groups: service.choices, selection: $options.choice)
                 HStack {
+                    EngineChoicePicker(groups: service.choices, selection: $options.choice)
                     switch service.status[recording.id] {
                     case .running:
                         ProgressView().controlSize(.small)

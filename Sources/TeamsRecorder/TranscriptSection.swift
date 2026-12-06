@@ -50,8 +50,6 @@ struct TranscriptSection: View {
                 ForEach(TranscriptionLanguage.allCases) { Text($0.label).tag($0) }
             }
             .fixedSize()
-        }
-        HStack {
             switch service.status[recording.id] {
             case .running(let step):
                 ProgressView().controlSize(.small)
