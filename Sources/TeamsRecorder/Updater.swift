@@ -99,7 +99,7 @@ final class Updater: ObservableObject {
             }
             try replace(installTarget, with: stagedApp!)
             logger.notice("Installed update \(version, privacy: .public), restarting")
-            relaunch(installTarget)
+            AppRelaunch.relaunch(installTarget)
         } catch {
             stagedApp = nil
             fail(String(localized: "Bijwerken naar \(version) mislukt: \(error.localizedDescription)"))
@@ -160,16 +160,6 @@ final class Updater: ObservableObject {
 
     private func replace(_ target: URL, with staged: URL) throws {
         _ = try FileManager.default.replaceItemAt(target, withItemAt: staged)
-    }
-
-    private func relaunch(_ app: URL) {
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let script = "while kill -0 \(pid) 2>/dev/null; do sleep 0.2; done; /usr/bin/open \"\(app.path)\""
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/bin/sh")
-        process.arguments = ["-c", script]
-        try? process.run()
-        NSApp.terminate(nil)
     }
 
     private func run(_ tool: String, _ arguments: [String]) throws {

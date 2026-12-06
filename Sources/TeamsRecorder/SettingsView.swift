@@ -31,6 +31,7 @@ struct SettingsView: View {
                     Text(error).foregroundStyle(.red)
                 }
                 AccessibilityRow()
+                LanguageRow()
             }
             Section("Updates") {
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)

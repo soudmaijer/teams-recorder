@@ -166,3 +166,5 @@
 "Audio van deze meeting verwijderen?" = "Delete the audio of this meeting?";
 "Audio verwijderen" = "Delete audio";
 "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer." = "The transcript and summary are kept. The audio goes to the Trash. You cannot transcribe again afterwards.";
+"De nieuwe taal verschijnt na een herstart." = "The new language appears after a restart.";
+"Nu herstarten" = "Restart now";
