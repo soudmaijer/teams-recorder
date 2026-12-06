@@ -12,7 +12,7 @@ struct AccessibilityRow: View {
                 Text("Titel van ad-hoc calls uit Teams lezen")
                 Text(state.isTrusted
                      ? "Toegankelijkheid staat aan"
-                     : "Vraagt Toegankelijkheid. Na een update: verwijder Teams Recorder uit de lijst en zet hem opnieuw aan.")
+                     : "Staat Teams Recorder al aan in Systeeminstellingen? Dan hoort die schakelaar bij een oudere versie. Klik op de knop en zet hem opnieuw aan.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -21,8 +21,7 @@ struct AccessibilityRow: View {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
             } else {
                 Button("Toestemming geven") {
-                    TeamsWindowReader.requestAccess()
-                    NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+                    TeamsWindowReader.resetAndRequestAccess()
                 }
             }
         }
