@@ -35,6 +35,20 @@ struct RecordingStoreTests {
         #expect(store.list().map(\.id) == [kept.id])
     }
 
+    @Test func deleteAudioKeepsTranscriptAndMetadata() throws {
+        let recording = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        for file in recording.audioFiles { try Data(repeating: 1, count: 100).write(to: file) }
+        try Data("{}".utf8).write(to: recording.transcriptFile)
+        #expect(store.audioSize(of: recording) == 200)
+
+        try store.deleteAudio(of: recording)
+
+        #expect(!store.hasAudio(recording))
+        #expect(store.audioSize(of: recording) == 0)
+        #expect(FileManager.default.fileExists(atPath: recording.transcriptFile.path))
+        #expect(store.list().map(\.id) == [recording.id])
+    }
+
     @Test func savesEndTime() throws {
         var recording = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_000))
         recording.metadata.endedAt = recording.metadata.startedAt + 90

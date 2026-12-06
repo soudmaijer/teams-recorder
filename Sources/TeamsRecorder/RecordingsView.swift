@@ -50,6 +50,7 @@ struct RecordingsView: View {
                 RecordingDetailView(
                     recording: recording,
                     isActive: recording.id == controller.activeRecording?.id,
+                    store: controller.store,
                     transcription: transcription,
                     summaries: summaries,
                     onRename: { controller.rename(recording, to: $0) }

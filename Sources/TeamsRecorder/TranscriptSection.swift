@@ -5,11 +5,14 @@ import TeamsRecorderCore
 struct TranscriptSection: View {
     let recording: Recording
     @ObservedObject var service: TranscriptionService
+    /// Without audio there is nothing to transcribe again.
+    let hasAudio: Bool
     @StateObject private var options: TranscriptOptions
 
-    init(recording: Recording, service: TranscriptionService) {
+    init(recording: Recording, service: TranscriptionService, hasAudio: Bool) {
         self.recording = recording
         self.service = service
+        self.hasAudio = hasAudio
         _options = StateObject(wrappedValue: TranscriptOptions(choice: service.defaultChoice))
     }
 
@@ -36,6 +39,7 @@ struct TranscriptSection: View {
                     .frame(maxHeight: 360)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
+                    .textBlockStyle()
                     GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                 }
             }
@@ -69,7 +73,7 @@ struct TranscriptSection: View {
                 service.enqueue(recording, language: options.language, using: choice)
             }
         }
-        .disabled(options.choice == nil)
+        .disabled(options.choice == nil || !hasAudio)
     }
 }
 

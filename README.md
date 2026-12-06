@@ -59,6 +59,7 @@ The app asks for these permissions:
 - During a call the menu has **Opname stoppen** (keep what was recorded so far) and **Opname stoppen en verwijderen** (move it to the Trash). The next call is recorded again.
 - **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has four tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries).
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
+- Once a meeting has a transcript, **Audio verwijderen** in its Opname section moves the audio to the Trash to free space. The transcript and summary stay; transcribing again is no longer possible.
 
 <img src="docs/screenshots/settings.png" alt="Settings: transcription models with a recommendation for this Mac, and the remote provider" width="420">
 

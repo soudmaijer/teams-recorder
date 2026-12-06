@@ -12,7 +12,7 @@ struct ProvidersTab: View {
                     .foregroundStyle(.secondary)
             }
             ForEach($settings.providers) { $provider in
-                Section {
+                Section(provider.name) {
                     TextField("Naam", text: $provider.name)
                     TextField("Basis-URL", text: $provider.baseURL)
                     SecureField("API-sleutel (leeg voor een lokale server)", text: Binding(
@@ -22,8 +22,8 @@ struct ProvidersTab: View {
                     Button("Verwijderen", role: .destructive) { settings.removeProvider(provider) }
                 }
             }
-            Section {
-                Menu("Provider toevoegen") {
+            Section("Nieuwe provider") {
+                Menu("Toevoegen…") {
                     Section("Cloud") {
                         ForEach(Provider.cloudPresets, id: \.name) { preset in
                             Button(preset.name) { settings.addProvider(name: preset.name, baseURL: preset.baseURL) }

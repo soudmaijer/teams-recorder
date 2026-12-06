@@ -22,7 +22,7 @@ struct SettingsView: View {
 
     private var general: some View {
         Form {
-            Section {
+            Section("Systeem") {
                 Toggle("Start bij inloggen", isOn: Binding(
                     get: { launchAtLogin.isEnabled },
                     set: { launchAtLogin.setEnabled($0) }
@@ -45,7 +45,7 @@ struct SettingsView: View {
         let hardware = transcription.hardware
         let recommended = LocalTranscriptionAdvisor.recommendedModelID(on: hardware)
         return Form {
-            Section {
+            Section("Standaard") {
                 EngineChoicePicker(title: "Standaardmodel", groups: transcription.choices, selection: Binding(
                     get: { transcription.defaultChoice },
                     set: { if let choice = $0 { settings.transcription.defaultChoice = choice } }
@@ -87,7 +87,7 @@ struct SettingsView: View {
 
     private var summaryTab: some View {
         Form {
-            Section {
+            Section("Standaard") {
                 EngineChoicePicker(title: "Standaardmodel", groups: summaries.choices, selection: Binding(
                     get: { summaries.defaultChoice },
                     set: { if let choice = $0 { settings.summary.defaultChoice = choice } }

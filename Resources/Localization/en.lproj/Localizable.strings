@@ -102,7 +102,6 @@
 "Organisator" = "Organizer";
 "Parakeet is niet gedownload. Download het in Instellingen." = "Parakeet is not downloaded. Download it in Settings.";
 "Parakeet, Whisper en de llama.cpp-modellen draaien in de app zelf. Je hoeft er geen provider voor toe te voegen. Download ze in Transcriptie en Samenvatting." = "Parakeet, Whisper and the llama.cpp models run inside the app itself. You do not need to add a provider for them. Download them in Transcription and Summary.";
-"Provider toevoegen" = "Add provider";
 "Providers" = "Providers";
 "Samenvatten" = "Summarize";
 "Samenvatting" = "Summary";
@@ -158,3 +157,12 @@
 "via %@" = "via %@";
 "· %@ ·" = "· %@ ·";
 "•" = "•";
+"Systeem" = "System";
+"Standaard" = "Default";
+"Toevoegen…" = "Add…";
+"Audio verwijderen mislukt: %@" = "Could not delete the audio: %@";
+"Audio verwijderen (%@)" = "Delete audio (%@)";
+"Audio verwijderd" = "Audio deleted";
+"Audio van deze meeting verwijderen?" = "Delete the audio of this meeting?";
+"Audio verwijderen" = "Delete audio";
+"Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer." = "The transcript and summary are kept. The audio goes to the Trash. You cannot transcribe again afterwards.";

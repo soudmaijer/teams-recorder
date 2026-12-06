@@ -77,6 +77,8 @@ public struct Recording: Identifiable, Equatable, Hashable {
     public var microphoneAudioFile: URL { folder.appendingPathComponent(RecordingFiles.microphoneAudio) }
     public var transcriptFile: URL { folder.appendingPathComponent(RecordingFiles.transcript) }
     public var transcriptMarkdownFile: URL { folder.appendingPathComponent(RecordingFiles.transcriptMarkdown) }
+    /// The two audio tracks. Not needed any more once there is a transcript, apart from transcribing again.
+    public var audioFiles: [URL] { [teamsAudioFile, microphoneAudioFile] }
     public var summaryFile: URL { folder.appendingPathComponent(RecordingFiles.summary) }
     public var summaryMarkdownFile: URL { folder.appendingPathComponent(RecordingFiles.summaryMarkdown) }
 

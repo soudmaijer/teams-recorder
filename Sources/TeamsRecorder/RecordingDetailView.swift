@@ -10,14 +10,16 @@ struct RecordingDetailView: View {
     let onRename: (String) -> Void
 
     @StateObject private var titleEditor: TitleEditor
+    @StateObject private var audio: AudioFiles
 
-    init(recording: Recording, isActive: Bool, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void) {
+    init(recording: Recording, isActive: Bool, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void) {
         self.recording = recording
         self.isActive = isActive
         self.transcription = transcription
         self.summaries = summaries
         self.onRename = onRename
         _titleEditor = StateObject(wrappedValue: TitleEditor(title: recording.metadata.title ?? ""))
+        _audio = StateObject(wrappedValue: AudioFiles(recording: recording, store: store))
     }
 
     private var metadata: RecordingMetadata { recording.metadata }
@@ -30,13 +32,12 @@ struct RecordingDetailView: View {
                     Label("Deze meeting wordt nu opgenomen", systemImage: "record.circle.fill")
                         .foregroundStyle(.red)
                 } else {
-                    DetailSection(title: "Opname") {
-                        AudioPlayerView(recording: recording)
-                    }
+                    // Reading `revision` updates the delete button once a transcript is saved.
+                    AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
                 }
                 participants
                 if !isActive {
-                    TranscriptSection(recording: recording, service: transcription)
+                    TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists)
                     SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision)
                 }
             }

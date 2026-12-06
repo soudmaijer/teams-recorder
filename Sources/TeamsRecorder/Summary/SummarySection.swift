@@ -49,6 +49,7 @@ struct SummarySection: View {
                     .frame(maxHeight: 360)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
+                    .textBlockStyle()
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
                 }
             }

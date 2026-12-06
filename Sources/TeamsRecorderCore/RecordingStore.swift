@@ -39,6 +39,25 @@ public final class RecordingStore {
         try fileManager.trashItem(at: recording.folder, resultingItemURL: nil)
     }
 
+    /// Total size in bytes of the audio tracks that still exist.
+    public func audioSize(of recording: Recording) -> Int64 {
+        recording.audioFiles.reduce(0) { total, file in
+            let size = (try? fileManager.attributesOfItem(atPath: file.path)[.size] as? Int64) ?? 0
+            return total + (size ?? 0)
+        }
+    }
+
+    public func hasAudio(_ recording: Recording) -> Bool {
+        recording.audioFiles.contains { fileManager.fileExists(atPath: $0.path) }
+    }
+
+    /// Moves only the audio tracks to the Trash: metadata, transcript and summary stay.
+    public func deleteAudio(of recording: Recording) throws {
+        for file in recording.audioFiles where fileManager.fileExists(atPath: file.path) {
+            try fileManager.trashItem(at: file, resultingItemURL: nil)
+        }
+    }
+
     /// Writes the transcript as JSON (for the app) and as Markdown (for reading and summarizing).
     public func saveTranscript(_ transcript: Transcript, for recording: Recording) throws {
         try Self.encoder.encode(transcript).write(to: recording.transcriptFile, options: .atomic)
