@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import OSLog
 import TeamsRecorderCore
@@ -16,11 +17,16 @@ final class SummaryService: ObservableObject {
 
     private let store: RecordingStore
     private let settings: SettingsStore
+    private var subscriptions: Set<AnyCancellable> = []
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "summary")
 
     init(store: RecordingStore, settings: SettingsStore) {
         self.store = store
         self.settings = settings
+        // `choices` comes from Settings: views that show it must update when Settings change.
+        settings.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &subscriptions)
     }
 
     func summary(for recording: Recording) -> Summary? {

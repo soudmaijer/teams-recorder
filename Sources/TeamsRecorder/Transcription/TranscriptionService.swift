@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import OSLog
 import TeamsRecorderCore
@@ -19,12 +20,17 @@ final class TranscriptionService: ObservableObject {
     private let models: ModelLibrary
     private var queue: [(Recording, TranscriptionLanguage, EngineChoice)] = []
     private var isWorking = false
+    private var subscriptions: Set<AnyCancellable> = []
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
 
     init(store: RecordingStore, settings: SettingsStore, models: ModelLibrary) {
         self.store = store
         self.settings = settings
         self.models = models
+        // `choices` comes from Settings and the downloaded models: views that show it must update when those change.
+        Publishers.Merge(settings.objectWillChange, models.objectWillChange)
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &subscriptions)
     }
 
     func transcript(for recording: Recording) -> Transcript? {
