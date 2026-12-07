@@ -20,6 +20,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private var currentUID: String?
     private var configurationObserver: NSObjectProtocol?
     private var choiceObserver: NSObjectProtocol?
+    private var switchCheck: DispatchSourceTimer?
     private var deviceListeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var recovery: ChannelRecovery?
     private let onUpdate: @Sendable (ChannelUpdate) -> Void
@@ -120,20 +121,33 @@ final class MicrophoneRecorder: @unchecked Sendable {
             (system, kAudioHardwarePropertyDefaultInputDevice),
         ]
         targets += AudioDevices.inputDevices().map { ($0.id, kAudioDevicePropertyDeviceIsRunningSomewhere) }
+        targets.append((system, kAudioHardwarePropertyProcessObjectList))
         for (objectID, selector) in targets {
             var address = globalAddress(selector)
             let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
                 guard let self, self.choiceDiffers() else { return }
-                self.logger.notice("Another microphone is in use")
+                self.logger.notice("Teams uses another microphone")
                 self.recovery?.deviceChanged()
             }
             if AudioObjectAddPropertyListenerBlock(objectID, &address, queue, block) == noErr {
                 deviceListeners.append((objectID, address, block))
             }
         }
+        // macOS does not announce every switch of the microphone inside Teams, so also check each second.
+        let timer = DispatchSource.makeTimerSource(queue: queue)
+        timer.schedule(deadline: .now() + 1, repeating: 1)
+        timer.setEventHandler { [weak self] in
+            guard let self, self.engine.isRunning, self.choiceDiffers() else { return }
+            self.logger.notice("Teams uses another microphone")
+            self.recovery?.deviceChanged()
+        }
+        timer.resume()
+        switchCheck = timer
     }
 
     private func unwatchDevices() {
+        switchCheck?.cancel()
+        switchCheck = nil
         if let choiceObserver {
             NotificationCenter.default.removeObserver(choiceObserver)
         }

@@ -4,33 +4,33 @@ import Foundation
 public struct InputDevice: Equatable, Sendable, Identifiable {
     public let uid: String
     public let name: String
-    /// True while some app, such as Teams, records from it.
-    public let isInUse: Bool
+    /// True while Teams records from it.
+    public let isUsedByTeams: Bool
 
     public var id: String { uid }
 
-    public init(uid: String, name: String, isInUse: Bool) {
+    public init(uid: String, name: String, isUsedByTeams: Bool) {
         self.uid = uid
         self.name = name
-        self.isInUse = isInUse
+        self.isUsedByTeams = isUsedByTeams
     }
 }
 
 /// Which microphone the recording uses: the one you chose, else the one Teams uses.
 ///
-/// Teams picks its own microphone, separate from the macOS input setting. Which device Teams
-/// uses is not known directly, but macOS reports which devices are in use by some app.
+/// Teams picks its own microphone, separate from the macOS input setting. macOS reports per app
+/// which devices it records from, so the recording follows Teams when you switch in a call.
 public enum MicrophoneSelection {
     /// - Parameters:
     ///   - preferredUID: the device chosen in the settings; nil or empty means automatic.
-    ///   - currentUID: the device the recording uses now, which is in use because of the recording itself.
+    ///   - currentUID: the device the recording uses now.
     ///   - defaultUID: the macOS input device.
     public static func choose(devices: [InputDevice], preferredUID: String?, currentUID: String?, defaultUID: String?) -> String? {
         if let preferredUID, !preferredUID.isEmpty, devices.contains(where: { $0.uid == preferredUID }) {
             return preferredUID
         }
-        if let inUseByTeams = devices.first(where: { $0.isInUse && $0.uid != currentUID }) {
-            return inUseByTeams.uid
+        if let usedByTeams = devices.first(where: \.isUsedByTeams) {
+            return usedByTeams.uid
         }
         if let currentUID, devices.contains(where: { $0.uid == currentUID }) {
             return currentUID

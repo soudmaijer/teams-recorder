@@ -2,8 +2,8 @@ import Testing
 @testable import TeamsRecorderCore
 
 struct MicrophoneSelectionTests {
-    private let builtIn = InputDevice(uid: "builtin", name: "MacBook Pro-microfoon", isInUse: false)
-    private let headset = InputDevice(uid: "bose", name: "Bose QC", isInUse: true)
+    private let builtIn = InputDevice(uid: "builtin", name: "MacBook Pro-microfoon", isUsedByTeams: false)
+    private let headset = InputDevice(uid: "bose", name: "Bose QC", isUsedByTeams: true)
 
     @Test func takesTheDeviceTeamsUses() {
         #expect(MicrophoneSelection.choose(devices: [builtIn, headset], preferredUID: nil, currentUID: nil, defaultUID: "builtin") == "bose")
@@ -17,18 +17,31 @@ struct MicrophoneSelectionTests {
         #expect(MicrophoneSelection.choose(devices: [builtIn, headset], preferredUID: "gone", currentUID: nil, defaultUID: "builtin") == "bose")
     }
 
-    @Test func keepsTheCurrentDeviceThatIsInUseByTheRecordingItself() {
-        let recording = InputDevice(uid: "bose", name: "Bose QC", isInUse: true)
-        #expect(MicrophoneSelection.choose(devices: [builtIn, recording], preferredUID: nil, currentUID: "bose", defaultUID: "builtin") == "bose")
+    @Test func keepsTheDeviceTeamsUsesWhileRecordingIt() {
+        #expect(MicrophoneSelection.choose(devices: [builtIn, headset], preferredUID: nil, currentUID: "bose", defaultUID: "builtin") == "bose")
     }
 
     @Test func followsTeamsToAnotherDevice() {
-        let teamsNowOnBuiltIn = InputDevice(uid: "builtin", name: "MacBook Pro-microfoon", isInUse: true)
-        #expect(MicrophoneSelection.choose(devices: [teamsNowOnBuiltIn, headset], preferredUID: nil, currentUID: "bose", defaultUID: nil) == "builtin")
+        let teamsNowOnBuiltIn = InputDevice(uid: "builtin", name: "MacBook Pro-microfoon", isUsedByTeams: true)
+        let idleHeadset = InputDevice(uid: "bose", name: "Bose QC", isUsedByTeams: false)
+        #expect(MicrophoneSelection.choose(devices: [teamsNowOnBuiltIn, idleHeadset], preferredUID: nil, currentUID: "bose", defaultUID: nil) == "builtin")
     }
 
-    @Test func usesTheMacInputWhenNothingIsInUse() {
-        let idleHeadset = InputDevice(uid: "bose", name: "Bose QC", isInUse: false)
+    /// Teams plays to the headset, so its microphone runs in call mode too. Only the device Teams
+    /// records from counts, so the recording stays on the built-in microphone.
+    @Test func staysOnTheBuiltInMicrophoneWhileTeamsPlaysToTheHeadset() {
+        let teamsOnBuiltIn = InputDevice(uid: "builtin", name: "MacBook Pro-microfoon", isUsedByTeams: true)
+        let headsetInCallMode = InputDevice(uid: "bose", name: "Bose QC", isUsedByTeams: false)
+        #expect(MicrophoneSelection.choose(devices: [headsetInCallMode, teamsOnBuiltIn], preferredUID: nil, currentUID: "builtin", defaultUID: "bose") == "builtin")
+    }
+
+    @Test func keepsTheCurrentDeviceWhenTeamsRecordsNothing() {
+        let idleHeadset = InputDevice(uid: "bose", name: "Bose QC", isUsedByTeams: false)
+        #expect(MicrophoneSelection.choose(devices: [idleHeadset, builtIn], preferredUID: nil, currentUID: "bose", defaultUID: "builtin") == "bose")
+    }
+
+    @Test func usesTheMacInputWhenTeamsRecordsNothing() {
+        let idleHeadset = InputDevice(uid: "bose", name: "Bose QC", isUsedByTeams: false)
         #expect(MicrophoneSelection.choose(devices: [idleHeadset, builtIn], preferredUID: nil, currentUID: nil, defaultUID: "builtin") == "builtin")
     }
 }

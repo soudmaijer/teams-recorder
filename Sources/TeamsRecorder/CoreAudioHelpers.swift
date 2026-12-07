@@ -37,8 +37,11 @@ func readString(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySelect
     return value as String
 }
 
-func readObjectList(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) throws -> [AudioObjectID] {
+func readObjectList(
+    _ objectID: AudioObjectID, _ selector: AudioObjectPropertySelector, scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal
+) throws -> [AudioObjectID] {
     var address = globalAddress(selector)
+    address.mScope = scope
     var size: UInt32 = 0
     try checkStatus(AudioObjectGetPropertyDataSize(objectID, &address, 0, nil, &size), String(localized: "Grootte van lijst \(Int(selector))"))
     var list = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
@@ -60,6 +63,7 @@ extension AudioDevices {
     /// All devices that can record, except aggregate devices such as the one the Teams recording makes.
     static func inputDevices() -> [(id: AudioObjectID, device: InputDevice)] {
         guard let all = try? readObjectList(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDevices) else { return [] }
+        let teamsInputs = teamsInputDevices()
         return all.compactMap { id in
             guard hasInput(id),
                   let transport: UInt32 = try? readValue(id, kAudioDevicePropertyTransportType, initial: UInt32(0)),
@@ -67,12 +71,24 @@ extension AudioDevices {
                   let uid = try? readString(id, kAudioDevicePropertyDeviceUID)
             else { return nil }
             let name = (try? readString(id, kAudioObjectPropertyName)) ?? uid
-            let running: UInt32 = (try? readValue(id, kAudioDevicePropertyDeviceIsRunningSomewhere, initial: UInt32(0))) ?? 0
-            // A virtual device such as "Microsoft Teams Audio" is in use during every call, but is
-            // not a microphone. It can be chosen by hand, never automatically.
-            let isMicrophoneInUse = running != 0 && transport != kAudioDeviceTransportTypeVirtual
-            return (id, InputDevice(uid: uid, name: name, isInUse: isMicrophoneInUse))
+            // A virtual device such as "Microsoft Teams Audio" is not a microphone. It can be chosen
+            // by hand, never automatically.
+            let isUsedByTeams = teamsInputs.contains(id) && transport != kAudioDeviceTransportTypeVirtual
+            return (id, InputDevice(uid: uid, name: name, isUsedByTeams: isUsedByTeams))
         }
+    }
+
+    /// The devices Teams records from. macOS lists the audio devices of every process; during a call
+    /// Teams records in its helper process "com.microsoft.teams2.modulehost".
+    static func teamsInputDevices() -> Set<AudioObjectID> {
+        guard let processes = try? readObjectList(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList) else { return [] }
+        var devices = Set<AudioObjectID>()
+        for process in processes {
+            guard let bundleID = try? readString(process, kAudioProcessPropertyBundleID),
+                  bundleID.hasPrefix("com.microsoft.teams") else { continue }
+            devices.formUnion((try? readObjectList(process, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)) ?? [])
+        }
+        return devices
     }
 
     static func defaultInputUID() -> String? {
