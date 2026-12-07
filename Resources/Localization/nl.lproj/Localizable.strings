@@ -26,7 +26,6 @@
 "De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp" = "De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp";
 "De provider van dit model bestaat niet meer. Kies een ander model." = "De provider van dit model bestaat niet meer. Kies een ander model.";
 "De update is niet ondertekend met hetzelfde certificaat (%d)" = "De update is niet ondertekend met hetzelfde certificaat (%d)";
-"Deelnemers (%lld)" = "Deelnemers (%lld)";
 "Deze Mac heeft %lld GB geheugen. Voor een lokaal model is minstens 24 GB nodig: gebruik een remote model." = "Deze Mac heeft %lld GB geheugen. Voor een lokaal model is minstens 24 GB nodig: gebruik een remote model.";
 "Deze meeting wordt nu opgenomen" = "Deze meeting wordt nu opgenomen";
 "Download" = "Download";
@@ -201,3 +200,7 @@
 "Duur: %lld minuten" = "Duur: %lld minuten";
 "De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen." = "De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen.";
 "Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets." = "Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets.";
+"Aanwezig (%lld)" = "Aanwezig (%lld)";
+"Uitgenodigd (%lld)" = "Uitgenodigd (%lld)";
+"Sprak %@" = "Sprak %@";
+"Deelnemers" = "Deelnemers";

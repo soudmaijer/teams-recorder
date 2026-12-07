@@ -48,3 +48,24 @@ public struct SpeakerNames: Equatable, Sendable {
         return nil
     }
 }
+
+/// Someone who spoke in a meeting, and for how long.
+public struct SpeakerTime: Equatable, Sendable {
+    public let name: String
+    public let seconds: TimeInterval
+}
+
+extension Transcript {
+    /// Who spoke, in the order they first spoke, with their total speaking time: the people who were there,
+    /// which can differ from who was invited.
+    public func speakingTime(names: SpeakerNames) -> [SpeakerTime] {
+        var order: [String] = []
+        var seconds: [String: TimeInterval] = [:]
+        for segment in segments {
+            let name = names.label(for: segment)
+            if seconds[name] == nil { order.append(name) }
+            seconds[name, default: 0] += max(0, segment.end - segment.start)
+        }
+        return order.map { SpeakerTime(name: $0, seconds: seconds[$0] ?? 0) }
+    }
+}

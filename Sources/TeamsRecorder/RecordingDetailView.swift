@@ -77,20 +77,37 @@ struct RecordingDetailView: View {
         return "\(start) – \(end.formatted(date: .omitted, time: .shortened))"
     }
 
+    /// Who was there (from the transcript) and who was invited (from the calendar): they can differ.
     private var participants: some View {
-        DetailSection(title: "Deelnemers (\(metadata.participants.count))") {
-            if metadata.participants.isEmpty {
-                Text(metadata.isAdHoc ? String(localized: "Ad-hoc call: er is geen agenda-afspraak met deelnemers.") : String(localized: "Geen deelnemers bekend."))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            } else {
-                VStack(alignment: .leading, spacing: 8) {
-                    ForEach(metadata.participants, id: \.self) { participant in
-                        ParticipantRow(participant: participant, isOrganizer: participant == metadata.organizer)
+        let transcript = transcription.revision >= 0 ? transcription.transcript(for: recording) : nil
+        let present = transcript?.speakingTime(names: transcription.speakerNames(for: recording)) ?? []
+        return DetailSection(title: "Deelnemers") {
+            VStack(alignment: .leading, spacing: 16) {
+                if !present.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Aanwezig (\(present.count))").font(.subheadline.bold()).foregroundStyle(.secondary)
+                        ForEach(present, id: \.name) { speaker in
+                            ParticipantRow(
+                                participant: metadata.participants.first { $0.name == speaker.name } ?? Participant(name: speaker.name),
+                                isOrganizer: false,
+                                detail: String(localized: "Sprak \(RecordingFormat.speakingTime(speaker.seconds))")
+                            )
+                        }
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Uitgenodigd (\(metadata.participants.count))").font(.subheadline.bold()).foregroundStyle(.secondary)
+                    if metadata.participants.isEmpty {
+                        Text(metadata.isAdHoc ? String(localized: "Ad-hoc call: er is geen agenda-afspraak met deelnemers.") : String(localized: "Geen deelnemers bekend."))
+                            .foregroundStyle(.secondary)
+                    } else {
+                        ForEach(metadata.participants, id: \.self) { participant in
+                            ParticipantRow(participant: participant, isOrganizer: participant == metadata.organizer)
+                        }
+                    }
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -104,6 +121,7 @@ final class TitleEditor: ObservableObject {
 private struct ParticipantRow: View {
     let participant: Participant
     let isOrganizer: Bool
+    var detail: String?
 
     var body: some View {
         HStack(spacing: 10) {
@@ -120,6 +138,9 @@ private struct ParticipantRow: View {
                 }
                 if let email = participant.email {
                     Text(email).font(.caption).foregroundStyle(.secondary)
+                }
+                if let detail {
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
                 }
             }
         }

@@ -123,4 +123,10 @@ enum RecordingFormat {
         let units: Set<Duration.UnitsFormatStyle.Unit> = duration < 60 ? [.seconds] : [.hours, .minutes]
         return Duration.seconds(duration).formatted(.units(allowed: units, width: .abbreviated))
     }
+
+    /// "34 min" or "45 sec", for how long someone spoke.
+    static func speakingTime(_ seconds: TimeInterval) -> String {
+        let units: Set<Duration.UnitsFormatStyle.Unit> = seconds < 60 ? [.seconds] : [.hours, .minutes]
+        return Duration.seconds(seconds.rounded()).formatted(.units(allowed: units, width: .abbreviated))
+    }
 }

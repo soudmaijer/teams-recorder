@@ -57,3 +57,20 @@ struct SpeakerNamesTests {
         #expect(user.contains("Andere spreker (\"Anderen\"): Jarno"))
     }
 }
+
+struct SpeakingTimeTests {
+    @Test func listsSpeakersInOrderWithTheirTime() {
+        let transcript = Transcript(segments: [
+            TranscriptSegment(speaker: .me, start: 0, end: 5, text: "Hoi."),
+            TranscriptSegment(speaker: .others, start: 5, end: 65, text: "Lang verhaal.", otherSpeaker: 2),
+            TranscriptSegment(speaker: .others, start: 65, end: 75, text: "Ik ook.", otherSpeaker: 1),
+            TranscriptSegment(speaker: .me, start: 75, end: 80, text: "Goed."),
+        ], engine: "", language: "nl", createdAt: Date())
+
+        #expect(transcript.speakingTime(names: SpeakerNames(me: "Stephan", numbered: [2: "Jarno"])) == [
+            SpeakerTime(name: "Stephan", seconds: 10),
+            SpeakerTime(name: "Jarno", seconds: 60),
+            SpeakerTime(name: "Spreker 1", seconds: 10),
+        ])
+    }
+}
