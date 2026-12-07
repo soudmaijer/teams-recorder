@@ -30,9 +30,15 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 
 ## Install
 
-1. Download `TeamsRecorder-<version>.dmg` from the [latest release](https://github.com/soudmaijer/teams-recorder/releases/latest). It runs on Apple Silicon and Intel.
-2. Open the DMG and drag **Teams Recorder** to **Applications**.
-3. Start the app. The app is not notarized by Apple, so macOS blocks it the first time. Open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the message about Teams Recorder.
+Run this in Terminal:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/soudmaijer/teams-recorder/main/install.sh | bash
+```
+
+It downloads the latest release, puts **Teams Recorder** in **Applications** and starts it. It runs on Apple Silicon and Intel. The app is not notarized by Apple; downloaded with `curl` it opens without the "not opened" dialog that macOS shows for apps downloaded in a browser.
+
+To install by hand instead: download `TeamsRecorder-<version>.dmg` from the [latest release](https://github.com/soudmaijer/teams-recorder/releases/latest), open it and drag **Teams Recorder** to **Applications**. macOS then blocks the app the first time: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the message about Teams Recorder.
 
 ## Updates
 
