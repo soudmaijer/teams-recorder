@@ -223,3 +223,7 @@
 "%@ verwijderen?" = "%@ verwijderen?";
 "De audio, het transcript en de samenvatting gaan naar de Prullenmand." = "De audio, het transcript en de samenvatting gaan naar de Prullenmand.";
 "GitHub gaf geen geldig antwoord. Probeer het later opnieuw." = "GitHub gaf geen geldig antwoord. Probeer het later opnieuw.";
+"Opname onderbroken" = "Opname onderbroken";
+"%@ wordt niet meer opgenomen. Stop en start de app om verder op te nemen." = "%@ wordt niet meer opgenomen. Stop en start de app om verder op te nemen.";
+"De Teams-audio" = "De Teams-audio";
+"De microfoon" = "De microfoon";

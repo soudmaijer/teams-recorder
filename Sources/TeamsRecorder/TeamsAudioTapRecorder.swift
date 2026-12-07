@@ -21,6 +21,7 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
     private var listeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private let onUpdate: @Sendable (ChannelUpdate) -> Void
     private var outputDeviceName = ""
+    private var recovery: ChannelRecovery?
 
     init(onUpdate: @escaping @Sendable (ChannelUpdate) -> Void) {
         self.onUpdate = onUpdate
@@ -32,11 +33,22 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
             let format = try startTap(outputURL: outputURL)
             logger.notice("Recording Teams audio in format \(format.description, privacy: .public)")
         }
+        let recovery = ChannelRecovery(
+            queue: controlQueue,
+            logCategory: "tap",
+            channelName: String(localized: "De Teams-audio"),
+            restart: { [weak self] in try self?.restartOnNewDevice() },
+            secondsWithoutAudio: { [weak self] in self?.file?.secondsWithoutAudio ?? 0 }
+        )
+        self.recovery = recovery
+        recovery.startWatching()
         listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice)
         listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultSystemOutputDevice)
     }
 
     func stop() {
+        recovery?.stopWatching()
+        recovery = nil
         for (objectID, address, block) in listeners {
             var address = address
             AudioObjectRemovePropertyListenerBlock(objectID, &address, controlQueue, block)
@@ -112,14 +124,16 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         tapID = AudioObjectID(kAudioObjectUnknown)
     }
 
-    /// Runs on the control queue when the output device or the tap format changes.
-    private func restartOnNewDevice() {
+    /// Runs on the control queue, through `ChannelRecovery`.
+    private func restartOnNewDevice() throws {
         guard file != nil else { return }
         stopTap()
         do {
             try startTap()
         } catch {
-            logger.error("Teams audio could not continue on the new device: \(error.localizedDescription, privacy: .public)")
+            // Leave nothing half made behind for the next attempt.
+            stopTap()
+            throw error
         }
     }
 
@@ -127,7 +141,7 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         var address = globalAddress(selector)
         let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             self?.logger.notice("Audio device changed (property \(Int(selector)))")
-            self?.restartOnNewDevice()
+            self?.recovery?.deviceChanged()
         }
         if AudioObjectAddPropertyListenerBlock(objectID, &address, controlQueue, block) == noErr {
             listeners.append((objectID, address, block))

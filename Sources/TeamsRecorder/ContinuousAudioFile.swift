@@ -17,6 +17,12 @@ final class ContinuousAudioFile: @unchecked Sendable {
     private var writtenFrames: Int64 = 0
     private let onLevel: @Sendable (Float) -> Void
     private var lastLevelAt = Date.distantPast
+    private var lastBufferAt = Date()
+
+    /// How long ago the last audio arrived. A long time means the device stopped delivering.
+    var secondsWithoutAudio: TimeInterval {
+        lock.withLock { Date().timeIntervalSince(lastBufferAt) }
+    }
 
     /// `onLevel` gets the loudness about ten times a second, from the audio thread.
     init(outputURL: URL, format: AVAudioFormat, logCategory: String, onLevel: @escaping @Sendable (Float) -> Void) throws {
@@ -36,6 +42,7 @@ final class ContinuousAudioFile: @unchecked Sendable {
             guard let file else { return }
             converter = format == file.processingFormat ? nil : AVAudioConverter(from: format, to: file.processingFormat)
             writeSilence(to: file)
+            lastBufferAt = Date()
         }
         logger.notice("Continues in format \(format.description, privacy: .public)")
     }
@@ -44,6 +51,7 @@ final class ContinuousAudioFile: @unchecked Sendable {
         reportLevel(of: buffer)
         lock.withLock {
             guard let file else { return }
+            lastBufferAt = Date()
             if converter == nil && buffer.format != file.processingFormat {
                 // The format changed before the change was reported.
                 converter = AVAudioConverter(from: buffer.format, to: file.processingFormat)
