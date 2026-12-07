@@ -106,7 +106,7 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
                 if let realRate = rateCheck.record(frames: Int(buffer.frameLength), at: ProcessInfo.processInfo.systemUptime),
                    let corrected = AVAudioFormat(commonFormat: format.commonFormat, sampleRate: realRate, channels: format.channelCount, interleaved: format.isInterleaved),
                    let relabelled = AVAudioPCMBuffer(pcmFormat: corrected, bufferListNoCopy: inputData, deallocator: nil) {
-                    logger.notice("Teams audio arrives at \(realRate) Hz, not \(format.sampleRate) Hz: converting")
+                    logger.notice("Teams audio arrives at \(realRate) Hz, not \(bufferFormat.sampleRate) Hz: converting")
                     bufferFormat = corrected
                     file?.write(relabelled)
                     return
@@ -117,24 +117,26 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         )
         try checkStatus(AudioDeviceStart(aggregateDeviceID, ioProcID), String(localized: "Starten van tap-opname"))
         listen(to: tapID, kAudioTapPropertyFormat)
+        // A headset changes its rate when it switches between call mode and music mode.
+        listen(to: aggregateDeviceID, kAudioDevicePropertyNominalSampleRate)
         onUpdate(.device(name: outputDeviceName, sampleRate: format.sampleRate))
         return format
     }
 
     /// Runs on the control queue.
     private func stopTap() {
+        listeners.removeAll { listener in
+            guard listener.0 == tapID || listener.0 == aggregateDeviceID else { return false }
+            var address = listener.1
+            AudioObjectRemovePropertyListenerBlock(listener.0, &address, controlQueue, listener.2)
+            return true
+        }
         if aggregateDeviceID != kAudioObjectUnknown {
             AudioDeviceStop(aggregateDeviceID, ioProcID)
             if let ioProcID { AudioDeviceDestroyIOProcID(aggregateDeviceID, ioProcID) }
             AudioHardwareDestroyAggregateDevice(aggregateDeviceID)
         }
         if tapID != kAudioObjectUnknown {
-            listeners.removeAll { listener in
-                guard listener.0 == tapID else { return false }
-                var address = listener.1
-                AudioObjectRemovePropertyListenerBlock(tapID, &address, controlQueue, listener.2)
-                return true
-            }
             AudioHardwareDestroyProcessTap(tapID)
         }
         // Wait for the last buffer write.

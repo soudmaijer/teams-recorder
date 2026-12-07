@@ -37,7 +37,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
         let onUpdate = self.onUpdate
         let format = queue.sync { () -> AVAudioFormat in
             selectDevice()
-            return engine.inputNode.outputFormat(forBus: 0)
+            return engine.inputNode.inputFormat(forBus: 0)
         }
         let file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "microphone", onLevel: { onUpdate(.level($0)) })
         self.file = file
@@ -150,13 +150,12 @@ final class MicrophoneRecorder: @unchecked Sendable {
     /// Runs on the queue.
     private func startEngine() throws {
         let input = engine.inputNode
-        let format = input.outputFormat(forBus: 0)
-        // A device that just disappeared (a headset leaving call mode) reports 0 Hz or 0 channels, and
-        // right after a switch the engine can still report the old rate (16 kHz while the hardware runs
-        // at 48 kHz). Throwing lets the recovery retry once the device has settled.
-        let hardware = input.inputFormat(forBus: 0)
-        guard format.sampleRate > 0, format.channelCount > 0,
-              format.sampleRate == hardware.sampleRate, format.channelCount == hardware.channelCount else {
+        // Tap in the hardware's format. Right after a switch the engine can still report the rate of the
+        // previous device (16 kHz from a headset while the MacBook microphone runs at 48 kHz), and a tap
+        // in that format fails. A device that just disappeared reports 0 Hz or 0 channels: throwing lets
+        // the recovery retry once the device has settled.
+        let format = input.inputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else {
             throw CoreAudioError(status: kAudioHardwareBadDeviceError, operation: "Microfoon starten")
         }
         let file = self.file
@@ -208,7 +207,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
         retiredEngines.append(engine)
         engine = AVAudioEngine()
         selectDevice()
-        file.continueWith(format: engine.inputNode.outputFormat(forBus: 0))
+        file.continueWith(format: engine.inputNode.inputFormat(forBus: 0))
         do {
             try startEngine()
         } catch {

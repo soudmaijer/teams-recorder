@@ -23,10 +23,28 @@ struct SampleRateCheckTests {
         #expect(check(declared: 48_000, real: 47_000) == nil)
     }
 
-    @Test func decidesOnlyOnce() {
+    @Test func reportsTheSameRateOnlyOnce() {
         var check = SampleRateCheck(declaredRate: 48_000)
         var answers = 0
         for index in 0..<2_000 where check.record(frames: 160, at: Double(index) * 0.01) != nil { answers += 1 }
         #expect(answers == 1)
+        #expect(check.currentRate == 16_000)
+    }
+
+    /// A headset switches from call mode (16 kHz) back to music mode (48 kHz) during the call.
+    @Test func followsARateChangeDuringTheCall() {
+        var check = SampleRateCheck(declaredRate: 48_000)
+        var answers: [Double] = []
+        var time = 0.0
+        for rate in [16_000.0, 48_000.0] {
+            let interval = 480 / rate
+            for _ in 0..<Int(10 / interval) {
+                if let corrected = check.record(frames: 480, at: time) { answers.append(corrected) }
+                time += interval
+            }
+        }
+        #expect(answers.first == 16_000)
+        #expect(answers.last == 48_000)
+        #expect(check.currentRate == 48_000)
     }
 }
