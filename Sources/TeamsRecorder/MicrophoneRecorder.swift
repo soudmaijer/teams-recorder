@@ -1,17 +1,22 @@
+import AudioToolbox
 import AVFoundation
 import Foundation
 import os
+import TeamsRecorderCore
 
-/// Records the default microphone to an AAC file.
+/// Records a microphone to an AAC file: the one chosen in the settings, else the one Teams uses.
 ///
-/// When the input device changes during a call (a headset or AirPods are connected), the audio
-/// engine stops and often delivers nothing after a plain restart. The recorder then builds a new
-/// engine on the new device and keeps writing to the same file.
+/// Teams chooses its own microphone, separate from the macOS input setting, so the recorder looks
+/// for the input device that is in use. When that changes (you switch to a headset, or choose
+/// another microphone), it builds a new audio engine on that device and keeps writing to the same file.
 final class MicrophoneRecorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "MicrophoneRecorder")
     private var engine = AVAudioEngine()
     private var file: ContinuousAudioFile?
+    private var currentUID: String?
     private var configurationObserver: NSObjectProtocol?
+    private var choiceObserver: NSObjectProtocol?
+    private var deviceListeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var recovery: ChannelRecovery?
     private let onUpdate: @Sendable (ChannelUpdate) -> Void
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "microphone")
@@ -26,12 +31,11 @@ final class MicrophoneRecorder: @unchecked Sendable {
 
     func start(outputURL: URL) throws {
         let onUpdate = self.onUpdate
-        let file = try ContinuousAudioFile(
-            outputURL: outputURL,
-            format: engine.inputNode.outputFormat(forBus: 0),
-            logCategory: "microphone",
-            onLevel: { onUpdate(.level($0)) }
-        )
+        let format = queue.sync { () -> AVAudioFormat in
+            selectDevice()
+            return engine.inputNode.outputFormat(forBus: 0)
+        }
+        let file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "microphone", onLevel: { onUpdate(.level($0)) })
         self.file = file
         let recovery = ChannelRecovery(
             queue: queue,
@@ -50,15 +54,88 @@ final class MicrophoneRecorder: @unchecked Sendable {
             recovery.deviceChanged()
         }
         recovery.startWatching()
+        watchDevices()
     }
 
     func stop() {
         recovery?.stopWatching()
         recovery = nil
+        unwatchDevices()
         queue.sync { stopEngine() }
         file?.close()
         file = nil
     }
+
+    // MARK: - Choosing the device
+
+    /// Points the engine at the chosen device. Runs on the queue, before the engine starts.
+    private func selectDevice() {
+        let devices = AudioDevices.inputDevices()
+        let uid = MicrophoneSelection.choose(
+            devices: devices.map(\.device),
+            preferredUID: MicrophonePreference().deviceUID,
+            currentUID: currentUID,
+            defaultUID: AudioDevices.defaultInputUID()
+        )
+        guard let uid, let entry = devices.first(where: { $0.device.uid == uid }), let unit = engine.inputNode.audioUnit else { return }
+        var deviceID = entry.id
+        let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &deviceID, UInt32(MemoryLayout<AudioObjectID>.size))
+        if status == noErr {
+            currentUID = uid
+            logger.notice("Recording microphone \(entry.device.name, privacy: .public)")
+        } else {
+            logger.error("Could not choose microphone \(entry.device.name, privacy: .public) (OSStatus \(status))")
+        }
+    }
+
+    /// Whether the device the recording should use differs from the one it uses. Runs on the queue.
+    private func choiceDiffers() -> Bool {
+        let choice = MicrophoneSelection.choose(
+            devices: AudioDevices.inputDevices().map(\.device),
+            preferredUID: MicrophonePreference().deviceUID,
+            currentUID: currentUID,
+            defaultUID: AudioDevices.defaultInputUID()
+        )
+        return choice != currentUID
+    }
+
+    /// Restarts on the right device when Teams starts using another microphone, or you choose one.
+    private func watchDevices() {
+        choiceObserver = NotificationCenter.default.addObserver(forName: .microphoneChoiceChanged, object: nil, queue: nil) { [weak self] _ in
+            self?.recovery?.deviceChanged()
+        }
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var targets: [(AudioObjectID, AudioObjectPropertySelector)] = [
+            (system, kAudioHardwarePropertyDevices),
+            (system, kAudioHardwarePropertyDefaultInputDevice),
+        ]
+        targets += AudioDevices.inputDevices().map { ($0.id, kAudioDevicePropertyDeviceIsRunningSomewhere) }
+        for (objectID, selector) in targets {
+            var address = globalAddress(selector)
+            let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                guard let self, self.choiceDiffers() else { return }
+                self.logger.notice("Another microphone is in use")
+                self.recovery?.deviceChanged()
+            }
+            if AudioObjectAddPropertyListenerBlock(objectID, &address, queue, block) == noErr {
+                deviceListeners.append((objectID, address, block))
+            }
+        }
+    }
+
+    private func unwatchDevices() {
+        if let choiceObserver {
+            NotificationCenter.default.removeObserver(choiceObserver)
+        }
+        choiceObserver = nil
+        for (objectID, address, block) in deviceListeners {
+            var address = address
+            AudioObjectRemovePropertyListenerBlock(objectID, &address, queue, block)
+        }
+        deviceListeners = []
+    }
+
+    // MARK: - The engine
 
     /// Runs on the queue.
     private func startEngine() throws {
@@ -75,7 +152,8 @@ final class MicrophoneRecorder: @unchecked Sendable {
         }
         engine.prepare()
         try engine.start()
-        onUpdate(.device(name: AudioDevices.defaultInputName() ?? String(localized: "Microfoon"), sampleRate: format.sampleRate))
+        let name = AudioDevices.inputDevices().first { $0.device.uid == currentUID }?.device.name
+        onUpdate(.device(name: name ?? String(localized: "Microfoon"), sampleRate: format.sampleRate))
     }
 
     /// Runs on the queue.
@@ -93,6 +171,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
         guard let file else { return }
         stopEngine()
         engine = AVAudioEngine()
+        selectDevice()
         file.continueWith(format: engine.inputNode.outputFormat(forBus: 0))
         do {
             try startEngine()

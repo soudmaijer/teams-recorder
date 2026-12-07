@@ -227,3 +227,6 @@
 "%@ wordt niet meer opgenomen. Stop en start de app om verder op te nemen." = "%@ is no longer recorded. Quit and open the app to continue recording.";
 "De Teams-audio" = "The Teams audio";
 "De microfoon" = "The microphone";
+"Automatisch (zoals Teams)" = "Automatic (like Teams)";
+"Niet verbonden apparaat" = "Device not connected";
+"Opnemen van" = "Record from";

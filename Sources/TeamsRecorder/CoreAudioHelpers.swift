@@ -1,4 +1,5 @@
 import CoreAudio
+import TeamsRecorderCore
 import Foundation
 
 struct CoreAudioError: LocalizedError {
@@ -53,4 +54,46 @@ enum AudioDevices {
         ) else { return nil }
         return try? readString(device, kAudioObjectPropertyName)
     }
+}
+
+extension AudioDevices {
+    /// All devices that can record, except aggregate devices such as the one the Teams recording makes.
+    static func inputDevices() -> [(id: AudioObjectID, device: InputDevice)] {
+        guard let all = try? readObjectList(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDevices) else { return [] }
+        return all.compactMap { id in
+            guard hasInput(id),
+                  let transport: UInt32 = try? readValue(id, kAudioDevicePropertyTransportType, initial: UInt32(0)),
+                  transport != kAudioDeviceTransportTypeAggregate,
+                  let uid = try? readString(id, kAudioDevicePropertyDeviceUID)
+            else { return nil }
+            let name = (try? readString(id, kAudioObjectPropertyName)) ?? uid
+            let running: UInt32 = (try? readValue(id, kAudioDevicePropertyDeviceIsRunningSomewhere, initial: UInt32(0))) ?? 0
+            // A virtual device such as "Microsoft Teams Audio" is in use during every call, but is
+            // not a microphone. It can be chosen by hand, never automatically.
+            let isMicrophoneInUse = running != 0 && transport != kAudioDeviceTransportTypeVirtual
+            return (id, InputDevice(uid: uid, name: name, isInUse: isMicrophoneInUse))
+        }
+    }
+
+    static func defaultInputUID() -> String? {
+        guard let device: AudioObjectID = try? readValue(
+            AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, initial: AudioObjectID(0)
+        ) else { return nil }
+        return try? readString(device, kAudioDevicePropertyDeviceUID)
+    }
+
+    private static func hasInput(_ id: AudioObjectID) -> Bool {
+        var address = AudioObjectPropertyAddress(
+            mSelector: kAudioDevicePropertyStreams,
+            mScope: kAudioObjectPropertyScopeInput,
+            mElement: kAudioObjectPropertyElementMain
+        )
+        var size: UInt32 = 0
+        return AudioObjectGetPropertyDataSize(id, &address, 0, nil, &size) == noErr && size > 0
+    }
+}
+
+extension Notification.Name {
+    /// Posted when you choose another microphone, so a running recording switches at once.
+    static let microphoneChoiceChanged = Notification.Name("microphoneChoiceChanged")
 }

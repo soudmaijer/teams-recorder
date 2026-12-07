@@ -9,6 +9,8 @@ struct LiveChannelsSection: View {
             VStack(alignment: .leading, spacing: 12) {
                 ChannelRow(title: "Teams-audio", systemImage: "speaker.wave.2", state: channels.teams)
                 ChannelRow(title: "Microfoon", systemImage: "mic", state: channels.microphone)
+                MicrophonePicker(title: "Opnemen van")
+                    .frame(maxWidth: 472)
             }
         }
     }

@@ -33,6 +33,7 @@ struct SettingsView: View {
                 AccessibilityRow()
                 LanguageRow()
                 TextField("Jouw naam", text: $settings.myName, prompt: Text("Ik"))
+                MicrophonePicker()
             }
             Section("Updates") {
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)

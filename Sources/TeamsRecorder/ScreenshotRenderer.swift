@@ -45,7 +45,7 @@ enum ScreenshotRenderer {
             channels.microphone = ChannelState(deviceName: "AirPods Pro", sampleRate: 24_000, level: 0.25)
             try render(
                 LiveChannelsSection(channels: channels).padding(24),
-                size: CGSize(width: 600, height: 170),
+                size: CGSize(width: 600, height: 220),
                 to: outputDirectory.appendingPathComponent("channels.png")
             )
             try? FileManager.default.removeItem(at: root)
