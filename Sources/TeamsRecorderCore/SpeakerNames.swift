@@ -41,6 +41,11 @@ public struct SpeakerNames: Equatable, Sendable {
         return SpeakerNames(me: myName, others: metadata.othersName ?? suggestedOthersName(metadata, myName: myName), numbered: numbered)
     }
 
+    /// Who was in the call as far as known without a transcript: you, and the other person when there is one.
+    public var knownPeople: [String] {
+        [me, others].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
     static func suggestedOthersName(_ metadata: RecordingMetadata, myName: String?) -> String? {
         let others = metadata.participants.filter { $0.name.caseInsensitiveCompare(myName ?? "") != .orderedSame }
         if others.count == 1 { return others[0].name }

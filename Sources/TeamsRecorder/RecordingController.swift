@@ -224,7 +224,7 @@ final class RecordingController: ObservableObject {
     }
 
     private func report(_ message: String) {
-        logger.error("\(message)")
+        logger.error("\(message, privacy: .public)")
         lastError = message
     }
 }

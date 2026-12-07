@@ -14,6 +14,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private var configurationObserver: NSObjectProtocol?
     private var recovery: ChannelRecovery?
     private let onUpdate: @Sendable (ChannelUpdate) -> Void
+    private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "microphone")
 
     init(onUpdate: @escaping @Sendable (ChannelUpdate) -> Void) {
         self.onUpdate = onUpdate
@@ -32,7 +33,6 @@ final class MicrophoneRecorder: @unchecked Sendable {
             onLevel: { onUpdate(.level($0)) }
         )
         self.file = file
-        try queue.sync { try startEngine() }
         let recovery = ChannelRecovery(
             queue: queue,
             logCategory: "microphone",
@@ -41,6 +41,14 @@ final class MicrophoneRecorder: @unchecked Sendable {
             secondsWithoutAudio: { file.secondsWithoutAudio }
         )
         self.recovery = recovery
+        do {
+            try queue.sync { try startEngine() }
+        } catch {
+            // A Bluetooth headset is often not ready yet while Teams switches it to call mode.
+            logger.error("Microphone did not start, trying again: \(error.localizedDescription, privacy: .public)")
+            queue.sync { stopEngine() }
+            recovery.deviceChanged()
+        }
         recovery.startWatching()
     }
 

@@ -74,3 +74,14 @@ struct SpeakingTimeTests {
         ])
     }
 }
+
+struct KnownPeopleTests {
+    @Test func listsYouAndTheOtherPerson() {
+        #expect(SpeakerNames(me: "Sanne de Boer", others: "Mark Jansen").knownPeople == ["Sanne de Boer", "Mark Jansen"])
+    }
+
+    @Test func leavesOutUnknownAndEmptyNames() {
+        #expect(SpeakerNames(me: "Sanne de Boer", others: nil).knownPeople == ["Sanne de Boer"])
+        #expect(SpeakerNames(me: " ", others: nil).knownPeople == [])
+    }
+}

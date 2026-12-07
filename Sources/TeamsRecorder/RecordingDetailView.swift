@@ -102,9 +102,20 @@ struct RecordingDetailView: View {
     /// Who was there (from the transcript) and who was invited (from the calendar): they can differ.
     private var participants: some View {
         let transcript = transcription.revision >= 0 ? transcription.transcript(for: recording) : nil
-        let present = transcript?.speakingTime(names: transcription.speakerNames(for: recording)) ?? []
+        let names = transcription.speakerNames(for: recording)
+        let present = transcript?.speakingTime(names: names) ?? []
+        // Without a transcript, the names that are known already: you, and the other person of a 1:1 call.
+        let known = present.isEmpty ? names.knownPeople : []
         return DetailSection(title: "Deelnemers") {
             VStack(alignment: .leading, spacing: 16) {
+                if !known.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Aanwezig (\(known.count))").font(.subheadline.bold()).foregroundStyle(.secondary)
+                        ForEach(known, id: \.self) { name in
+                            ParticipantRow(participant: Participant(name: name), isOrganizer: false)
+                        }
+                    }
+                }
                 if !present.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Aanwezig (\(present.count))").font(.subheadline.bold()).foregroundStyle(.secondary)
