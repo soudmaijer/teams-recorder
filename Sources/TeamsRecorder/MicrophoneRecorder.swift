@@ -1,3 +1,4 @@
+import ObjCExceptions
 import AudioToolbox
 import AVFoundation
 import Foundation
@@ -150,16 +151,24 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private func startEngine() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
-        // A device that just disappeared (a headset leaving call mode) reports 0 Hz or 0 channels.
-        // installTap then raises an Objective-C exception that Swift cannot catch, and the app aborts.
-        // Throwing lets the recovery retry once the device is back.
-        guard format.sampleRate > 0, format.channelCount > 0 else {
+        // A device that just disappeared (a headset leaving call mode) reports 0 Hz or 0 channels, and
+        // right after a switch the engine can still report the old rate (16 kHz while the hardware runs
+        // at 48 kHz). Throwing lets the recovery retry once the device has settled.
+        let hardware = input.inputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0,
+              format.sampleRate == hardware.sampleRate, format.channelCount == hardware.channelCount else {
             throw CoreAudioError(status: kAudioHardwareBadDeviceError, operation: "Microfoon starten")
         }
         let file = self.file
-        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-            file?.write(buffer)
-        }
+        // installTap raises an Objective-C exception for any check it does not like. Catch it here,
+        // so a failed start is a retry instead of a crash.
+        var tapError: NSError?
+        let installed = ObjCTry({
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+                file?.write(buffer)
+            }
+        }, &tapError)
+        if !installed { throw tapError ?? CoreAudioError(status: kAudioHardwareUnspecifiedError, operation: "Microfoon starten") }
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in

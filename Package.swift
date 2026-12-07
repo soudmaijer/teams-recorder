@@ -9,13 +9,14 @@ let package = Package(
     ],
     targets: [
         .target(name: "TeamsRecorderCore"),
+        .target(name: "ObjCExceptions"),
         .executableTarget(
             name: "TeamsRecorder",
-            dependencies: ["TeamsRecorderCore", .product(name: "FluidAudio", package: "FluidAudio")]
+            dependencies: ["TeamsRecorderCore", "ObjCExceptions", .product(name: "FluidAudio", package: "FluidAudio")]
         ),
         .testTarget(
             name: "TeamsRecorderCoreTests",
-            dependencies: ["TeamsRecorderCore"]
+            dependencies: ["TeamsRecorderCore", "ObjCExceptions"]
         ),
     ],
     swiftLanguageModes: [.v5]
