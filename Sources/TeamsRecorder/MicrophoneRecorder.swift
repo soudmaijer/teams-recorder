@@ -150,6 +150,12 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private func startEngine() throws {
         let input = engine.inputNode
         let format = input.outputFormat(forBus: 0)
+        // A device that just disappeared (a headset leaving call mode) reports 0 Hz or 0 channels.
+        // installTap then raises an Objective-C exception that Swift cannot catch, and the app aborts.
+        // Throwing lets the recovery retry once the device is back.
+        guard format.sampleRate > 0, format.channelCount > 0 else {
+            throw CoreAudioError(status: kAudioHardwareBadDeviceError, operation: "Microfoon starten")
+        }
         let file = self.file
         input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
             file?.write(buffer)

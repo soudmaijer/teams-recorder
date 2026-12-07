@@ -79,8 +79,17 @@ public struct Recording: Identifiable, Equatable, Hashable {
     }
 
     public var id: String { folder.lastPathComponent }
-    public var teamsAudioFile: URL { folder.appendingPathComponent(RecordingFiles.teamsAudio) }
-    public var microphoneAudioFile: URL { folder.appendingPathComponent(RecordingFiles.microphoneAudio) }
+    public var teamsAudioFile: URL { audioFile(named: RecordingFiles.teamsAudio) }
+    public var microphoneAudioFile: URL { audioFile(named: RecordingFiles.microphoneAudio) }
+
+    /// New recordings are ADTS AAC (.aac): every frame stands on its own, so the audio written
+    /// before a crash stays playable. An .m4a only becomes readable once it is closed.
+    /// Recordings from before that change keep their .m4a.
+    private func audioFile(named name: String) -> URL {
+        let legacy = folder.appendingPathComponent(name).deletingPathExtension().appendingPathExtension("m4a")
+        if FileManager.default.fileExists(atPath: legacy.path) { return legacy }
+        return folder.appendingPathComponent(name)
+    }
     public var transcriptFile: URL { folder.appendingPathComponent(RecordingFiles.transcript) }
     public var transcriptMarkdownFile: URL { folder.appendingPathComponent(RecordingFiles.transcriptMarkdown) }
     /// The two audio tracks. Not needed any more once there is a transcript, apart from transcribing again.
@@ -99,8 +108,8 @@ public struct Recording: Identifiable, Equatable, Hashable {
 
 public enum RecordingFiles {
     public static let metadata = "meta.json"
-    public static let teamsAudio = "teams.m4a"
-    public static let microphoneAudio = "microphone.m4a"
+    public static let teamsAudio = "teams.aac"
+    public static let microphoneAudio = "microphone.aac"
     public static let transcript = "transcript.json"
     public static let transcriptMarkdown = "transcript.md"
     public static let summary = "summary.json"
