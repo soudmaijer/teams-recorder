@@ -7,23 +7,27 @@ struct TranscriptSection: View {
     @ObservedObject var service: TranscriptionService
     /// Without audio there is nothing to transcribe again.
     let hasAudio: Bool
+    let onSetOthersName: (String) -> Void
     @StateObject private var options: TranscriptOptions
 
-    init(recording: Recording, service: TranscriptionService, hasAudio: Bool) {
+    init(recording: Recording, service: TranscriptionService, hasAudio: Bool, onSetOthersName: @escaping (String) -> Void) {
         self.recording = recording
         self.service = service
         self.hasAudio = hasAudio
+        self.onSetOthersName = onSetOthersName
         _options = StateObject(wrappedValue: TranscriptOptions(choice: service.defaultChoice))
     }
 
     var body: some View {
         // Reading `revision` makes the section reload after a transcript is saved.
         let transcript = service.revision >= 0 ? service.transcript(for: recording) : nil
+        let names = service.speakerNames(for: recording)
 
         DetailSection(title: "Transcript") {
             VStack(alignment: .leading, spacing: 12) {
                 controls(hasTranscript: transcript != nil)
                 if let transcript {
+                    SpeakerNamesRow(names: names, onSetOthersName: onSetOthersName)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -31,7 +35,7 @@ struct TranscriptSection: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
                             ForEach(Array(transcript.segments.enumerated()), id: \.offset) { _, segment in
-                                SegmentRow(segment: segment)
+                                SegmentRow(segment: segment, label: names.label(for: segment.speaker))
                             }
                         }
                         .padding(.trailing, 12)
@@ -41,7 +45,7 @@ struct TranscriptSection: View {
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
                     .overlay(alignment: .topTrailing) {
-                        CopyButton { transcript.markdown }.padding(8)
+                        CopyButton { transcript.markdown(names: names) }.padding(8)
                     }
                     GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                 }
@@ -90,6 +94,7 @@ final class TranscriptOptions: ObservableObject {
 
 private struct SegmentRow: View {
     let segment: TranscriptSegment
+    let label: String
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -97,13 +102,41 @@ private struct SegmentRow: View {
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 56, alignment: .leading)
-            Text(segment.speaker.label)
+            Text(label)
                 .font(.caption.bold())
                 .foregroundStyle(segment.speaker == .me ? Color.accentColor : Color.orange)
-                .frame(width: 60, alignment: .leading)
+                .frame(width: 110, alignment: .leading)
+                .lineLimit(1)
             Text(segment.text)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// "Ik: Stephan · Anderen: [Jarno]": the other name can be changed per meeting, yours in Settings.
+private struct SpeakerNamesRow: View {
+    let names: SpeakerNames
+    let onSetOthersName: (String) -> Void
+    @StateObject private var editor: TitleEditor
+
+    init(names: SpeakerNames, onSetOthersName: @escaping (String) -> Void) {
+        self.names = names
+        self.onSetOthersName = onSetOthersName
+        _editor = StateObject(wrappedValue: TitleEditor(title: names.others ?? ""))
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Sprekers:").foregroundStyle(.secondary)
+            Text(names.label(for: .me)).foregroundStyle(Color.accentColor)
+            Text(verbatim: "·").foregroundStyle(.secondary)
+            TextField("Naam van de ander", text: $editor.title, prompt: Text(Speaker.others.label))
+                .textFieldStyle(.roundedBorder)
+                .frame(width: 200)
+                .onSubmit { onSetOthersName(editor.title) }
+            Text("Enter om te bewaren").font(.caption).foregroundStyle(.secondary)
+        }
+        .font(.callout)
     }
 }

@@ -48,6 +48,19 @@ final class TranscriptionService: ObservableObject {
         )
     }
 
+    /// Writes transcript.md again with the current names, and reloads the views.
+    func refreshNames(of recording: Recording) {
+        guard let saved = store.list().first(where: { $0.id == recording.id }),
+              let transcript = store.loadTranscript(for: saved) else { return }
+        try? store.saveTranscript(transcript, for: saved, names: speakerNames(for: saved))
+        revision += 1
+    }
+
+    /// Your name and, when known, the other person's, instead of "Ik" and "Anderen".
+    func speakerNames(for recording: Recording) -> SpeakerNames {
+        SpeakerNames.forMeeting(recording.metadata, myName: settings.myName)
+    }
+
     var defaultChoice: EngineChoice? {
         EngineChoices.resolve(settings.transcription.defaultChoice, in: choices)
     }
@@ -90,7 +103,7 @@ final class TranscriptionService: ObservableObject {
                 language: language.rawValue,
                 createdAt: Date()
             )
-            try store.saveTranscript(transcript, for: recording)
+            try store.saveTranscript(transcript, for: recording, names: speakerNames(for: recording))
             status[recording.id] = nil
             revision += 1
             logger.info("Transcript saved with \(transcript.segments.count) segments")

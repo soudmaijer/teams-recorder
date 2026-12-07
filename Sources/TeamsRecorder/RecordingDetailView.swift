@@ -8,16 +8,18 @@ struct RecordingDetailView: View {
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
     let onRename: (String) -> Void
+    let onSetOthersName: (String) -> Void
 
     @StateObject private var titleEditor: TitleEditor
     @StateObject private var audio: AudioFiles
 
-    init(recording: Recording, isActive: Bool, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void) {
+    init(recording: Recording, isActive: Bool, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, onSetOthersName: @escaping (String) -> Void) {
         self.recording = recording
         self.isActive = isActive
         self.transcription = transcription
         self.summaries = summaries
         self.onRename = onRename
+        self.onSetOthersName = onSetOthersName
         _titleEditor = StateObject(wrappedValue: TitleEditor(title: recording.metadata.title ?? ""))
         _audio = StateObject(wrappedValue: AudioFiles(recording: recording, store: store))
     }
@@ -37,7 +39,7 @@ struct RecordingDetailView: View {
                 }
                 participants
                 if !isActive {
-                    TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists)
+                    TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, onSetOthersName: onSetOthersName)
                     SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision)
                 }
             }

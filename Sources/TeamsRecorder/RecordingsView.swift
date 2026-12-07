@@ -53,7 +53,11 @@ struct RecordingsView: View {
                     store: controller.store,
                     transcription: transcription,
                     summaries: summaries,
-                    onRename: { controller.rename(recording, to: $0) }
+                    onRename: { controller.rename(recording, to: $0) },
+                    onSetOthersName: { name in
+                        controller.setOthersName(recording, to: name)
+                        transcription.refreshNames(of: recording)
+                    }
                 )
                 .id(recording.id)
             } else {

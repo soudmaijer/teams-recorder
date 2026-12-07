@@ -59,6 +59,7 @@ The app asks for these permissions:
 - During a call the menu has **Opname stoppen** (keep what was recorded so far) and **Opname stoppen en verwijderen** (move it to the Trash). The next call is recorded again.
 - **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has four tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries).
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
+- The transcript shows your name instead of "Ik" (the macOS account name, or **Jouw naam** in Instellingen → Algemeen). "Anderen" gets the other person's name when there is exactly one: the only other invitee, or the title of an ad-hoc call. Type another name above the transcript and press Return.
 - Once a meeting has a transcript, **Audio verwijderen** in its Opname section moves the audio to the Trash to free space. The transcript and summary stay; transcribing again is no longer possible.
 
 <img src="docs/screenshots/settings.png" alt="Settings: transcription models with a recommendation for this Mac, and the remote provider" width="420">
@@ -102,7 +103,7 @@ To build a universal DMG (Apple Silicon and Intel) for a release:
 The screenshots in this README show made-up demo data. Regenerate them with:
 
 ```bash
-./scripts/build-app.sh && "build/Teams Recorder.app/Contents/MacOS/TeamsRecorder" --screenshots docs/screenshots -AppleLanguages '(en)'
+swift build && cp -R Resources/Localization/*.lproj "$(swift build --show-bin-path)/" && "$(swift build --show-bin-path)/TeamsRecorder" --screenshots docs/screenshots -AppleLanguages '(en)'
 ```
 
 ## Logs

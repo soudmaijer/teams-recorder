@@ -3,7 +3,7 @@ import Foundation
 extension Transcript {
     /// The transcript for a model: consecutive segments of one speaker merged into blocks of at most
     /// `maxBlockDuration` seconds, one timestamp per block, no Markdown. About a third shorter than `markdown`.
-    public func compactLines(maxBlockDuration: TimeInterval = 120) -> [String] {
+    public func compactLines(names: SpeakerNames = SpeakerNames(), maxBlockDuration: TimeInterval = 120) -> [String] {
         var blocks: [(start: TimeInterval, speaker: Speaker, texts: [String])] = []
         for segment in segments {
             if let last = blocks.last, last.speaker == segment.speaker, segment.start - last.start < maxBlockDuration {
@@ -12,7 +12,7 @@ extension Transcript {
                 blocks.append((segment.start, segment.speaker, [segment.text]))
             }
         }
-        return blocks.map { "[\(Self.timestamp($0.start))] \($0.speaker.label): \($0.texts.joined(separator: " "))" }
+        return blocks.map { "[\(Self.timestamp($0.start))] \(names.label(for: $0.speaker)): \($0.texts.joined(separator: " "))" }
     }
 }
 

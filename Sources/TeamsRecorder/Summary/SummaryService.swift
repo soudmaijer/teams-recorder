@@ -74,8 +74,9 @@ final class SummaryService: ObservableObject {
         let engine = EngineChoices.label(for: choice, providers: settings.providers)
 
         status[recording.id] = .running(SummaryProgress())
+        let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName)
         let request = SummaryRequest(
-            recording: recording, transcriptLines: transcript.compactLines(), instructions: configuration.instructions,
+            recording: recording, names: names, transcriptLines: transcript.compactLines(names: names), instructions: configuration.instructions,
             model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
         )
 
@@ -96,6 +97,7 @@ final class SummaryService: ObservableObject {
     /// Everything one summary needs, gathered before the work starts.
     private struct SummaryRequest {
         let recording: Recording
+        let names: SpeakerNames
         let transcriptLines: [String]
         let instructions: String
         let model: String
@@ -147,7 +149,7 @@ final class SummaryService: ObservableObject {
     }
 
     private func wholeMessages(_ request: SummaryRequest, _ transcript: String) -> [ChatMessage] {
-        SummaryPrompt.messages(instructions: request.instructions, metadata: request.recording.metadata, transcript: transcript)
+        SummaryPrompt.messages(instructions: request.instructions, metadata: request.recording.metadata, transcript: transcript, names: request.names)
     }
 
     private func summarizeInParts(_ request: SummaryRequest, client: ChatCompletionClient, partTokens: Int) async throws -> String {
@@ -158,13 +160,13 @@ final class SummaryService: ObservableObject {
         for (index, part) in parts.enumerated() {
             update(id) { $0.part = (index + 1, parts.count) }
             notes.append(try await complete(
-                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count),
+                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count, names: request.names),
                 with: client, for: id
             ))
         }
         update(id) { $0.part = nil; $0.phase = .combining }
         return try await complete(
-            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes),
+            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes, names: request.names),
             with: client, for: id, isCombining: true
         )
     }

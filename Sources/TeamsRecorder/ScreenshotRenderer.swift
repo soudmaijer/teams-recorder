@@ -18,6 +18,7 @@ enum ScreenshotRenderer {
             try DemoData.fill(store)
 
             let settings = SettingsStore(persistent: false)
+            settings.myName = "Sanne de Boer"   // demo name: never the name of the macOS account
             let models = ModelLibrary()
             let controller = RecordingController(store: store, watchForCalls: false)
             let transcription = TranscriptionService(store: store, settings: settings, models: models)

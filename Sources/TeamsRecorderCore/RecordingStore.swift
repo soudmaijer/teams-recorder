@@ -59,9 +59,9 @@ public final class RecordingStore {
     }
 
     /// Writes the transcript as JSON (for the app) and as Markdown (for reading and summarizing).
-    public func saveTranscript(_ transcript: Transcript, for recording: Recording) throws {
+    public func saveTranscript(_ transcript: Transcript, for recording: Recording, names: SpeakerNames = SpeakerNames()) throws {
         try Self.encoder.encode(transcript).write(to: recording.transcriptFile, options: .atomic)
-        try Data(transcript.markdown.utf8).write(to: recording.transcriptMarkdownFile, options: .atomic)
+        try Data(transcript.markdown(names: names).utf8).write(to: recording.transcriptMarkdownFile, options: .atomic)
     }
 
     public func loadTranscript(for recording: Recording) -> Transcript? {

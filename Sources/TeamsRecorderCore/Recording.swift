@@ -18,6 +18,8 @@ public struct RecordingMetadata: Codable, Equatable {
     public var invitees: [Participant]
     /// True when no calendar meeting matched the call, for example a "Meet now" call.
     public var isAdHoc: Bool
+    /// The name of the other person, set by hand for this meeting. Shown instead of "Anderen".
+    public var othersName: String?
 
     public init(
         startedAt: Date,
@@ -43,6 +45,7 @@ public struct RecordingMetadata: Codable, Equatable {
         organizer = try container.decodeIfPresent(Participant.self, forKey: .organizer)
         invitees = try container.decodeIfPresent([Participant].self, forKey: .invitees) ?? []
         isAdHoc = try container.decodeIfPresent(Bool.self, forKey: .isAdHoc) ?? false
+        othersName = try container.decodeIfPresent(String.self, forKey: .othersName)
     }
 
     public var duration: TimeInterval? {

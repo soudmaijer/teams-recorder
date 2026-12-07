@@ -11,6 +11,11 @@ final class SettingsStore: ObservableObject {
     /// False for the demo data of the screenshots: nothing is read from or written to disk or Keychain.
     private let persistent: Bool
 
+    /// Shown instead of "Ik". The full name of the macOS account until you change it.
+    @Published var myName: String = UserDefaults.standard.string(forKey: "myName") ?? NSFullUserName() {
+        didSet { if persistent { UserDefaults.standard.set(myName, forKey: "myName") } }
+    }
+
     @Published var providers: [Provider] {
         didSet { store(providers, Self.providersKey) }
     }

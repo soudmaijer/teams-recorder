@@ -69,6 +69,15 @@ final class RecordingController: ObservableObject {
         refreshRecordings()
     }
 
+    /// An empty name goes back to the suggestion (the only invitee, or the title of an ad-hoc call).
+    func setOthersName(_ recording: Recording, to name: String) {
+        var changed = recording
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        changed.metadata.othersName = trimmed.isEmpty ? nil : trimmed
+        save(changed)
+        refreshRecordings()
+    }
+
     private func poll() {
         let event = stateMachine.update(teamsUsesMicrophone: TeamsAudioProcesses.teamsUsesMicrophone(), at: Date())
         switch event {
