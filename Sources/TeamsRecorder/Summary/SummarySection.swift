@@ -49,6 +49,9 @@ struct SummarySection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
+                    .overlay(alignment: .topTrailing) {
+                        CopyButton { summary.markdown }.padding(8)
+                    }
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
                 }
             }

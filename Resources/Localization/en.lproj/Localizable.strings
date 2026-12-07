@@ -186,3 +186,6 @@
 "Deel %lld van %lld" = "Part %lld of %lld";
 "Transcript lezen…" = "Reading transcript…";
 "Transcriberen… %lld%%" = "Transcribing… %lld%%";
+"Gekopieerd" = "Copied";
+"Kopiëren" = "Copy";
+"Kopieer naar het klembord" = "Copy to the clipboard";

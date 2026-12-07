@@ -40,6 +40,9 @@ struct TranscriptSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
+                    .overlay(alignment: .topTrailing) {
+                        CopyButton { transcript.markdown }.padding(8)
+                    }
                     GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                 }
             }
