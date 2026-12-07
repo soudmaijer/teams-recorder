@@ -18,6 +18,7 @@ final class ContinuousAudioFile: @unchecked Sendable {
     private let onLevel: @Sendable (Float) -> Void
     private var lastLevelAt = Date.distantPast
     private var lastBufferAt = Date()
+    private var handover = SourceHandover()
 
     /// How long ago the last audio arrived. A long time means the device stopped delivering.
     var secondsWithoutAudio: TimeInterval {
@@ -65,20 +66,53 @@ final class ContinuousAudioFile: @unchecked Sendable {
 
     func write(_ buffer: AVAudioPCMBuffer) {
         reportLevel(of: buffer)
-        lock.withLock {
-            guard let file else { return }
-            lastBufferAt = Date()
-            if converter == nil && buffer.format != file.processingFormat {
-                // The format changed before the change was reported.
-                converter = AVAudioConverter(from: buffer.format, to: file.processingFormat)
+        lock.withLock { writeLocked(buffer) }
+    }
+
+    /// The next buffer from `source` takes over from the source that writes now.
+    func expect(source: Int) {
+        lock.withLock { handover.expect(source) }
+    }
+
+    /// Writes a buffer from one of several sources, such as the old and the new microphone during a
+    /// switch. When this buffer took over, the decision names the replaced source, so it can be stopped.
+    @discardableResult
+    func write(_ buffer: AVAudioPCMBuffer, from source: Int) -> SourceHandover.Decision {
+        let decision = lock.withLock { () -> SourceHandover.Decision in
+            let decision = handover.decide(for: source)
+            switch decision {
+            case .drop: break
+            case .write: writeLocked(buffer)
+            case .tookOver:
+                // Fills the time when no source delivered, such as an unplugged headset.
+                if let file { writeSilence(to: file) }
+                writeLocked(buffer)
             }
-            guard let output = converted(buffer, to: file.processingFormat) else { return }
-            do {
-                try file.write(from: output)
-                writtenFrames += Int64(output.frameLength)
-            } catch {
-                logger.error("Writing audio failed: \(error.localizedDescription, privacy: .public)")
-            }
+            return decision
+        }
+        if decision != .drop { reportLevel(of: buffer) }
+        if case .tookOver = decision {
+            logger.notice("Source \(source) took over in format \(buffer.format.description, privacy: .public)")
+        }
+        return decision
+    }
+
+    /// Called with the lock held.
+    private func writeLocked(_ buffer: AVAudioPCMBuffer) {
+        guard let file else { return }
+        lastBufferAt = Date()
+        if buffer.format == file.processingFormat {
+            converter = nil
+        } else if converter?.inputFormat != buffer.format {
+            // Another device, or the format changed before the change was reported.
+            converter = AVAudioConverter(from: buffer.format, to: file.processingFormat)
+        }
+        guard let output = converted(buffer, to: file.processingFormat) else { return }
+        do {
+            try file.write(from: output)
+            writtenFrames += Int64(output.frameLength)
+        } catch {
+            logger.error("Writing audio failed: \(error.localizedDescription, privacy: .public)")
         }
     }
 

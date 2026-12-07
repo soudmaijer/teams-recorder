@@ -8,11 +8,16 @@ import TeamsRecorderCore
 /// Records a microphone to an AAC file: the one chosen in the settings, else the one Teams uses.
 ///
 /// Teams chooses its own microphone, separate from the macOS input setting, so the recorder looks
-/// for the input device that is in use. When that changes (you switch to a headset, or choose
-/// another microphone), it builds a new audio engine on that device and keeps writing to the same file.
+/// for the input device Teams records from. When that changes (you switch to a headset, or choose
+/// another microphone), it starts a new audio engine on that device while the old one keeps
+/// recording. The new engine takes over with its first audio, so the switch leaves no gap.
 final class MicrophoneRecorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "MicrophoneRecorder")
     private var engine = AVAudioEngine()
+    /// Identifies the engine's audio in the file, so the old and the new engine can both deliver during a switch.
+    private var engineSource = 1
+    /// Engines that keep recording until the new engine delivers audio.
+    private var outgoingEngines: [AVAudioEngine] = []
     /// Engines replaced after a device change. macOS can still deliver a queued notice to an old
     /// engine; releasing it at once crashed the app. They are released a while after the recording.
     private var retiredEngines: [AVAudioEngine] = []
@@ -66,7 +71,10 @@ final class MicrophoneRecorder: @unchecked Sendable {
         recovery?.stopWatching()
         recovery = nil
         unwatchDevices()
-        queue.sync { stopEngine() }
+        queue.sync {
+            stopEngine()
+            stopOutgoingEngines()
+        }
         file?.close()
         file = nil
         let retired = queue.sync { () -> [AVAudioEngine] in
@@ -173,12 +181,16 @@ final class MicrophoneRecorder: @unchecked Sendable {
             throw CoreAudioError(status: kAudioHardwareBadDeviceError, operation: "Microfoon starten")
         }
         let file = self.file
+        let source = engineSource
+        file?.expect(source: source)
         // installTap raises an Objective-C exception for any check it does not like. Catch it here,
         // so a failed start is a retry instead of a crash.
         var tapError: NSError?
         let installed = ObjCTry({
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
-                file?.write(buffer)
+            input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+                if case .tookOver = file?.write(buffer, from: source) {
+                    self?.queue.async { self?.stopOutgoingEngines() }
+                }
             }
         }, &tapError)
         if !installed { throw tapError ?? CoreAudioError(status: kAudioHardwareUnspecifiedError, operation: "Microfoon starten") }
@@ -214,14 +226,38 @@ final class MicrophoneRecorder: @unchecked Sendable {
         engine.stop()
     }
 
+    /// Runs on the queue.
+    private func stopOutgoingEngines() {
+        guard !outgoingEngines.isEmpty else { return }
+        for outgoing in outgoingEngines {
+            outgoing.inputNode.removeTap(onBus: 0)
+            outgoing.stop()
+        }
+        logger.notice("Stopped \(self.outgoingEngines.count) previous microphone engine(s)")
+        retiredEngines += outgoingEngines
+        outgoingEngines = []
+    }
+
     /// Runs on the queue, through `ChannelRecovery`.
     private func restartOnNewDevice() throws {
         guard let file else { return }
-        stopEngine()
-        retiredEngines.append(engine)
+        if let configurationObserver {
+            NotificationCenter.default.removeObserver(configurationObserver)
+        }
+        configurationObserver = nil
+        if engine.isRunning {
+            // Keeps recording until the new engine delivers, which takes a Bluetooth headset a few seconds.
+            outgoingEngines.append(engine)
+        } else {
+            stopEngine()
+            retiredEngines.append(engine)
+        }
         engine = AVAudioEngine()
+        engineSource += 1
         selectDevice()
-        file.continueWith(format: engine.inputNode.inputFormat(forBus: 0))
+        if outgoingEngines.isEmpty {
+            file.continueWith(format: engine.inputNode.inputFormat(forBus: 0))
+        }
         do {
             try startEngine()
         } catch {
