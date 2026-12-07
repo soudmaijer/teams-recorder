@@ -3,6 +3,7 @@ import TeamsRecorderCore
 
 @main
 struct TeamsRecorderApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var controller: RecordingController
     @StateObject private var settings: SettingsStore
     @StateObject private var models: ModelLibrary
@@ -33,6 +34,7 @@ struct TeamsRecorderApp: App {
             MenuContent(controller: controller, updater: updater)
         } label: {
             Image(systemName: controller.activeRecording == nil ? "waveform" : "record.circle.fill")
+                .modifier(RecordingsWindowOpener())
         }
 
         Window("Opnames", id: "recordings") {

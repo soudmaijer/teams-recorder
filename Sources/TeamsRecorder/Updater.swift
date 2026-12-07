@@ -102,7 +102,7 @@ final class Updater: ObservableObject {
             }
             try replace(installTarget, with: stagedApp!)
             logger.notice("Installed update \(version, privacy: .public), restarting")
-            AppRelaunch.relaunch(installTarget)
+            AppRelaunch.relaunch(installTarget, inBackground: true)
         } catch {
             stagedApp = nil
             fail(String(localized: "Bijwerken naar \(version) mislukt: \(error.localizedDescription)"))
