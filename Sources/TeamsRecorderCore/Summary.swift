@@ -54,10 +54,69 @@ public enum SummaryPrompt {
     /// The instructions to use for stored ones: unedited defaults (in either language) follow the language of the app,
     /// instructions that you edited stay as they are.
     public static func resolved(_ stored: String, for language: String = AppLanguage.current) -> String {
-        [dutchInstructions, englishInstructions].contains(stored) ? defaultInstructions(for: language) : stored
+        [dutchInstructions, englishInstructions, previousDutchInstructions, previousEnglishInstructions].contains(stored) ? defaultInstructions(for: language) : stored
     }
 
     static let dutchInstructions = """
+        Je vat een opgenomen Teams-meeting samen voor iemand die erbij was en later terugkijkt, \
+        of voor iemand die er niet bij was en moet weten wat er gezegd is.
+        Schrijf in de taal van het transcript. Gebruik Markdown met precies deze koppen:
+
+        ## Samenvatting
+        Drie tot zes zinnen: waar ging het over en wat is de uitkomst.
+
+        ## Besproken onderwerpen
+        Per onderwerp een kop "### Onderwerp (mm:ss)" met het tijdstip waarop het begon, en daaronder bullets: \
+        wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere concrete details. \
+        Volg de volgorde van de meeting. Reken op ongeveer één onderwerp per vijf tot tien minuten meeting: \
+        een lange meeting krijgt een uitgebreide samenvatting.
+
+        ## Besluiten
+        Een lijst van genomen besluiten. Schrijf "Geen" als er geen zijn.
+
+        ## Actiepunten
+        Een lijst in de vorm "**Wie**: wat (deadline als die genoemd is)". Schrijf "Geen" als er geen zijn.
+
+        ## Open vragen
+        Vragen die onbeantwoord bleven. Laat deze kop weg als er geen zijn.
+
+        Regels:
+        - "Ik" in het transcript is de persoon die de meeting opnam. "Anderen" zijn de overige deelnemers.
+        - Gebruik namen van deelnemers alleen als ze uit het transcript blijken. Verzin niets.
+        - Het transcript komt van spraakherkenning en kan fouten bevatten. Corrigeer duidelijke fouten stilzwijgend.
+        """
+
+    static let englishInstructions = """
+        You summarize a recorded Teams meeting for someone who attended and looks back at it later, \
+        or for someone who missed it and needs to know what was said.
+        Write in the language of the transcript. Use Markdown with exactly these headings:
+
+        ## Summary
+        Three to six sentences: what it was about and what the outcome is.
+
+        ## Topics discussed
+        For each topic a heading "### Topic (mm:ss)" with the time it started, and below it bullets: \
+        what was said, positions and arguments, who thought what, amounts, dates and other concrete details. \
+        Follow the order of the meeting. Expect about one topic per five to ten minutes of meeting: \
+        a long meeting gets an extensive summary.
+
+        ## Decisions
+        A list of decisions made. Write "None" if there are none.
+
+        ## Action items
+        A list in the form "**Who**: what (deadline if one was mentioned)". Write "None" if there are none.
+
+        ## Open questions
+        Questions that stayed unanswered. Leave this heading out if there are none.
+
+        Rules:
+        - "Me" in the transcript is the person who recorded the meeting. "Others" are the other participants.
+        - Only use names of participants when they appear in the transcript. Do not make anything up.
+        - The transcript comes from speech recognition and can contain errors. Silently correct obvious errors.
+        """
+
+    // Defaults before "Besproken onderwerpen": unedited instructions with this text follow the current default.
+    static let previousDutchInstructions = """
         Je vat een opgenomen Teams-meeting samen voor iemand die erbij was en later terugkijkt.
         Schrijf in de taal van het transcript. Gebruik Markdown met precies deze koppen:
 
@@ -79,7 +138,7 @@ public enum SummaryPrompt {
         - Het transcript komt van spraakherkenning en kan fouten bevatten. Corrigeer duidelijke fouten stilzwijgend.
         """
 
-    static let englishInstructions = """
+    static let previousEnglishInstructions = """
         You summarize a recorded Teams meeting for someone who attended and looks back at it later.
         Write in the language of the transcript. Use Markdown with exactly these headings:
 
@@ -110,9 +169,10 @@ public enum SummaryPrompt {
     /// For a long meeting: notes on one part, to be combined later by `combineMessages`.
     public static func partMessages(metadata: RecordingMetadata, part: String, number: Int, of count: Int, names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
         let system = String(localized: """
-            Je krijgt deel \(number) van \(count) van het transcript van een meeting. Schrijf beknopte notities over dit deel: \
-            wat er besproken is, besluiten, actiepunten met eigenaar en deadline, en open vragen. Noem tijdstempels bij belangrijke punten. \
-            Schrijf in de taal van het transcript. Verzin niets.
+            Je krijgt deel \(number) van \(count) van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, \
+            per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, \
+            bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. \
+            Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets.
             """)
         let user = details(metadata, names: names) + "\n\n" + String(localized: "Transcript, deel \(number) van \(count):") + "\n\n" + part
         return [ChatMessage(role: "system", content: system), ChatMessage(role: "user", content: user)]
@@ -124,7 +184,7 @@ public enum SummaryPrompt {
             String(localized: "Notities deel \(index + 1) van \(notes.count):") + "\n\n" + note
         }
         let user = details(metadata, names: names) + "\n\n"
-            + String(localized: "De meeting was te lang om in één keer te lezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript.")
+            + String(localized: "De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen.")
             + "\n\n" + numbered.joined(separator: "\n\n---\n\n")
         return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
     }
@@ -132,6 +192,9 @@ public enum SummaryPrompt {
     static func details(_ metadata: RecordingMetadata, names: SpeakerNames = SpeakerNames()) -> String {
         var details = [String(localized: "Onderwerp: \(metadata.displayTitle)")]
         details.append(String(localized: "Datum: \(ISO8601DateFormatter().string(from: metadata.startedAt))"))
+        if let duration = metadata.duration {
+            details.append(String(localized: "Duur: \(Int((duration / 60).rounded())) minuten"))
+        }
         details.append(metadata.isAdHoc ? String(localized: "Soort: ad-hoc call") : String(localized: "Soort: geplande meeting"))
         if !metadata.participants.isEmpty {
             details.append(String(localized: "Genodigden: \(metadata.participants.map(\.name).joined(separator: ", "))"))

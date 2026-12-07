@@ -74,3 +74,18 @@ struct SummaryInstructionsTests {
         #expect(SummaryPrompt.resolved("", for: "en") == "")
     }
 }
+
+struct SummaryDetailTests {
+    @Test func previousDefaultFollowsTheNewDefault() {
+        #expect(SummaryPrompt.resolved(SummaryPrompt.previousDutchInstructions, for: "nl") == SummaryPrompt.dutchInstructions)
+        #expect(SummaryPrompt.resolved(SummaryPrompt.previousEnglishInstructions, for: "nl") == SummaryPrompt.dutchInstructions)
+        #expect(SummaryPrompt.resolved("Vat kort samen.", for: "nl") == "Vat kort samen.")
+        #expect(SummaryPrompt.dutchInstructions.contains("## Besproken onderwerpen"))
+        #expect(SummaryPrompt.englishInstructions.contains("## Topics discussed"))
+    }
+
+    @Test func detailsMentionTheDuration() {
+        let metadata = RecordingMetadata(startedAt: Date(timeIntervalSince1970: 0), endedAt: Date(timeIntervalSince1970: 140 * 60))
+        #expect(SummaryPrompt.details(metadata).contains("Duur: 140 minuten"))
+    }
+}

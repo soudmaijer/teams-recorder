@@ -112,7 +112,11 @@ final class SummaryService: ObservableObject {
     private func summarize(_ request: SummaryRequest) async throws -> String {
         let transcript = request.transcriptLines.joined(separator: "\n")
         if let managedModel = request.managedModel {
-            let plan = ContextPlanner.localPlan(transcriptTokens: ContextPlanner.estimatedTokens(transcript), hardware: hardware)
+            let plan = ContextPlanner.localPlan(
+                transcriptTokens: ContextPlanner.estimatedTokens(transcript),
+                meetingMinutes: (request.recording.metadata.duration ?? 0) / 60,
+                hardware: hardware
+            )
             logger.notice("Summary plan for \(request.recording.id, privacy: .public): \(String(describing: plan), privacy: .public)")
             switch plan {
             case .whole(let contextSize):

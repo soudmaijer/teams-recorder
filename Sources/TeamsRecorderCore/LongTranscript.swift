@@ -47,8 +47,19 @@ public enum ContextPlanner {
         }
     }
 
-    /// The default context when it fits, else a larger one when this Mac can take it, else in parts.
-    public static func localPlan(transcriptTokens: Int, hardware: MacHardware) -> SummaryPlan {
+    /// From this length a local model reads the meeting in parts of about half an hour: a small model
+    /// that reads two hours at once leaves out most of what was said (measured: 342 words for 140 minutes).
+    public static let partsFromMinutes = 45.0
+    static let minutesPerPart = 30.0
+
+    /// Long meetings in parts of half an hour. Otherwise the default context when it fits,
+    /// else a larger one when this Mac can take it, else in parts that fill the largest context.
+    public static func localPlan(transcriptTokens: Int, meetingMinutes: Double, hardware: MacHardware) -> SummaryPlan {
+        if meetingMinutes >= partsFromMinutes {
+            let partCount = (meetingMinutes / minutesPerPart).rounded(.up)
+            let partTokens = min(Int((Double(transcriptTokens) / partCount).rounded(.up)) + 500, defaultContextSize - reservedTokens)
+            return .inParts(contextSize: defaultContextSize, partTokens: partTokens)
+        }
         let needed = transcriptTokens + reservedTokens
         let maximum = maximumContextSize(on: hardware)
         for size in [defaultContextSize, 65_536, 131_072] where size <= maximum && needed <= size {

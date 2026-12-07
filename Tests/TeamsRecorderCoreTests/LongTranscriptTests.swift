@@ -34,17 +34,24 @@ struct LongTranscriptTests {
     let mac24 = MacHardware(memoryGB: 24, isAppleSilicon: true)
 
     @Test func shortTranscriptUsesTheDefaultContext() {
-        #expect(ContextPlanner.localPlan(transcriptTokens: 20_000, hardware: mac48) == .whole(contextSize: 32_768))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 20_000, meetingMinutes: 30, hardware: mac48) == .whole(contextSize: 32_768))
     }
 
     @Test func longTranscriptGetsALargerContextWhenTheMacHasTheMemory() {
-        #expect(ContextPlanner.localPlan(transcriptTokens: 34_000, hardware: mac48) == .whole(contextSize: 65_536))
-        #expect(ContextPlanner.localPlan(transcriptTokens: 100_000, hardware: mac48) == .whole(contextSize: 131_072))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 34_000, meetingMinutes: 40, hardware: mac48) == .whole(contextSize: 65_536))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 100_000, meetingMinutes: 40, hardware: mac48) == .whole(contextSize: 131_072))
     }
 
     @Test func tooLongForThisMacIsSummarizedInParts() {
-        #expect(ContextPlanner.localPlan(transcriptTokens: 100_000, hardware: mac24) == .inParts(contextSize: 65_536, partTokens: 59_536))
-        #expect(ContextPlanner.localPlan(transcriptTokens: 200_000, hardware: mac48) == .inParts(contextSize: 131_072, partTokens: 125_072))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 100_000, meetingMinutes: 40, hardware: mac24) == .inParts(contextSize: 65_536, partTokens: 59_536))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 200_000, meetingMinutes: 40, hardware: mac48) == .inParts(contextSize: 131_072, partTokens: 125_072))
+    }
+
+    @Test func longMeetingIsReadInHalfHourParts() {
+        // 140 minutes, 36k tokens: five parts of about 7.7k tokens in the default context.
+        #expect(ContextPlanner.localPlan(transcriptTokens: 36_000, meetingMinutes: 140, hardware: mac48)
+            == .inParts(contextSize: 32_768, partTokens: 7_700))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 10_000, meetingMinutes: 44, hardware: mac48) == .whole(contextSize: 32_768))
     }
 
     @Test func partsKeepLinesWholeAndStayWithinTheLimit() {

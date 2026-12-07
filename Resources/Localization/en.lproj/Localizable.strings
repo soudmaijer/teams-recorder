@@ -165,10 +165,8 @@
 "De nieuwe taal verschijnt na een herstart." = "The new language appears after a restart.";
 "Nu herstarten" = "Restart now";
 "Transcript:" = "Transcript:";
-"Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf beknopte notities over dit deel: wat er besproken is, besluiten, actiepunten met eigenaar en deadline, en open vragen. Noem tijdstempels bij belangrijke punten. Schrijf in de taal van het transcript. Verzin niets." = "You get part %lld of %lld of the transcript of a meeting. Write concise notes on this part: what was discussed, decisions, action items with owner and deadline, and open questions. Mention timestamps for important points. Write in the language of the transcript. Do not make anything up.";
 "Transcript, deel %lld van %lld:" = "Transcript, part %lld of %lld:";
 "Notities deel %lld van %lld:" = "Notes on part %lld of %lld:";
-"De meeting was te lang om in één keer te lezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript." = "The meeting was too long to read at once. Below are notes on each part, in order. Use them as the transcript.";
 "Het transcript is te lang voor dit model." = "The transcript is too long for this model.";
 "De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers." = "The API key is invalid or has no access. Check it in Settings → Providers.";
 "De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw." = "The provider gets too many requests. Try again in a few minutes.";
@@ -200,3 +198,6 @@
 "Sprekers" = "Speakers";
 "Andere deelnemers uit elkaar houden" = "Tell the other participants apart";
 "Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload." = "Recognizes how many people speak through Teams and calls them Speaker 1, Speaker 2. Give them a name above the transcript. Runs on this Mac; the models are downloaded the first time.";
+"Duur: %lld minuten" = "Duration: %lld minutes";
+"De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen." = "The meeting was read in parts. Below are notes on each part, in order. Use them as the transcript and carry the details over into Topics discussed.";
+"Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets." = "You get part %lld of %lld of the transcript of a meeting. Write extensive notes on this part, per topic with the time it started: what was said, positions and arguments, who thought what, amounts, dates and other details, decisions, action items with owner and deadline, and open questions. Leave out nothing important: these notes are the only source later. Write in the language of the transcript. Do not make anything up.";
