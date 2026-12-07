@@ -65,9 +65,12 @@ final class Updater: ObservableObject {
         let previous = available
         do {
             var request = URLRequest(url: UpdateCheck.latestReleaseURL)
-            request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-            let (data, _) = try await URLSession.shared.data(for: request)
-            available = try UpdateCheck.availableUpdate(in: data, currentVersion: currentVersion)
+            request.httpMethod = "HEAD"
+            let (_, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200, let url = http.url else {
+                throw UpdateCheckError()
+            }
+            available = UpdateCheck.availableUpdate(redirectedURL: url, currentVersion: currentVersion)
             status = available == nil ? .upToDate : .idle
             if let available, available != previous {
                 logger.notice("Update \(available.version.description, privacy: .public) available")
@@ -179,4 +182,8 @@ final class Updater: ObservableObject {
 struct UpdateError: LocalizedError {
     let errorDescription: String?
     init(_ message: String) { errorDescription = message }
+}
+
+struct UpdateCheckError: LocalizedError {
+    var errorDescription: String? { String(localized: "GitHub gaf geen geldig antwoord. Probeer het later opnieuw.") }
 }

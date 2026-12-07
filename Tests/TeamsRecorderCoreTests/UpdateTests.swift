@@ -14,24 +14,24 @@ struct UpdateTests {
         #expect(AppVersion("") == nil)
     }
 
-    private func release(tag: String, assets: [String]) -> Data {
-        let list = assets.map { #"{"name":"\#($0)","browser_download_url":"https://example.com/\#($0)"}"# }
-        return Data(#"{"tag_name":"\#(tag)","assets":[\#(list.joined(separator: ","))]}"#.utf8)
+    private func page(_ path: String) -> URL {
+        URL(string: "https://github.com/soudmaijer/teams-recorder\(path)")!
     }
 
-    @Test func findsNewerReleaseWithDMG() throws {
-        let update = try UpdateCheck.availableUpdate(in: release(tag: "v0.1.1", assets: ["notes.txt", "TeamsRecorder-0.1.1.dmg"]), currentVersion: "0.1.0")
-        #expect(update?.version.description == "0.1.1")
-        #expect(update?.dmgURL.absoluteString == "https://example.com/TeamsRecorder-0.1.1.dmg")
+    @Test func findsNewerReleaseFromTheRedirect() {
+        let update = UpdateCheck.availableUpdate(redirectedURL: page("/releases/tag/v0.1.23"), currentVersion: "0.1.21")
+        #expect(update?.version.description == "0.1.23")
+        #expect(update?.dmgURL.absoluteString == "https://github.com/soudmaijer/teams-recorder/releases/download/v0.1.23/TeamsRecorder-0.1.23.dmg")
     }
 
-    @Test func ignoresSameOrOlderRelease() throws {
-        #expect(try UpdateCheck.availableUpdate(in: release(tag: "v0.1.0", assets: ["a.dmg"]), currentVersion: "0.1.0") == nil)
-        #expect(try UpdateCheck.availableUpdate(in: release(tag: "v0.0.9", assets: ["a.dmg"]), currentVersion: "0.1.0") == nil)
+    @Test func ignoresSameOrOlderRelease() {
+        #expect(UpdateCheck.availableUpdate(redirectedURL: page("/releases/tag/v0.1.0"), currentVersion: "0.1.0") == nil)
+        #expect(UpdateCheck.availableUpdate(redirectedURL: page("/releases/tag/v0.0.9"), currentVersion: "0.1.0") == nil)
     }
 
-    @Test func ignoresReleaseWithoutDMG() throws {
-        #expect(try UpdateCheck.availableUpdate(in: release(tag: "v0.2.0", assets: ["a.zip"]), currentVersion: "0.1.0") == nil)
+    @Test func ignoresARedirectWithoutATag() {
+        // Without releases, GitHub redirects to the list of releases.
+        #expect(UpdateCheck.availableUpdate(redirectedURL: page("/releases"), currentVersion: "0.1.0") == nil)
     }
 
     @Test func updatesAutomaticallyByDefault() {

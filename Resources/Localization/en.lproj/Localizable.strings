@@ -222,3 +222,4 @@
 "Verwijderen…" = "Delete…";
 "%@ verwijderen?" = "Delete %@?";
 "De audio, het transcript en de samenvatting gaan naar de Prullenmand." = "The audio, transcript and summary move to the Trash.";
+"GitHub gaf geen geldig antwoord. Probeer het later opnieuw." = "GitHub gave no valid answer. Try again later.";

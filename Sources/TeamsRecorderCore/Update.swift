@@ -23,44 +23,29 @@ public struct AppVersion: Comparable, CustomStringConvertible, Sendable {
     }
 }
 
-/// The part of a GitHub release (`/releases/latest`) that the updater needs.
-public struct GitHubRelease: Decodable, Sendable {
-    public struct Asset: Decodable, Sendable {
-        public let name: String
-        public let browserDownloadURL: URL
-
-        enum CodingKeys: String, CodingKey {
-            case name
-            case browserDownloadURL = "browser_download_url"
-        }
-    }
-
-    public let tagName: String
-    public let assets: [Asset]
-
-    enum CodingKeys: String, CodingKey {
-        case tagName = "tag_name"
-        case assets
-    }
-}
-
 public struct AvailableUpdate: Equatable, Sendable {
     public let version: AppVersion
     public let dmgURL: URL
 }
 
+/// Finds the newest release without the GitHub API, which allows only 60 requests an hour per
+/// network. `github.com/.../releases/latest` redirects to the page of the newest tag, and every
+/// release has its DMG at a fixed address.
 public enum UpdateCheck {
-    public static let latestReleaseURL = URL(string: "https://api.github.com/repos/soudmaijer/teams-recorder/releases/latest")!
+    public static let latestReleaseURL = URL(string: "https://github.com/soudmaijer/teams-recorder/releases/latest")!
 
-    /// Returns the update when the release is newer than the running version and has a DMG.
-    public static func availableUpdate(in releaseJSON: Data, currentVersion: String) throws -> AvailableUpdate? {
-        let release = try JSONDecoder().decode(GitHubRelease.self, from: releaseJSON)
-        guard let latest = AppVersion(release.tagName),
+    /// `redirectedURL` is where `latestReleaseURL` led, such as ".../releases/tag/v0.1.23".
+    /// Returns the update when that release is newer than the running version.
+    public static func availableUpdate(redirectedURL: URL, currentVersion: String) -> AvailableUpdate? {
+        let components = redirectedURL.pathComponents
+        guard components.count >= 2, components[components.count - 2] == "tag",
+              let latest = AppVersion(redirectedURL.lastPathComponent),
               let current = AppVersion(currentVersion),
-              current < latest,
-              let dmg = release.assets.first(where: { $0.name.lowercased().hasSuffix(".dmg") })
+              current < latest
         else { return nil }
-        return AvailableUpdate(version: latest, dmgURL: dmg.browserDownloadURL)
+        let version = latest.description
+        let dmgURL = URL(string: "https://github.com/soudmaijer/teams-recorder/releases/download/v\(version)/TeamsRecorder-\(version).dmg")!
+        return AvailableUpdate(version: latest, dmgURL: dmgURL)
     }
 }
 
