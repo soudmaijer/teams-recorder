@@ -195,3 +195,8 @@
 "Enter om te bewaren" = "Press Return to save";
 "Opgenomen door (\"Ik\"): %@" = "Recorded by (\"Me\"): %@";
 "Andere spreker (\"Anderen\"): %@" = "Other speaker (\"Others\"): %@";
+"Sprekers herkennen…" = "Recognizing speakers…";
+"Spreker %lld" = "Speaker %lld";
+"Sprekers" = "Speakers";
+"Andere deelnemers uit elkaar houden" = "Tell the other participants apart";
+"Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload." = "Recognizes how many people speak through Teams and calls them Speaker 1, Speaker 2. Give them a name above the transcript. Runs on this Mac; the models are downloaded the first time.";

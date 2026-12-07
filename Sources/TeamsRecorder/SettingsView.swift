@@ -54,6 +54,14 @@ struct SettingsView: View {
                 ), fillsRow: true)
             }
 
+            Section("Sprekers") {
+                Toggle("Andere deelnemers uit elkaar houden", isOn: $settings.transcription.detectsSpeakers)
+                    .disabled(!hardware.isAppleSilicon)
+                Text("Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Lokaal (ingebouwd)") {
                 if LocalTranscriptionAdvisor.supportsParakeet(on: hardware) {
                     ModelDownloadRow(

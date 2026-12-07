@@ -195,3 +195,8 @@
 "Enter om te bewaren" = "Enter om te bewaren";
 "Opgenomen door (\"Ik\"): %@" = "Opgenomen door (\"Ik\"): %@";
 "Andere spreker (\"Anderen\"): %@" = "Andere spreker (\"Anderen\"): %@";
+"Sprekers herkennen…" = "Sprekers herkennen…";
+"Spreker %lld" = "Spreker %lld";
+"Sprekers" = "Sprekers";
+"Andere deelnemers uit elkaar houden" = "Andere deelnemers uit elkaar houden";
+"Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload." = "Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload.";

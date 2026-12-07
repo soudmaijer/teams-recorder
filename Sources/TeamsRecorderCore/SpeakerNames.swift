@@ -4,10 +4,26 @@ import Foundation
 public struct SpeakerNames: Equatable, Sendable {
     public var me: String?
     public var others: String?
+    /// Names of the recognized other participants, by number.
+    public var numbered: [Int: String]
 
-    public init(me: String? = nil, others: String? = nil) {
+    public init(me: String? = nil, others: String? = nil, numbered: [Int: String] = [:]) {
         self.me = me
         self.others = others
+        self.numbered = numbered
+    }
+
+    /// "Spreker 2" or the name given to that speaker, else the name of the speaker's side.
+    public func label(for segment: TranscriptSegment) -> String {
+        guard segment.speaker == .others, let number = segment.otherSpeaker else { return label(for: segment.speaker) }
+        return label(forOther: number)
+    }
+
+    public func label(forOther number: Int) -> String {
+        guard let name = numbered[number]?.trimmingCharacters(in: .whitespaces), !name.isEmpty else {
+            return String(localized: "Spreker \(number)")
+        }
+        return name
     }
 
     public func label(for speaker: Speaker) -> String {
@@ -19,7 +35,10 @@ public struct SpeakerNames: Equatable, Sendable {
     /// Your name, and the other person's when there is exactly one: the name set for this meeting, else the
     /// only invitee besides you, else the title of an ad-hoc call without invitees (Teams names a 1:1 call after the other person).
     public static func forMeeting(_ metadata: RecordingMetadata, myName: String?) -> SpeakerNames {
-        SpeakerNames(me: myName, others: metadata.othersName ?? suggestedOthersName(metadata, myName: myName))
+        let numbered = Dictionary(uniqueKeysWithValues: (metadata.speakerNames ?? [:]).compactMap { key, name in
+            Int(key).map { ($0, name) }
+        })
+        return SpeakerNames(me: myName, others: metadata.othersName ?? suggestedOthersName(metadata, myName: myName), numbered: numbered)
     }
 
     static func suggestedOthersName(_ metadata: RecordingMetadata, myName: String?) -> String? {

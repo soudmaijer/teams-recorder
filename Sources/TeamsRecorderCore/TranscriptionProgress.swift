@@ -7,6 +7,7 @@ public struct TranscriptionProgress: Equatable, Sendable {
         case preparing
         /// `fraction` of the current track, nil when the engine does not report it.
         case transcribing(fraction: Double?)
+        case recognizingSpeakers
     }
 
     public var phase: Phase
@@ -38,6 +39,7 @@ public struct TranscriptionProgress: Equatable, Sendable {
         case .preparing: pieces.append(String(localized: "Audio voorbereiden…"))
         case .transcribing(let fraction?): pieces.append(String(localized: "Transcriberen… \(Int((fraction * 100).rounded()))%"))
         case .transcribing(nil): pieces.append(String(localized: "Transcriberen…"))
+        case .recognizingSpeakers: pieces.append(String(localized: "Sprekers herkennen…"))
         }
         if phase != .queued { pieces.append(SummaryProgress.elapsed(now.timeIntervalSince(startedAt))) }
         return pieces.joined(separator: " · ")

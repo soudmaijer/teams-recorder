@@ -17,12 +17,15 @@ public struct TranscriptSegment: Codable, Equatable {
     public var start: TimeInterval
     public var end: TimeInterval
     public var text: String
+    /// Which of the other participants spoke, from 1, when more than one was recognized.
+    public var otherSpeaker: Int?
 
-    public init(speaker: Speaker, start: TimeInterval, end: TimeInterval, text: String) {
+    public init(speaker: Speaker, start: TimeInterval, end: TimeInterval, text: String, otherSpeaker: Int? = nil) {
         self.speaker = speaker
         self.start = start
         self.end = end
         self.text = text
+        self.otherSpeaker = otherSpeaker
     }
 }
 
@@ -43,8 +46,13 @@ public struct Transcript: Codable, Equatable {
     /// Plain-text version with timestamps and speaker labels, for reading and for summarizing.
     public var markdown: String { markdown(names: SpeakerNames()) }
 
+    /// The numbers of the other participants that were recognized, in order: [] when they were not told apart.
+    public var otherSpeakerNumbers: [Int] {
+        Array(Set(segments.compactMap(\.otherSpeaker))).sorted()
+    }
+
     public func markdown(names: SpeakerNames) -> String {
-        segments.map { "[\(Self.timestamp($0.start))] **\(names.label(for: $0.speaker)):** \($0.text)" }
+        segments.map { "[\(Self.timestamp($0.start))] **\(names.label(for: $0)):** \($0.text)" }
             .joined(separator: "\n\n")
     }
 
@@ -77,15 +85,18 @@ public struct RawSegment: Equatable {
 public enum TranscriptMerger {
     /// Combines the segments of both tracks into one conversation, ordered by start time.
     /// Empty segments, whisper's non-speech markers like "[BLANK_AUDIO]" and known hallucinations are dropped.
-    public static func merge(others: [RawSegment], me: [RawSegment]) -> [TranscriptSegment] {
-        let tagged = others.map { ($0, Speaker.others) } + me.map { ($0, Speaker.me) }
+    /// `otherSpeakers` numbers the segments of `others` when several other participants were recognized.
+    public static func merge(others: [RawSegment], me: [RawSegment], otherSpeakers: [Int?] = []) -> [TranscriptSegment] {
+        let numbers = otherSpeakers.count == others.count ? otherSpeakers : Array(repeating: nil, count: others.count)
+        let tagged = zip(others, numbers).map { ($0, Speaker.others, $1) } + me.map { ($0, Speaker.me, nil as Int?) }
         return tagged
-            .map { segment, speaker in
+            .map { segment, speaker, number in
                 TranscriptSegment(
                     speaker: speaker,
                     start: segment.start,
                     end: segment.end,
-                    text: segment.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                    text: segment.text.trimmingCharacters(in: .whitespacesAndNewlines),
+                    otherSpeaker: number
                 )
             }
             .filter { !$0.text.isEmpty && !isNonSpeechMarker($0.text) && !isKnownHallucination($0.text) }

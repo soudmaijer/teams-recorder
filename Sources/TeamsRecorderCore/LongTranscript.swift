@@ -4,15 +4,16 @@ extension Transcript {
     /// The transcript for a model: consecutive segments of one speaker merged into blocks of at most
     /// `maxBlockDuration` seconds, one timestamp per block, no Markdown. About a third shorter than `markdown`.
     public func compactLines(names: SpeakerNames = SpeakerNames(), maxBlockDuration: TimeInterval = 120) -> [String] {
-        var blocks: [(start: TimeInterval, speaker: Speaker, texts: [String])] = []
+        var blocks: [(start: TimeInterval, label: String, texts: [String])] = []
         for segment in segments {
-            if let last = blocks.last, last.speaker == segment.speaker, segment.start - last.start < maxBlockDuration {
+            let label = names.label(for: segment)
+            if let last = blocks.last, last.label == label, segment.start - last.start < maxBlockDuration {
                 blocks[blocks.count - 1].texts.append(segment.text)
             } else {
-                blocks.append((segment.start, segment.speaker, [segment.text]))
+                blocks.append((segment.start, label, [segment.text]))
             }
         }
-        return blocks.map { "[\(Self.timestamp($0.start))] \(names.label(for: $0.speaker)): \($0.texts.joined(separator: " "))" }
+        return blocks.map { "[\(Self.timestamp($0.start))] \($0.label): \($0.texts.joined(separator: " "))" }
     }
 }
 

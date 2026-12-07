@@ -60,6 +60,7 @@ The app asks for these permissions:
 - **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has four tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries).
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
 - The transcript shows your name instead of "Ik" (the macOS account name, or **Jouw naam** in Instellingen → Algemeen). "Anderen" gets the other person's name when there is exactly one: the only other invitee, or the title of an ad-hoc call. Type another name above the transcript and press Return.
+- When several people speak through Teams, the app tells them apart on this Mac (FluidAudio, pyannote models) and calls them Speaker 1, Speaker 2; someone who joins halfway gets their own number. Name them above the transcript. Turn it off in Instellingen → Transcriptie → Sprekers.
 - Once a meeting has a transcript, **Audio verwijderen** in its Opname section moves the audio to the Trash to free space. The transcript and summary stay; transcribing again is no longer possible.
 
 <img src="docs/screenshots/settings.png" alt="Settings: transcription models with a recommendation for this Mac, and the remote provider" width="420">

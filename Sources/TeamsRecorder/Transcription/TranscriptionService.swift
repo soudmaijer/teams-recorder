@@ -96,9 +96,10 @@ final class TranscriptionService: ObservableObject {
                                                    with: transcriber, language: language, in: workDirectory)
             let me = try await transcribeTrack(recording.microphoneAudioFile, of: recording, speaker: .me, startedAt: startedAt,
                                                with: transcriber, language: language, in: workDirectory)
+            let otherSpeakers = await recognizeSpeakers(others, in: recording, startedAt: startedAt)
 
             let transcript = Transcript(
-                segments: TranscriptMerger.merge(others: others, me: me),
+                segments: TranscriptMerger.merge(others: others, me: me, otherSpeakers: otherSpeakers),
                 engine: engine,
                 language: language.rawValue,
                 createdAt: Date()
@@ -110,6 +111,22 @@ final class TranscriptionService: ObservableObject {
         } catch {
             logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
             status[recording.id] = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Numbers the other participants when there are several. A failure only costs the numbers, not the transcript.
+    private func recognizeSpeakers(_ segments: [RawSegment], in recording: Recording, startedAt: Date) async -> [Int?] {
+        guard settings.transcription.detectsSpeakers, hardware.isAppleSilicon, !segments.isEmpty,
+              FileManager.default.fileExists(atPath: recording.teamsAudioFile.path) else { return [] }
+        status[recording.id] = .running(TranscriptionProgress(phase: .recognizingSpeakers, startedAt: startedAt))
+        do {
+            let turns = try await SpeakerDiarizer.shared.turns(in: recording.teamsAudioFile)
+            let numbers = SpeakerAssignment.numbered(segments, turns: turns)
+            logger.notice("Recognized \(Set(numbers.compactMap { $0 }).count) other speakers")
+            return numbers
+        } catch {
+            logger.error("Speaker recognition failed: \(error.localizedDescription, privacy: .public)")
+            return []
         }
     }
 

@@ -7,14 +7,14 @@ struct TranscriptSection: View {
     @ObservedObject var service: TranscriptionService
     /// Without audio there is nothing to transcribe again.
     let hasAudio: Bool
-    let onSetOthersName: (String) -> Void
+    let naming: SpeakerNaming
     @StateObject private var options: TranscriptOptions
 
-    init(recording: Recording, service: TranscriptionService, hasAudio: Bool, onSetOthersName: @escaping (String) -> Void) {
+    init(recording: Recording, service: TranscriptionService, hasAudio: Bool, naming: SpeakerNaming) {
         self.recording = recording
         self.service = service
         self.hasAudio = hasAudio
-        self.onSetOthersName = onSetOthersName
+        self.naming = naming
         _options = StateObject(wrappedValue: TranscriptOptions(choice: service.defaultChoice))
     }
 
@@ -27,7 +27,7 @@ struct TranscriptSection: View {
             VStack(alignment: .leading, spacing: 12) {
                 controls(hasTranscript: transcript != nil)
                 if let transcript {
-                    SpeakerNamesRow(names: names, onSetOthersName: onSetOthersName)
+                    SpeakerNamesRow(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -114,29 +114,53 @@ private struct SegmentRow: View {
     }
 }
 
-/// "Ik: Stephan · Anderen: [Jarno]": the other name can be changed per meeting, yours in Settings.
+/// What a meeting does when you name a speaker above its transcript.
+struct SpeakerNaming {
+    let setOthersName: (String) -> Void
+    let setSpeakerName: (Int, String) -> Void
+}
+
+/// "Sprekers: Stephan · [Jarno]", or one field per recognized speaker: names per meeting, yours in Settings.
 private struct SpeakerNamesRow: View {
     let names: SpeakerNames
-    let onSetOthersName: (String) -> Void
-    @StateObject private var editor: TitleEditor
-
-    init(names: SpeakerNames, onSetOthersName: @escaping (String) -> Void) {
-        self.names = names
-        self.onSetOthersName = onSetOthersName
-        _editor = StateObject(wrappedValue: TitleEditor(title: names.others ?? ""))
-    }
+    let otherSpeakers: [Int]
+    let naming: SpeakerNaming
 
     var body: some View {
         HStack(spacing: 8) {
             Text("Sprekers:").foregroundStyle(.secondary)
             Text(names.label(for: .me)).foregroundStyle(Color.accentColor)
-            Text(verbatim: "·").foregroundStyle(.secondary)
-            TextField("Naam van de ander", text: $editor.title, prompt: Text(Speaker.others.label))
-                .textFieldStyle(.roundedBorder)
-                .frame(width: 200)
-                .onSubmit { onSetOthersName(editor.title) }
+            if otherSpeakers.isEmpty {
+                NameField(initial: names.others ?? "", placeholder: Speaker.others.label, save: naming.setOthersName)
+            } else {
+                ForEach(otherSpeakers, id: \.self) { number in
+                    NameField(initial: names.numbered[number] ?? "", placeholder: String(localized: "Spreker \(number)")) {
+                        naming.setSpeakerName(number, $0)
+                    }
+                }
+            }
             Text("Enter om te bewaren").font(.caption).foregroundStyle(.secondary)
         }
         .font(.callout)
+    }
+}
+
+/// A name you type and save with Return.
+private struct NameField: View {
+    let placeholder: String
+    let save: (String) -> Void
+    @StateObject private var editor: TitleEditor
+
+    init(initial: String, placeholder: String, save: @escaping (String) -> Void) {
+        self.placeholder = placeholder
+        self.save = save
+        _editor = StateObject(wrappedValue: TitleEditor(title: initial))
+    }
+
+    var body: some View {
+        TextField(placeholder, text: $editor.title, prompt: Text(placeholder))
+            .textFieldStyle(.roundedBorder)
+            .frame(width: 150)
+            .onSubmit { save(editor.title) }
     }
 }

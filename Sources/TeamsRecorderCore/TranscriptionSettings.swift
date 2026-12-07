@@ -44,6 +44,8 @@ public struct TranscriptionSettings: Codable, Equatable {
     /// Per provider ID, the transcription models you use from it.
     public var providerModels: [String: [String]] = [:]
     public var defaultChoice = EngineChoice.local(LocalWhisperModel.all[0].id)
+    /// Tell the other participants apart ("Spreker 1", "Spreker 2") on Apple Silicon.
+    public var detectsSpeakers = true
 
     /// Transcription models on OpenRouter, offered as suggestions; any other model ID can be added.
     public static let remoteModelSuggestions = ["openai/whisper-large-v3", "openai/gpt-4o-mini-transcribe", "openai/whisper-1"]
@@ -55,5 +57,6 @@ public struct TranscriptionSettings: Codable, Equatable {
         let defaults = TranscriptionSettings()
         providerModels = try container.decodeIfPresent([String: [String]].self, forKey: .providerModels) ?? defaults.providerModels
         defaultChoice = try container.decodeIfPresent(EngineChoice.self, forKey: .defaultChoice) ?? defaults.defaultChoice
+        detectsSpeakers = try container.decodeIfPresent(Bool.self, forKey: .detectsSpeakers) ?? defaults.detectsSpeakers
     }
 }

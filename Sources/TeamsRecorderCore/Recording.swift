@@ -20,6 +20,8 @@ public struct RecordingMetadata: Codable, Equatable {
     public var isAdHoc: Bool
     /// The name of the other person, set by hand for this meeting. Shown instead of "Anderen".
     public var othersName: String?
+    /// Names given to recognized other participants, keyed by their number ("1", "2").
+    public var speakerNames: [String: String]?
 
     public init(
         startedAt: Date,
@@ -46,6 +48,7 @@ public struct RecordingMetadata: Codable, Equatable {
         invitees = try container.decodeIfPresent([Participant].self, forKey: .invitees) ?? []
         isAdHoc = try container.decodeIfPresent(Bool.self, forKey: .isAdHoc) ?? false
         othersName = try container.decodeIfPresent(String.self, forKey: .othersName)
+        speakerNames = try container.decodeIfPresent([String: String].self, forKey: .speakerNames)
     }
 
     public var duration: TimeInterval? {

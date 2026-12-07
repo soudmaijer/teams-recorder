@@ -78,6 +78,17 @@ final class RecordingController: ObservableObject {
         refreshRecordings()
     }
 
+    /// The name of a recognized other participant ("Spreker 2"). An empty name goes back to the number.
+    func setSpeakerName(_ recording: Recording, number: Int, to name: String) {
+        var changed = recording
+        var names = changed.metadata.speakerNames ?? [:]
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        names[String(number)] = trimmed.isEmpty ? nil : trimmed
+        changed.metadata.speakerNames = names.isEmpty ? nil : names
+        save(changed)
+        refreshRecordings()
+    }
+
     private func poll() {
         let event = stateMachine.update(teamsUsesMicrophone: TeamsAudioProcesses.teamsUsesMicrophone(), at: Date())
         switch event {
