@@ -40,6 +40,14 @@ enum ScreenshotRenderer {
                 size: CGSize(width: 600, height: 620),
                 to: outputDirectory.appendingPathComponent("settings.png")
             )
+            let channels = LiveChannels()
+            channels.teams = ChannelState(deviceName: "AirPods Pro", sampleRate: 16_000, level: 0.7)
+            channels.microphone = ChannelState(deviceName: "AirPods Pro", sampleRate: 24_000, level: 0.25)
+            try render(
+                LiveChannelsSection(channels: channels).padding(24),
+                size: CGSize(width: 600, height: 170),
+                to: outputDirectory.appendingPathComponent("channels.png")
+            )
             try? FileManager.default.removeItem(at: root)
             print("Screenshots written to \(outputDirectory.path)")
             exit(0)

@@ -44,3 +44,13 @@ func readObjectList(_ objectID: AudioObjectID, _ selector: AudioObjectPropertySe
     try checkStatus(AudioObjectGetPropertyData(objectID, &address, 0, nil, &size, &list), String(localized: "Lezen van lijst \(Int(selector))"))
     return list
 }
+
+enum AudioDevices {
+    /// The name of the default input device, such as "MacBook Pro Microphone" or "AirPods".
+    static func defaultInputName() -> String? {
+        guard let device: AudioObjectID = try? readValue(
+            AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultInputDevice, initial: AudioObjectID(0)
+        ) else { return nil }
+        return try? readString(device, kAudioObjectPropertyName)
+    }
+}

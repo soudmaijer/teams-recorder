@@ -1,0 +1,118 @@
+import AVFoundation
+import Foundation
+import os
+import TeamsRecorderCore
+
+/// An audio file that keeps one format while the audio device under it changes.
+///
+/// Buffers in another format (a Bluetooth headset records at 16 kHz, for example) are converted
+/// to the format of the first device. Without that, the file plays too fast or too slow.
+/// Safe to use from the audio thread and from device change notifications.
+final class ContinuousAudioFile: @unchecked Sendable {
+    private let lock = NSLock()
+    private let logger: Logger
+    private let startedAt = Date()
+    private var file: AVAudioFile?
+    private var converter: AVAudioConverter?
+    private var writtenFrames: Int64 = 0
+    private let onLevel: @Sendable (Float) -> Void
+    private var lastLevelAt = Date.distantPast
+
+    /// `onLevel` gets the loudness about ten times a second, from the audio thread.
+    init(outputURL: URL, format: AVAudioFormat, logCategory: String, onLevel: @escaping @Sendable (Float) -> Void) throws {
+        self.onLevel = onLevel
+        logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: logCategory)
+        file = try AVAudioFile(
+            forWriting: outputURL,
+            settings: aacSettings(for: format),
+            commonFormat: .pcmFormatFloat32,
+            interleaved: format.isInterleaved
+        )
+    }
+
+    /// Call when the device under the file changes. Fills the missed time with silence.
+    func continueWith(format: AVAudioFormat) {
+        lock.withLock {
+            guard let file else { return }
+            converter = format == file.processingFormat ? nil : AVAudioConverter(from: format, to: file.processingFormat)
+            writeSilence(to: file)
+        }
+        logger.notice("Continues in format \(format.description, privacy: .public)")
+    }
+
+    func write(_ buffer: AVAudioPCMBuffer) {
+        reportLevel(of: buffer)
+        lock.withLock {
+            guard let file else { return }
+            if converter == nil && buffer.format != file.processingFormat {
+                // The format changed before the change was reported.
+                converter = AVAudioConverter(from: buffer.format, to: file.processingFormat)
+            }
+            guard let output = converted(buffer, to: file.processingFormat) else { return }
+            do {
+                try file.write(from: output)
+                writtenFrames += Int64(output.frameLength)
+            } catch {
+                logger.error("Writing audio failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private func reportLevel(of buffer: AVAudioPCMBuffer) {
+        guard let samples = buffer.floatChannelData?[0] else { return }
+        let isDue = lock.withLock {
+            guard Date().timeIntervalSince(lastLevelAt) >= 0.1 else { return false }
+            lastLevelAt = Date()
+            return true
+        }
+        guard isDue else { return }
+        onLevel(AudioLevel.meter(UnsafeBufferPointer(start: samples, count: Int(buffer.frameLength))))
+    }
+
+    /// Finalizes the file.
+    func close() {
+        lock.withLock { file = nil }
+    }
+
+    /// Called with the lock held.
+    private func converted(_ buffer: AVAudioPCMBuffer, to format: AVAudioFormat) -> AVAudioPCMBuffer? {
+        guard let converter, converter.inputFormat == buffer.format else { return buffer.format == format ? buffer : nil }
+        let ratio = format.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 1
+        guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        nonisolated(unsafe) var delivered = false
+        var error: NSError?
+        converter.convert(to: output, error: &error) { _, status in
+            if delivered {
+                status.pointee = .noDataNow
+                return nil
+            }
+            delivered = true
+            status.pointee = .haveData
+            return buffer
+        }
+        if let error {
+            logger.error("Converting audio failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+        return output
+    }
+
+    /// Called with the lock held.
+    private func writeSilence(to file: AVAudioFile) {
+        let format = file.processingFormat
+        var missing = AudioTimeline.missingFrames(
+            elapsedSeconds: Date().timeIntervalSince(startedAt),
+            writtenFrames: writtenFrames,
+            sampleRate: format.sampleRate
+        )
+        while missing > 0 {
+            let count = AVAudioFrameCount(min(missing, 48_000))
+            guard let silence = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: count) else { return }
+            silence.frameLength = count  // a new buffer is filled with zeros
+            guard (try? file.write(from: silence)) != nil else { return }
+            writtenFrames += Int64(count)
+            missing -= Int64(count)
+        }
+    }
+}

@@ -92,8 +92,8 @@ struct MarkdownView: View {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix("#") {
             Text(inline(trimmed.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)))
-                .font(.title3.bold())
-                .padding(.top, 6)
+                .font(.headline)
+                .padding(.top, 8)
         } else if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("•")

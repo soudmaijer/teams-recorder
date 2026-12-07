@@ -28,6 +28,7 @@ struct MenuContent: View {
             try? FileManager.default.createDirectory(at: controller.store.root, withIntermediateDirectories: true)
             NSWorkspace.shared.open(controller.store.root)
         }
+        Divider()
         Button("Instellingen…") {
             WindowFront.bring(identifierContaining: "Settings") { openSettings() }
         }
@@ -38,6 +39,17 @@ struct MenuContent: View {
                 Task { await updater.install() }
             }
             .disabled(updater.isInstalling)
+        } else {
+            Button(updater.status == .checking ? String(localized: "Controleren op updates…") : String(localized: "Controleer op updates")) {
+                Task {
+                    await updater.check()
+                    // The menu is closed by now, so the result comes as a notification.
+                    if updater.status == .upToDate {
+                        Notifier.show(String(localized: "Geen update"), String(localized: "Je hebt de nieuwste versie (\(updater.currentVersion))."))
+                    }
+                }
+            }
+            .disabled(updater.status == .checking)
         }
         Divider()
         Button("Stoppen") { NSApp.terminate(nil) }

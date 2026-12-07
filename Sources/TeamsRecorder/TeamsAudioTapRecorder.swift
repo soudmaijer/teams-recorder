@@ -1,17 +1,57 @@
 import AVFoundation
 import CoreAudio
 import Foundation
+import os
 
 /// Records the audio output of the given processes with a Core Audio process tap (macOS 14.2+).
 /// Only the tapped processes are recorded, other system audio is not.
-final class TeamsAudioTapRecorder {
+///
+/// When the output device or its format changes during a call (a Bluetooth headset switches to
+/// 16 kHz call mode, for example), the tap is created again on the new device. The file keeps the
+/// format of the start, so it does not play too fast.
+final class TeamsAudioTapRecorder: @unchecked Sendable {
     private let ioQueue = DispatchQueue(label: "TeamsAudioTapRecorder.io")
+    private let controlQueue = DispatchQueue(label: "TeamsAudioTapRecorder.control")
+    private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "tap")
+    private var processObjectIDs: [AudioObjectID] = []
     private var tapID = AudioObjectID(kAudioObjectUnknown)
     private var aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
     private var ioProcID: AudioDeviceIOProcID?
-    private var file: AVAudioFile?
+    private var file: ContinuousAudioFile?
+    private var listeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
+    private let onUpdate: @Sendable (ChannelUpdate) -> Void
+    private var outputDeviceName = ""
+
+    init(onUpdate: @escaping @Sendable (ChannelUpdate) -> Void) {
+        self.onUpdate = onUpdate
+    }
 
     func start(processObjectIDs: [AudioObjectID], outputURL: URL) throws {
+        self.processObjectIDs = processObjectIDs
+        try controlQueue.sync {
+            let format = try startTap(outputURL: outputURL)
+            logger.notice("Recording Teams audio in format \(format.description, privacy: .public)")
+        }
+        listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice)
+        listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultSystemOutputDevice)
+    }
+
+    func stop() {
+        for (objectID, address, block) in listeners {
+            var address = address
+            AudioObjectRemovePropertyListenerBlock(objectID, &address, controlQueue, block)
+        }
+        listeners = []
+        controlQueue.sync {
+            stopTap()
+            file?.close()
+            file = nil
+        }
+    }
+
+    /// Creates the tap and its device. On the first call, also creates the file. Runs on the control queue.
+    @discardableResult
+    private func startTap(outputURL: URL? = nil) throws -> AVAudioFormat {
         let tapDescription = CATapDescription(stereoMixdownOfProcesses: processObjectIDs)
         tapDescription.uuid = UUID()
         tapDescription.muteBehavior = .unmuted
@@ -27,47 +67,80 @@ final class TeamsAudioTapRecorder {
 
         try createAggregateDevice(tapUUID: tapDescription.uuid)
 
-        let audioFile = try AVAudioFile(
-            forWriting: outputURL,
-            settings: aacSettings(for: format),
-            commonFormat: .pcmFormatFloat32,
-            interleaved: format.isInterleaved
-        )
-        file = audioFile
-
+        if let outputURL {
+            let onUpdate = self.onUpdate
+            file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "tap", onLevel: { onUpdate(.level($0)) })
+        } else {
+            file?.continueWith(format: format)
+        }
+        let file = self.file
         try checkStatus(
             AudioDeviceCreateIOProcIDWithBlock(&ioProcID, aggregateDeviceID, ioQueue) { _, inputData, _, _, _ in
                 guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else {
                     return
                 }
-                try? audioFile.write(from: buffer)
+                file?.write(buffer)
             },
             String(localized: "Aanmaken van IO-proc")
         )
         try checkStatus(AudioDeviceStart(aggregateDeviceID, ioProcID), String(localized: "Starten van tap-opname"))
+        listen(to: tapID, kAudioTapPropertyFormat)
+        onUpdate(.device(name: outputDeviceName, sampleRate: format.sampleRate))
+        return format
     }
 
-    func stop() {
+    /// Runs on the control queue.
+    private func stopTap() {
         if aggregateDeviceID != kAudioObjectUnknown {
             AudioDeviceStop(aggregateDeviceID, ioProcID)
             if let ioProcID { AudioDeviceDestroyIOProcID(aggregateDeviceID, ioProcID) }
             AudioHardwareDestroyAggregateDevice(aggregateDeviceID)
         }
         if tapID != kAudioObjectUnknown {
+            listeners.removeAll { listener in
+                guard listener.0 == tapID else { return false }
+                var address = listener.1
+                AudioObjectRemovePropertyListenerBlock(tapID, &address, controlQueue, listener.2)
+                return true
+            }
             AudioHardwareDestroyProcessTap(tapID)
         }
-        // Wait for the last buffer write, then release the file so it is finalized.
-        ioQueue.sync { file = nil }
+        // Wait for the last buffer write.
+        ioQueue.sync {}
         ioProcID = nil
         aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
         tapID = AudioObjectID(kAudioObjectUnknown)
     }
 
+    /// Runs on the control queue when the output device or the tap format changes.
+    private func restartOnNewDevice() {
+        guard file != nil else { return }
+        stopTap()
+        do {
+            try startTap()
+        } catch {
+            logger.error("Teams audio could not continue on the new device: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    private func listen(to objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) {
+        var address = globalAddress(selector)
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            self?.logger.notice("Audio device changed (property \(Int(selector)))")
+            self?.restartOnNewDevice()
+        }
+        if AudioObjectAddPropertyListenerBlock(objectID, &address, controlQueue, block) == noErr {
+            listeners.append((objectID, address, block))
+        }
+    }
+
     private func createAggregateDevice(tapUUID: UUID) throws {
+        // Teams plays to the default output device, which is the headset once one is connected.
         let outputDevice: AudioObjectID = try readValue(
-            AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultSystemOutputDevice, initial: AudioObjectID(0)
+            AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice, initial: AudioObjectID(0)
         )
         let outputUID = try readString(outputDevice, kAudioDevicePropertyDeviceUID)
+        outputDeviceName = (try? readString(outputDevice, kAudioObjectPropertyName)) ?? outputUID
 
         let description: [String: Any] = [
             kAudioAggregateDeviceNameKey: "TeamsRecorderTap",

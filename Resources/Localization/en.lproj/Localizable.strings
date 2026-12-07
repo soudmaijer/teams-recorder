@@ -207,3 +207,18 @@
 "De verbinding met het model viel weg. Probeer het opnieuw." = "The connection to the model was lost. Try again.";
 "Weergave" = "View";
 "Meetingdetails" = "Meeting details";
+
+"Meetings" = "Meetings";
+"%lld meetings" = "%lld meetings";
+"Opgenomen kanalen" = "Recorded channels";
+"Teams-audio" = "Teams audio";
+"Wacht op audio…" = "Waiting for audio…";
+"Microfoon" = "Microphone";
+"Details" = "Details";
+"Controleren op updates…" = "Checking for updates…";
+"Controleer op updates" = "Check for updates";
+"Geen update" = "No update";
+"Je hebt de nieuwste versie (%@)." = "You have the latest version (%@).";
+"Verwijderen…" = "Delete…";
+"%@ verwijderen?" = "Delete %@?";
+"De audio, het transcript en de samenvatting gaan naar de Prullenmand." = "The audio, transcript and summary move to the Trash.";

@@ -207,3 +207,18 @@
 "De verbinding met het model viel weg. Probeer het opnieuw." = "De verbinding met het model viel weg. Probeer het opnieuw.";
 "Weergave" = "Weergave";
 "Meetingdetails" = "Meetingdetails";
+
+"Meetings" = "Meetings";
+"%lld meetings" = "%lld meetings";
+"Opgenomen kanalen" = "Opgenomen kanalen";
+"Teams-audio" = "Teams-audio";
+"Wacht op audio…" = "Wacht op audio…";
+"Microfoon" = "Microfoon";
+"Details" = "Details";
+"Controleren op updates…" = "Controleren op updates…";
+"Controleer op updates" = "Controleer op updates";
+"Geen update" = "Geen update";
+"Je hebt de nieuwste versie (%@)." = "Je hebt de nieuwste versie (%@).";
+"Verwijderen…" = "Verwijderen…";
+"%@ verwijderen?" = "%@ verwijderen?";
+"De audio, het transcript en de samenvatting gaan naar de Prullenmand." = "De audio, het transcript en de samenvatting gaan naar de Prullenmand.";

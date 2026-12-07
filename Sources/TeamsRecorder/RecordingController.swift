@@ -13,6 +13,8 @@ final class RecordingController: ObservableObject {
     @Published private(set) var lastError: String?
 
     let store: RecordingStore
+    /// Device and loudness of the Teams audio and the microphone while a call is recorded.
+    let channels = LiveChannels()
     private let calendar = CalendarLookup()
     private var stateMachine = CallStateMachine(endGracePeriod: 10)
     private var pollTimer: Timer?
@@ -106,7 +108,8 @@ final class RecordingController: ObservableObject {
             let teamsProcesses = try TeamsAudioProcesses.current()
             logger.info("Call started, tapping \(teamsProcesses.count) Teams processes")
 
-            let tap = TeamsAudioTapRecorder()
+            channels.reset()
+            let tap = TeamsAudioTapRecorder(onUpdate: channels.updater(for: \.teams))
             try tap.start(processObjectIDs: teamsProcesses.map(\.objectID), outputURL: recording.teamsAudioFile)
             tapRecorder = tap
 
@@ -150,13 +153,25 @@ final class RecordingController: ObservableObject {
     }
 
     private func startMicrophone(outputURL: URL) {
-        let microphone = MicrophoneRecorder()
+        let microphone = MicrophoneRecorder(onUpdate: channels.updater(for: \.microphone))
         do {
             try microphone.start(outputURL: outputURL)
             microphoneRecorder = microphone
         } catch {
             report(String(localized: "Microfoon opnemen mislukt: \(error.localizedDescription)"))
         }
+    }
+
+    /// Moves a finished recording to the Trash: audio, transcript and summary.
+    func delete(_ recording: Recording) {
+        guard recording.id != activeRecording?.id else { return }
+        do {
+            try store.delete(recording)
+            logger.notice("Recording deleted by hand")
+        } catch {
+            report(String(localized: "Verwijderen van de opname mislukt: \(error.localizedDescription)"))
+        }
+        refreshRecordings()
     }
 
     /// Stops recording the current call before it ends. The next call is recorded again.

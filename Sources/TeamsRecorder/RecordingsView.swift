@@ -24,11 +24,28 @@ struct RecordingsView: View {
                         ForEach(section.recordings) { recording in
                             RecordingListRow(recording: recording, isActive: recording.id == controller.activeRecording?.id)
                                 .tag(recording.id)
+                                .contextMenu {
+                                    Button("Verwijderen…", role: .destructive) { viewState.recordingToDelete = recording }
+                                        .disabled(recording.id == controller.activeRecording?.id)
+                                }
                         }
                     }
                 }
             }
-            .searchable(text: $viewState.searchText, placement: .sidebar, prompt: "Zoek op onderwerp of deelnemer")
+            .confirmationDialog(
+                String(localized: "\(viewState.recordingToDelete?.metadata.displayTitle ?? "") verwijderen?"),
+                isPresented: Binding(get: { viewState.recordingToDelete != nil }, set: { if !$0 { viewState.recordingToDelete = nil } })
+            ) {
+                Button("Verwijderen", role: .destructive) {
+                    if let recording = viewState.recordingToDelete {
+                        if viewState.selectedID == recording.id { viewState.selectedID = nil }
+                        controller.delete(recording)
+                    }
+                    viewState.recordingToDelete = nil
+                }
+            } message: {
+                Text("De audio, het transcript en de samenvatting gaan naar de Prullenmand.")
+            }
             .navigationSplitViewColumnWidth(min: 260, ideal: 300)
             .safeAreaInset(edge: .bottom) {
                 HStack {
@@ -50,6 +67,7 @@ struct RecordingsView: View {
                 RecordingDetailView(
                     recording: recording,
                     isActive: recording.id == controller.activeRecording?.id,
+                    channels: controller.channels,
                     store: controller.store,
                     transcription: transcription,
                     summaries: summaries,
@@ -70,6 +88,9 @@ struct RecordingsView: View {
                 ContentUnavailableView("Kies een meeting", systemImage: "list.bullet.rectangle")
             }
         }
+        .navigationTitle("Meetings")
+        .navigationSubtitle(String(localized: "\(controller.recordings.count) meetings"))
+        .searchable(text: $viewState.searchText, placement: .toolbar, prompt: "Zoek op onderwerp of deelnemer")
         .frame(minWidth: 820, minHeight: 520)
         // The window toolbar has its own background with a hard edge that does not line up
         // with the floating sidebar; without it, the details run to the top of the window.
@@ -85,6 +106,7 @@ struct RecordingsView: View {
 final class RecordingsViewState: ObservableObject {
     @Published var selectedID: String?
     @Published var searchText = ""
+    @Published var recordingToDelete: Recording?
 }
 
 private struct RecordingListRow: View {

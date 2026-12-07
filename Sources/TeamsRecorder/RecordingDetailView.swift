@@ -5,6 +5,7 @@ import TeamsRecorderCore
 struct RecordingDetailView: View {
     let recording: Recording
     let isActive: Bool
+    let channels: LiveChannels
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
     let onRename: (String) -> Void
@@ -15,9 +16,10 @@ struct RecordingDetailView: View {
     /// The tab stays the same when you open another meeting.
     @AppStorage("detailTab") private var selectedTab = DetailTab.details
 
-    init(recording: Recording, isActive: Bool, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming) {
+    init(recording: Recording, isActive: Bool, channels: LiveChannels, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming) {
         self.recording = recording
         self.isActive = isActive
+        self.channels = channels
         self.transcription = transcription
         self.summaries = summaries
         self.onRename = onRename
@@ -35,19 +37,14 @@ struct RecordingDetailView: View {
                 if isActive {
                     Label("Deze meeting wordt nu opgenomen", systemImage: "record.circle.fill")
                         .foregroundStyle(.red)
+                    LiveChannelsSection(channels: channels)
                     participants
                 } else {
-                    Picker("Weergave", selection: $selectedTab) {
-                        ForEach(DetailTab.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
                     switch selectedTab {
                     case .details:
+                        participants
                         // Reading `revision` updates the delete button once a transcript is saved.
                         AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
-                        participants
                     case .transcript:
                         TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, naming: naming)
                     case .summary:
@@ -59,10 +56,23 @@ struct RecordingDetailView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .toolbar {
-            Button {
-                NSWorkspace.shared.activateFileViewerSelecting([recording.folder])
-            } label: {
-                Label("Toon in Finder", systemImage: "folder")
+            if !isActive {
+                ToolbarItem(placement: .principal) {
+                    Picker("Weergave", selection: $selectedTab) {
+                        ForEach(DetailTab.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([recording.folder])
+                } label: {
+                    Label("Toon in Finder", systemImage: "folder")
+                }
+                .help("Toon in Finder")
             }
         }
     }
@@ -171,7 +181,7 @@ enum DetailTab: String, CaseIterable, Identifiable {
 
     var title: LocalizedStringKey {
         switch self {
-        case .details: "Meetingdetails"
+        case .details: "Details"
         case .transcript: "Transcript"
         case .summary: "Samenvatting"
         }
