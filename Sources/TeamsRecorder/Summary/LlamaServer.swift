@@ -9,6 +9,7 @@ import TeamsRecorderCore
 final class LlamaServer {
     private var process: Process?
     private var runningModelID: String?
+    private var runningContextSize = 0
     private var port = 0
     private var idleTimer: Timer?
     private let idleTimeout: TimeInterval = 5 * 60
@@ -21,11 +22,12 @@ final class LlamaServer {
     }
 
     /// The base URL of a server that runs `model`, started when needed.
-    func baseURL(for model: LocalChatModel, file: URL) async throws -> URL {
+    /// A larger context than the default is only used for a long transcript; the server restarts to change it.
+    func baseURL(for model: LocalChatModel, file: URL, contextSize: Int) async throws -> URL {
         idleTimer?.invalidate()
-        if runningModelID != model.id || process?.isRunning != true {
+        if runningModelID != model.id || runningContextSize != contextSize || process?.isRunning != true {
             stop()
-            try await start(model, file: file)
+            try await start(model, file: file, contextSize: contextSize)
         }
         scheduleIdleStop()
         return URL(string: "http://127.0.0.1:\(port)/v1")!
@@ -36,22 +38,28 @@ final class LlamaServer {
         scheduleIdleStop()
     }
 
-    private func start(_ model: LocalChatModel, file: URL) async throws {
+    private func start(_ model: LocalChatModel, file: URL, contextSize: Int) async throws {
         let executable = try ExternalTool.find("llama-server", brewPackage: "llama.cpp").executable
         port = try Self.freePort()
         let process = Process()
         process.executableURL = executable
         // Thinking is off: it makes a summary much slower and the answer is not better for this task.
-        process.arguments = [
+        var arguments = [
             "-m", file.path, "--host", "127.0.0.1", "--port", String(port),
-            "-c", "32768", "-ngl", "999", "--reasoning-budget", "0", "--no-webui",
+            "-c", String(contextSize), "-ngl", "999", "--reasoning-budget", "0", "--no-webui",
         ]
+        // A larger context gets a q8_0 cache: about half the memory of f16 (measured), with no noticeable loss.
+        if contextSize > ContextPlanner.defaultContextSize {
+            arguments += ["--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        }
+        process.arguments = arguments
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
         self.process = process
         runningModelID = model.id
-        logger.notice("Started llama-server for \(model.id, privacy: .public) on port \(self.port)")
+        runningContextSize = contextSize
+        logger.notice("Started llama-server for \(model.id, privacy: .public) on port \(self.port) with context \(contextSize)")
         try await waitUntilReady(process)
     }
 

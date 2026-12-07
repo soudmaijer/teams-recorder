@@ -106,7 +106,6 @@
 "Samenvatten" = "Summarize";
 "Samenvatting" = "Summary";
 "Samenvatting maken" = "Creating summary";
-"Samenvattings-API gaf HTTP %lld: %@" = "Summary API returned HTTP %lld: %@";
 "Snel, goed in Nederlands en Engels" = "Fast, good in Dutch and English";
 "Snel, goed in meerdere talen" = "Fast, good in multiple languages";
 "Snel, prima voor Engels" = "Fast, fine for English";
@@ -168,3 +167,16 @@
 "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer." = "The transcript and summary are kept. The audio goes to the Trash. You cannot transcribe again afterwards.";
 "De nieuwe taal verschijnt na een herstart." = "The new language appears after a restart.";
 "Nu herstarten" = "Restart now";
+"Transcript:" = "Transcript:";
+"Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf beknopte notities over dit deel: wat er besproken is, besluiten, actiepunten met eigenaar en deadline, en open vragen. Noem tijdstempels bij belangrijke punten. Schrijf in de taal van het transcript. Verzin niets." = "You get part %lld of %lld of the transcript of a meeting. Write concise notes on this part: what was discussed, decisions, action items with owner and deadline, and open questions. Mention timestamps for important points. Write in the language of the transcript. Do not make anything up.";
+"Transcript, deel %lld van %lld:" = "Transcript, part %lld of %lld:";
+"Notities deel %lld van %lld:" = "Notes on part %lld of %lld:";
+"De meeting was te lang om in één keer te lezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript." = "The meeting was too long to read at once. Below are notes on each part, in order. Use them as the transcript.";
+"Het transcript is te lang voor dit model." = "The transcript is too long for this model.";
+"De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers." = "The API key is invalid or has no access. Check it in Settings → Providers.";
+"De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw." = "The provider gets too many requests. Try again in a few minutes.";
+"De provider kent dit model niet. Controleer de model-ID." = "The provider does not know this model. Check the model ID.";
+"De provider heeft een storing. Probeer het later opnieuw." = "The provider has an outage. Try again later.";
+"Samenvatten mislukt (fout %lld)." = "Summarizing failed (error %lld).";
+"Deel %lld van %lld samenvatten" = "Summarizing part %lld of %lld";
+"Delen samenvoegen" = "Combining the parts";

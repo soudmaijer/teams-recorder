@@ -101,16 +101,42 @@ public enum SummaryPrompt {
         - The transcript comes from speech recognition and can contain errors. Silently correct obvious errors.
         """
 
-    /// The chat messages for summarizing one meeting: instructions, then the meeting details and transcript.
-    public static func messages(instructions: String, metadata: RecordingMetadata, transcript: Transcript) -> [ChatMessage] {
+    /// The chat messages for summarizing one meeting in one request: instructions, then the meeting details and transcript.
+    public static func messages(instructions: String, metadata: RecordingMetadata, transcript: String) -> [ChatMessage] {
+        let user = details(metadata) + "\n\n" + String(localized: "Transcript:") + "\n\n" + transcript
+        return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
+    }
+
+    /// For a long meeting: notes on one part, to be combined later by `combineMessages`.
+    public static func partMessages(metadata: RecordingMetadata, part: String, number: Int, of count: Int) -> [ChatMessage] {
+        let system = String(localized: """
+            Je krijgt deel \(number) van \(count) van het transcript van een meeting. Schrijf beknopte notities over dit deel: \
+            wat er besproken is, besluiten, actiepunten met eigenaar en deadline, en open vragen. Noem tijdstempels bij belangrijke punten. \
+            Schrijf in de taal van het transcript. Verzin niets.
+            """)
+        let user = details(metadata) + "\n\n" + String(localized: "Transcript, deel \(number) van \(count):") + "\n\n" + part
+        return [ChatMessage(role: "system", content: system), ChatMessage(role: "user", content: user)]
+    }
+
+    /// The final summary from the notes on all parts, with the configured instructions.
+    public static func combineMessages(instructions: String, metadata: RecordingMetadata, notes: [String]) -> [ChatMessage] {
+        let numbered = notes.enumerated().map { index, note in
+            String(localized: "Notities deel \(index + 1) van \(notes.count):") + "\n\n" + note
+        }
+        let user = details(metadata) + "\n\n"
+            + String(localized: "De meeting was te lang om in één keer te lezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript.")
+            + "\n\n" + numbered.joined(separator: "\n\n---\n\n")
+        return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
+    }
+
+    static func details(_ metadata: RecordingMetadata) -> String {
         var details = [String(localized: "Onderwerp: \(metadata.displayTitle)")]
         details.append(String(localized: "Datum: \(ISO8601DateFormatter().string(from: metadata.startedAt))"))
         details.append(metadata.isAdHoc ? String(localized: "Soort: ad-hoc call") : String(localized: "Soort: geplande meeting"))
         if !metadata.participants.isEmpty {
             details.append(String(localized: "Genodigden: \(metadata.participants.map(\.name).joined(separator: ", "))"))
         }
-        let user = details.joined(separator: "\n") + "\n\nTranscript:\n\n" + transcript.markdown
-        return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
+        return details.joined(separator: "\n")
     }
 }
 

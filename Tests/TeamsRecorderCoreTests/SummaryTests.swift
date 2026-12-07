@@ -15,19 +15,19 @@ struct SummaryTests {
             organizer: Participant(name: "Piet"),
             invitees: [Participant(name: "Kees")]
         )
-        let messages = SummaryPrompt.messages(instructions: "Vat samen.", metadata: metadata, transcript: transcript)
+        let messages = SummaryPrompt.messages(instructions: "Vat samen.", metadata: metadata, transcript: transcript.compactLines().joined(separator: "\n"))
 
         #expect(messages.map(\.role) == ["system", "user"])
         #expect(messages[0].content == "Vat samen.")
         #expect(messages[1].content.contains("Onderwerp: Release-overleg"))
         #expect(messages[1].content.contains("Genodigden: Piet, Kees"))
         #expect(messages[1].content.contains("Soort: geplande meeting"))
-        #expect(messages[1].content.hasSuffix("[00:00] **Anderen:** Zullen we de release vrijdag doen?"))
+        #expect(messages[1].content.hasSuffix("[00:00] Anderen: Zullen we de release vrijdag doen?"))
     }
 
     @Test func leavesOutInviteesForAdHocCall() {
         let metadata = RecordingMetadata(startedAt: Date(), isAdHoc: true)
-        let user = SummaryPrompt.messages(instructions: "", metadata: metadata, transcript: transcript)[1].content
+        let user = SummaryPrompt.messages(instructions: "", metadata: metadata, transcript: transcript.compactLines().joined(separator: "\n"))[1].content
         #expect(user.contains("Soort: ad-hoc call"))
         #expect(!user.contains("Genodigden"))
     }

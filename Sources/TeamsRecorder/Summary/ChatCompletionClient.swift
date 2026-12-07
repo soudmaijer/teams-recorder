@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import TeamsRecorderCore
 
 /// Calls an OpenAI-compatible `/chat/completions` endpoint: OpenRouter, OpenAI, Ollama or LM Studio.
@@ -26,8 +27,10 @@ struct ChatCompletionClient {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let body = String(decoding: data.prefix(500), as: UTF8.self)
-            throw ChatCompletionParser.Failure(message: String(localized: "Samenvattings-API gaf HTTP \(status): \(body)"))
+            let body = String(decoding: data.prefix(1000), as: UTF8.self)
+            Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "summary")
+                .error("Chat API returned HTTP \(status): \(body, privacy: .public)")
+            throw ChatRequestError(status: status, body: body)
         }
         return try ChatCompletionParser.content(from: data)
     }

@@ -74,6 +74,8 @@ Each meeting is stored in its own folder under `~/Library/Application Support/Te
 
 Local whisper and summary models are downloaded from Settings into `~/Library/Application Support/TeamsRecorder/Models/`, Parakeet into `~/Library/Application Support/FluidAudio/Models/`. A local summary model runs only while it is used: the app stops llama-server after 5 minutes without use. API keys are stored in the macOS Keychain.
 
+Long meetings: the model gets a compact transcript (one timestamp per speaker block, no markup). A built-in model runs with a 32k context; when the transcript does not fit, it gets 64k or 128k if this Mac has the memory (24 GB or 32 GB and up, with a q8_0 cache). When that is not enough, or a provider refuses the length, the transcript is summarized in parts and the notes are combined into one summary.
+
 ## Recording consent
 
 Recording a conversation can require the consent of everyone in it. In the EU, inform the participants before you record. You are responsible for using this app lawfully.

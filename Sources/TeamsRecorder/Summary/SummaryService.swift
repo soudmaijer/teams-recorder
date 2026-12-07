@@ -7,7 +7,8 @@ import TeamsRecorderCore
 @MainActor
 final class SummaryService: ObservableObject {
     enum Status: Equatable {
-        case running
+        /// What is happening now, for example "Deel 2 van 3 samenvatten".
+        case running(String)
         case failed(String)
     }
 
@@ -54,7 +55,7 @@ final class SummaryService: ObservableObject {
     }
 
     func summarize(_ recording: Recording, using choice: EngineChoice) {
-        guard status[recording.id] != .running else { return }
+        if case .running = status[recording.id] { return }
         guard let transcript = store.loadTranscript(for: recording) else {
             status[recording.id] = .failed(String(localized: "Maak eerst een transcript."))
             return
@@ -73,28 +74,17 @@ final class SummaryService: ObservableObject {
         let apiKey = provider.map { settings.apiKey(for: $0.id) } ?? ""
         let engine = EngineChoices.label(for: choice, providers: settings.providers)
 
-        status[recording.id] = .running
-        let messages = SummaryPrompt.messages(
-            instructions: configuration.instructions, metadata: recording.metadata, transcript: transcript
+        status[recording.id] = .running(String(localized: "Samenvatting maken"))
+        let request = SummaryRequest(
+            recording: recording, transcriptLines: transcript.compactLines(), instructions: configuration.instructions,
+            model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
         )
 
         Task {
             do {
                 logger.info("Summarizing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
-                var baseURL = configuredURL
-                if let managedModel {
-                    baseURL = try await llamaServer.baseURL(for: managedModel, file: models.file(for: managedModel))
-                }
-                defer { if managedModel != nil { llamaServer.finishedRequest() } }
-                let client = ChatCompletionClient(
-                    baseURL: baseURL,
-                    model: choice.model,
-                    apiKey: apiKey
-                )
-                let markdown = try await client.complete(messages)
-                try store.saveSummary(
-                    Summary(markdown: markdown, engine: engine, createdAt: Date()), for: recording
-                )
+                let markdown = try await summarize(request)
+                try store.saveSummary(Summary(markdown: markdown, engine: engine, createdAt: Date()), for: recording)
                 status[recording.id] = nil
                 revision += 1
             } catch {
@@ -102,5 +92,78 @@ final class SummaryService: ObservableObject {
                 status[recording.id] = .failed(error.localizedDescription)
             }
         }
+    }
+
+    /// Everything one summary needs, gathered before the work starts.
+    private struct SummaryRequest {
+        let recording: Recording
+        let transcriptLines: [String]
+        let instructions: String
+        let model: String
+        /// Set for a built-in model: the app runs llama-server for it.
+        let managedModel: LocalChatModel?
+        let baseURL: URL
+        let apiKey: String
+    }
+
+    /// The whole transcript in one request when it fits. Otherwise a built-in model first gets a larger context
+    /// (when this Mac has the memory), and as a last resort the transcript is summarized in parts.
+    private func summarize(_ request: SummaryRequest) async throws -> String {
+        let transcript = request.transcriptLines.joined(separator: "\n")
+        if let managedModel = request.managedModel {
+            let plan = ContextPlanner.localPlan(transcriptTokens: ContextPlanner.estimatedTokens(transcript), hardware: hardware)
+            logger.notice("Summary plan for \(request.recording.id, privacy: .public): \(String(describing: plan), privacy: .public)")
+            switch plan {
+            case .whole(let contextSize):
+                let client = try await localClient(managedModel, contextSize: contextSize)
+                defer { llamaServer.finishedRequest() }
+                do {
+                    return try await client.complete(wholeMessages(request, transcript))
+                } catch ChatRequestError.contextTooLong {
+                    // The estimate was too low: fall back to parts in the largest context.
+                    let maximum = ContextPlanner.maximumContextSize(on: hardware)
+                    return try await summarizeInParts(request, client: try await localClient(managedModel, contextSize: maximum),
+                                                      partTokens: maximum - 8_000)
+                }
+            case .inParts(let contextSize, let partTokens):
+                let client = try await localClient(managedModel, contextSize: contextSize)
+                defer { llamaServer.finishedRequest() }
+                return try await summarizeInParts(request, client: client, partTokens: partTokens)
+            }
+        }
+
+        let client = ChatCompletionClient(baseURL: request.baseURL, model: request.model, apiKey: request.apiKey)
+        do {
+            return try await client.complete(wholeMessages(request, transcript))
+        } catch ChatRequestError.contextTooLong {
+            logger.notice("Transcript too long for \(request.model, privacy: .public), summarizing in parts")
+            return try await summarizeInParts(request, client: client, partTokens: ContextPlanner.providerPartTokens)
+        }
+    }
+
+    private func localClient(_ model: LocalChatModel, contextSize: Int) async throws -> ChatCompletionClient {
+        let baseURL = try await llamaServer.baseURL(for: model, file: models.file(for: model), contextSize: contextSize)
+        return ChatCompletionClient(baseURL: baseURL, model: model.id, apiKey: "")
+    }
+
+    private func wholeMessages(_ request: SummaryRequest, _ transcript: String) -> [ChatMessage] {
+        SummaryPrompt.messages(instructions: request.instructions, metadata: request.recording.metadata, transcript: transcript)
+    }
+
+    private func summarizeInParts(_ request: SummaryRequest, client: ChatCompletionClient, partTokens: Int) async throws -> String {
+        let parts = TranscriptParts.split(request.transcriptLines, maxTokens: partTokens)
+        let id = request.recording.id
+        logger.notice("Summarizing \(id, privacy: .public) in \(parts.count) parts")
+        var notes: [String] = []
+        for (index, part) in parts.enumerated() {
+            status[id] = .running(String(localized: "Deel \(index + 1) van \(parts.count) samenvatten"))
+            notes.append(try await client.complete(
+                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count)
+            ))
+        }
+        status[id] = .running(String(localized: "Delen samenvoegen"))
+        return try await client.complete(
+            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes)
+        )
     }
 }

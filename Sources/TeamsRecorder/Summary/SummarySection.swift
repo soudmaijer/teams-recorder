@@ -25,9 +25,9 @@ struct SummarySection: View {
                 HStack {
                     EngineChoicePicker(groups: service.choices, selection: $options.choice)
                     switch service.status[recording.id] {
-                    case .running:
+                    case .running(let step):
                         ProgressView().controlSize(.small)
-                        Text("Samenvatting maken").foregroundStyle(.secondary)
+                        Text(step).foregroundStyle(.secondary)
                     case .failed(let message):
                         summarizeButton(hasSummary: summary != nil)
                         Text(message).foregroundStyle(.red).lineLimit(3)

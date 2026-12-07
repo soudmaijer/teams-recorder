@@ -1,0 +1,87 @@
+import Foundation
+import Testing
+@testable import TeamsRecorderCore
+
+struct LongTranscriptTests {
+    func segment(_ speaker: Speaker, _ start: TimeInterval, _ text: String) -> TranscriptSegment {
+        TranscriptSegment(speaker: speaker, start: start, end: start + 1, text: text)
+    }
+
+    @Test func compactMergesOneSpeakerWithOneTimestamp() {
+        let transcript = Transcript(segments: [
+            segment(.others, 0, "Zullen we beginnen?"),
+            segment(.others, 3, "Eerst de demo."),
+            segment(.me, 6, "Goed."),
+            segment(.others, 9, "Dan de planning."),
+        ], engine: "", language: "nl", createdAt: Date())
+
+        #expect(transcript.compactLines() == [
+            "[00:00] Anderen: Zullen we beginnen? Eerst de demo.",
+            "[00:06] Ik: Goed.",
+            "[00:09] Anderen: Dan de planning.",
+        ])
+    }
+
+    @Test func compactStartsANewBlockAfterTwoMinutes() {
+        let transcript = Transcript(segments: [
+            segment(.others, 0, "Een."), segment(.others, 119, "Twee."), segment(.others, 120, "Drie."),
+        ], engine: "", language: "nl", createdAt: Date())
+
+        #expect(transcript.compactLines() == ["[00:00] Anderen: Een. Twee.", "[02:00] Anderen: Drie."])
+    }
+
+    let mac48 = MacHardware(memoryGB: 48, isAppleSilicon: true)
+    let mac24 = MacHardware(memoryGB: 24, isAppleSilicon: true)
+
+    @Test func shortTranscriptUsesTheDefaultContext() {
+        #expect(ContextPlanner.localPlan(transcriptTokens: 20_000, hardware: mac48) == .whole(contextSize: 32_768))
+    }
+
+    @Test func longTranscriptGetsALargerContextWhenTheMacHasTheMemory() {
+        #expect(ContextPlanner.localPlan(transcriptTokens: 34_000, hardware: mac48) == .whole(contextSize: 65_536))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 100_000, hardware: mac48) == .whole(contextSize: 131_072))
+    }
+
+    @Test func tooLongForThisMacIsSummarizedInParts() {
+        #expect(ContextPlanner.localPlan(transcriptTokens: 100_000, hardware: mac24) == .inParts(contextSize: 65_536, partTokens: 59_536))
+        #expect(ContextPlanner.localPlan(transcriptTokens: 200_000, hardware: mac48) == .inParts(contextSize: 131_072, partTokens: 125_072))
+    }
+
+    @Test func partsKeepLinesWholeAndStayWithinTheLimit() {
+        let line = String(repeating: "a", count: 100) // 40 tokens + 1 for the newline
+        let parts = TranscriptParts.split(Array(repeating: line, count: 10), maxTokens: 100)
+
+        #expect(parts.count == 5)
+        #expect(parts.allSatisfy { ContextPlanner.estimatedTokens($0) <= 100 })
+        #expect(parts.joined(separator: "\n") == Array(repeating: line, count: 10).joined(separator: "\n"))
+    }
+
+    @Test func llamaServerContextErrorIsRecognized() {
+        let body = #"{"error":{"code":400,"message":"request (49548 tokens) exceeds the available context size (32768 tokens), try increasing it","type":"exceed_context_size_error"}}"#
+        #expect(ChatRequestError(status: 400, body: body) == .contextTooLong)
+    }
+
+    @Test func openAIContextErrorIsRecognized() {
+        let body = #"{"error":{"message":"This model's maximum context length is 128000 tokens.","code":"context_length_exceeded"}}"#
+        #expect(ChatRequestError(status: 400, body: body) == .contextTooLong)
+    }
+
+    @Test func statusCodesBecomeReadableErrors() {
+        #expect(ChatRequestError(status: 401, body: "{}") == .unauthorized)
+        #expect(ChatRequestError(status: 404, body: "{}") == .modelNotFound)
+        #expect(ChatRequestError(status: 429, body: "{}") == .rateLimited)
+        #expect(ChatRequestError(status: 503, body: "{}") == .serverError)
+        #expect(ChatRequestError(status: 400, body: "{}") == .failed(status: 400))
+        #expect(ChatRequestError.unauthorized.localizedDescription.contains("API-sleutel"))
+        #expect(!ChatRequestError.contextTooLong.localizedDescription.contains("HTTP"))
+    }
+
+    @Test func combineMessagesKeepTheInstructionsAndNumberTheNotes() {
+        let messages = SummaryPrompt.combineMessages(
+            instructions: "Vat samen.", metadata: RecordingMetadata(startedAt: Date()), notes: ["Eerste.", "Tweede."]
+        )
+        #expect(messages[0].content == "Vat samen.")
+        #expect(messages[1].content.contains("Notities deel 1 van 2:\n\nEerste."))
+        #expect(messages[1].content.contains("Notities deel 2 van 2:\n\nTweede."))
+    }
+}

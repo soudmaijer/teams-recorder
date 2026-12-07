@@ -106,7 +106,6 @@
 "Samenvatten" = "Samenvatten";
 "Samenvatting" = "Samenvatting";
 "Samenvatting maken" = "Samenvatting maken";
-"Samenvattings-API gaf HTTP %lld: %@" = "Samenvattings-API gaf HTTP %lld: %@";
 "Snel, goed in Nederlands en Engels" = "Snel, goed in Nederlands en Engels";
 "Snel, goed in meerdere talen" = "Snel, goed in meerdere talen";
 "Snel, prima voor Engels" = "Snel, prima voor Engels";
@@ -168,3 +167,16 @@
 "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer." = "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer.";
 "De nieuwe taal verschijnt na een herstart." = "De nieuwe taal verschijnt na een herstart.";
 "Nu herstarten" = "Nu herstarten";
+"Transcript:" = "Transcript:";
+"Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf beknopte notities over dit deel: wat er besproken is, besluiten, actiepunten met eigenaar en deadline, en open vragen. Noem tijdstempels bij belangrijke punten. Schrijf in de taal van het transcript. Verzin niets." = "Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf beknopte notities over dit deel: wat er besproken is, besluiten, actiepunten met eigenaar en deadline, en open vragen. Noem tijdstempels bij belangrijke punten. Schrijf in de taal van het transcript. Verzin niets.";
+"Transcript, deel %lld van %lld:" = "Transcript, deel %lld van %lld:";
+"Notities deel %lld van %lld:" = "Notities deel %lld van %lld:";
+"De meeting was te lang om in één keer te lezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript." = "De meeting was te lang om in één keer te lezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript.";
+"Het transcript is te lang voor dit model." = "Het transcript is te lang voor dit model.";
+"De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers." = "De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers.";
+"De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw." = "De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw.";
+"De provider kent dit model niet. Controleer de model-ID." = "De provider kent dit model niet. Controleer de model-ID.";
+"De provider heeft een storing. Probeer het later opnieuw." = "De provider heeft een storing. Probeer het later opnieuw.";
+"Samenvatten mislukt (fout %lld)." = "Samenvatten mislukt (fout %lld).";
+"Deel %lld van %lld samenvatten" = "Deel %lld van %lld samenvatten";
+"Delen samenvoegen" = "Delen samenvoegen";
