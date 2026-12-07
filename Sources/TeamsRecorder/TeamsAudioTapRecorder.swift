@@ -2,6 +2,7 @@ import AVFoundation
 import CoreAudio
 import Foundation
 import os
+import TeamsRecorderCore
 
 /// Records the audio output of the given processes with a Core Audio process tap (macOS 14.2+).
 /// Only the tapped processes are recorded, other system audio is not.
@@ -73,11 +74,18 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         var streamDescription: AudioStreamBasicDescription = try readValue(
             tapID, kAudioTapPropertyFormat, initial: AudioStreamBasicDescription()
         )
+        try createAggregateDevice(tapUUID: tapDescription.uuid)
+
+        // The tap reports 48 kHz, but the audio arrives at the rate of the output device. A Bluetooth
+        // headset in call mode runs at 16 or 24 kHz; with the tap's rate the file plays 2 to 3 times too fast.
+        let deviceRate: Float64 = (try? readValue(aggregateDeviceID, kAudioDevicePropertyNominalSampleRate, initial: Float64(0))) ?? 0
+        if deviceRate > 0 && deviceRate != streamDescription.mSampleRate {
+            logger.notice("Tap reports \(streamDescription.mSampleRate) Hz, the device runs at \(deviceRate) Hz")
+            streamDescription.mSampleRate = deviceRate
+        }
         guard let format = AVAudioFormat(streamDescription: &streamDescription) else {
             throw CoreAudioError(status: -1, operation: String(localized: "Lezen van tap-formaat"))
         }
-
-        try createAggregateDevice(tapUUID: tapDescription.uuid)
 
         if let outputURL {
             let onUpdate = self.onUpdate
@@ -86,9 +94,21 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
             file?.continueWith(format: format)
         }
         let file = self.file
+        let logger = self.logger
+        // The IO proc runs on the serial IO queue only, so this state needs no lock.
+        nonisolated(unsafe) var rateCheck = SampleRateCheck(declaredRate: format.sampleRate)
+        nonisolated(unsafe) var bufferFormat = format
         try checkStatus(
             AudioDeviceCreateIOProcIDWithBlock(&ioProcID, aggregateDeviceID, ioQueue) { _, inputData, _, _, _ in
-                guard let buffer = AVAudioPCMBuffer(pcmFormat: format, bufferListNoCopy: inputData, deallocator: nil) else {
+                guard let buffer = AVAudioPCMBuffer(pcmFormat: bufferFormat, bufferListNoCopy: inputData, deallocator: nil) else {
+                    return
+                }
+                if let realRate = rateCheck.record(frames: Int(buffer.frameLength), at: ProcessInfo.processInfo.systemUptime),
+                   let corrected = AVAudioFormat(commonFormat: format.commonFormat, sampleRate: realRate, channels: format.channelCount, interleaved: format.isInterleaved),
+                   let relabelled = AVAudioPCMBuffer(pcmFormat: corrected, bufferListNoCopy: inputData, deallocator: nil) {
+                    logger.notice("Teams audio arrives at \(realRate) Hz, not \(format.sampleRate) Hz: converting")
+                    bufferFormat = corrected
+                    file?.write(relabelled)
                     return
                 }
                 file?.write(buffer)

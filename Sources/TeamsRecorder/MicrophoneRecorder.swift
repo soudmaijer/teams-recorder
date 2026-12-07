@@ -12,6 +12,9 @@ import TeamsRecorderCore
 final class MicrophoneRecorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "MicrophoneRecorder")
     private var engine = AVAudioEngine()
+    /// Engines replaced after a device change. macOS can still deliver a queued notice to an old
+    /// engine; releasing it at once crashed the app. They are released a while after the recording.
+    private var retiredEngines: [AVAudioEngine] = []
     private var file: ContinuousAudioFile?
     private var currentUID: String?
     private var configurationObserver: NSObjectProtocol?
@@ -64,6 +67,12 @@ final class MicrophoneRecorder: @unchecked Sendable {
         queue.sync { stopEngine() }
         file?.close()
         file = nil
+        let retired = queue.sync { () -> [AVAudioEngine] in
+            let engines = retiredEngines + [engine]
+            retiredEngines = []
+            return engines
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { _ = retired }
     }
 
     // MARK: - Choosing the device
@@ -170,6 +179,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private func restartOnNewDevice() throws {
         guard let file else { return }
         stopEngine()
+        retiredEngines.append(engine)
         engine = AVAudioEngine()
         selectDevice()
         file.continueWith(format: engine.inputNode.outputFormat(forBus: 0))
