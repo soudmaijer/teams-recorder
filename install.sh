@@ -7,9 +7,11 @@ set -euo pipefail
 REPO="soudmaijer/teams-recorder"
 APP="/Applications/Teams Recorder.app"
 
-url=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-    | grep -o '"browser_download_url": *"[^"]*\.dmg"' | head -1 | sed 's/.*"\(https[^"]*\)"/\1/')
-[[ -n "$url" ]] || { echo "No DMG found in the latest release." >&2; exit 1; }
+# The redirect of releases/latest names the newest tag; the GitHub API is rate limited without a login.
+latest=$(curl -fsSLI -o /dev/null -w '%{url_effective}' "https://github.com/$REPO/releases/latest")
+tag=${latest##*/}
+[[ "$tag" == v* ]] || { echo "Could not find the latest release." >&2; exit 1; }
+url="https://github.com/$REPO/releases/download/$tag/TeamsRecorder-${tag#v}.dmg"
 
 work=$(mktemp -d)
 trap 'hdiutil detach "$work/mount" -quiet 2>/dev/null || true; rm -rf "$work"' EXIT
