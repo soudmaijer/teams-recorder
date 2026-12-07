@@ -41,13 +41,7 @@ struct MenuContent: View {
             .disabled(updater.isInstalling)
         } else {
             Button(updater.status == .checking ? String(localized: "Controleren op updates…") : String(localized: "Controleer op updates")) {
-                Task {
-                    await updater.check()
-                    // The menu is closed by now, so the result comes as a notification.
-                    if updater.status == .upToDate {
-                        Notifier.show(String(localized: "Geen update"), String(localized: "Je hebt de nieuwste versie (\(updater.currentVersion))."))
-                    }
-                }
+                Task { await UpdateDialog.checkAndAsk(updater) }
             }
             .disabled(updater.status == .checking)
         }

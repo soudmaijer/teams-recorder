@@ -230,3 +230,7 @@
 "Automatisch (zoals Teams)" = "Automatic (like Teams)";
 "Niet verbonden apparaat" = "Device not connected";
 "Opnemen van" = "Record from";
+"Je hebt versie %@. De app herstart na het installeren. Loopt er een opname, dan wacht de update tot die klaar is." = "You have version %@. The app restarts after installing. If a recording is running, the update waits until it is done.";
+"Installeren" = "Install";
+"Later" = "Later";
+"Controle op updates mislukt" = "Checking for updates failed";
