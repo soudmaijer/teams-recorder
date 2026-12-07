@@ -28,13 +28,29 @@ final class ContinuousAudioFile: @unchecked Sendable {
     init(outputURL: URL, format: AVAudioFormat, logCategory: String, onLevel: @escaping @Sendable (Float) -> Void) throws {
         self.onLevel = onLevel
         logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: logCategory)
-        file = try AVAudioFile(
+        // Always 48 kHz: AAC cannot store 16 kHz at this bit rate, and a Bluetooth headset in call
+        // mode delivers 16 kHz. Audio in any other rate is converted.
+        guard let fileFormat = AVAudioFormat(
+            commonFormat: .pcmFormatFloat32,
+            sampleRate: Self.fileSampleRate,
+            channels: format.channelCount,
+            interleaved: format.isInterleaved
+        ) else {
+            throw CoreAudioError(status: -1, operation: String(localized: "Lezen van tap-formaat"))
+        }
+        let audioFile = try AVAudioFile(
             forWriting: outputURL,
-            settings: aacSettings(for: format),
+            settings: aacSettings(for: fileFormat),
             commonFormat: .pcmFormatFloat32,
             interleaved: format.isInterleaved
         )
+        file = audioFile
+        if format != audioFile.processingFormat {
+            converter = AVAudioConverter(from: format, to: audioFile.processingFormat)
+        }
     }
+
+    static let fileSampleRate: Double = 48_000
 
     /// Call when the device under the file changes. Fills the missed time with silence.
     func continueWith(format: AVAudioFormat) {
