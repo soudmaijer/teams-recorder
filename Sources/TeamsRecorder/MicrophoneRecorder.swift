@@ -157,12 +157,23 @@ final class MicrophoneRecorder: @unchecked Sendable {
         configurationObserver = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: nil
         ) { [weak self] _ in
-            self?.recovery?.deviceChanged()
+            self?.configurationChanged()
         }
         engine.prepare()
         try engine.start()
         let name = AudioDevices.inputDevices().first { $0.device.uid == currentUID }?.device.name
         onUpdate(.device(name: name ?? String(localized: "Microfoon"), sampleRate: format.sampleRate))
+    }
+
+    /// Choosing the device on a new engine makes macOS report a configuration change. Restarting on
+    /// that report made the microphone restart every 0.7 seconds, which made the call audio stutter.
+    /// So a report only restarts when the engine stopped or another device should be recorded.
+    private func configurationChanged() {
+        queue.async { [self] in
+            guard !engine.isRunning || choiceDiffers() else { return }
+            logger.notice("Microphone configuration changed, restarting")
+            recovery?.deviceChanged()
+        }
     }
 
     /// Runs on the queue.
