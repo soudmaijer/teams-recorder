@@ -13,7 +13,7 @@ Native macOS menu bar app that records Teams calls, transcribes and summarizes t
 ## Release
 
 - Only after the user explicitly approves a version ("push en release 0.1.x"). Approval for one version does not cover the next. Without approval: commit locally and ask.
-- Steps: `./scripts/make-dmg.sh <version>`, commit "chore: release <version>" (Info.plist changes), `git push`, `gh release create v<version> build/TeamsRecorder-<version>.dmg`.
+- Steps: `./scripts/make-dmg.sh <version>`, commit "chore: release <version>" (Info.plist changes), `git push`, `gh release create v<version> build/TeamsRecorder-<version>.dmg`, `./scripts/update-cask.sh <version>` (Homebrew tap in `../homebrew-tap`, repo soudmaijer/homebrew-tap).
 - The installed app updates itself from GitHub Releases. Do not kill, replace or install the app in `/Applications` yourself; the user does that.
 
 ## Conventions
