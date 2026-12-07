@@ -7,8 +7,7 @@ import TeamsRecorderCore
 @MainActor
 final class SummaryService: ObservableObject {
     enum Status: Equatable {
-        /// What is happening now, for example "Deel 2 van 3 samenvatten".
-        case running(String)
+        case running(SummaryProgress)
         case failed(String)
     }
 
@@ -74,7 +73,7 @@ final class SummaryService: ObservableObject {
         let apiKey = provider.map { settings.apiKey(for: $0.id) } ?? ""
         let engine = EngineChoices.label(for: choice, providers: settings.providers)
 
-        status[recording.id] = .running(String(localized: "Samenvatting maken"))
+        status[recording.id] = .running(SummaryProgress())
         let request = SummaryRequest(
             recording: recording, transcriptLines: transcript.compactLines(), instructions: configuration.instructions,
             model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
@@ -115,18 +114,18 @@ final class SummaryService: ObservableObject {
             logger.notice("Summary plan for \(request.recording.id, privacy: .public): \(String(describing: plan), privacy: .public)")
             switch plan {
             case .whole(let contextSize):
-                let client = try await localClient(managedModel, contextSize: contextSize)
+                let client = try await localClient(managedModel, contextSize: contextSize, for: request.recording.id)
                 defer { llamaServer.finishedRequest() }
                 do {
-                    return try await client.complete(wholeMessages(request, transcript))
+                    return try await complete(wholeMessages(request, transcript), with: client, for: request.recording.id)
                 } catch ChatRequestError.contextTooLong {
                     // The estimate was too low: fall back to parts in the largest context.
                     let maximum = ContextPlanner.maximumContextSize(on: hardware)
-                    return try await summarizeInParts(request, client: try await localClient(managedModel, contextSize: maximum),
+                    return try await summarizeInParts(request, client: try await localClient(managedModel, contextSize: maximum, for: request.recording.id),
                                                       partTokens: maximum - 8_000)
                 }
             case .inParts(let contextSize, let partTokens):
-                let client = try await localClient(managedModel, contextSize: contextSize)
+                let client = try await localClient(managedModel, contextSize: contextSize, for: request.recording.id)
                 defer { llamaServer.finishedRequest() }
                 return try await summarizeInParts(request, client: client, partTokens: partTokens)
             }
@@ -134,16 +133,17 @@ final class SummaryService: ObservableObject {
 
         let client = ChatCompletionClient(baseURL: request.baseURL, model: request.model, apiKey: request.apiKey)
         do {
-            return try await client.complete(wholeMessages(request, transcript))
+            return try await complete(wholeMessages(request, transcript), with: client, for: request.recording.id)
         } catch ChatRequestError.contextTooLong {
             logger.notice("Transcript too long for \(request.model, privacy: .public), summarizing in parts")
             return try await summarizeInParts(request, client: client, partTokens: ContextPlanner.providerPartTokens)
         }
     }
 
-    private func localClient(_ model: LocalChatModel, contextSize: Int) async throws -> ChatCompletionClient {
+    private func localClient(_ model: LocalChatModel, contextSize: Int, for id: String) async throws -> ChatCompletionClient {
+        update(id) { $0.phase = .loadingModel(name: model.id, contextSize: contextSize) }
         let baseURL = try await llamaServer.baseURL(for: model, file: models.file(for: model), contextSize: contextSize)
-        return ChatCompletionClient(baseURL: baseURL, model: model.id, apiKey: "")
+        return ChatCompletionClient(baseURL: baseURL, model: model.id, apiKey: "", reportsPromptProgress: true)
     }
 
     private func wholeMessages(_ request: SummaryRequest, _ transcript: String) -> [ChatMessage] {
@@ -156,14 +156,40 @@ final class SummaryService: ObservableObject {
         logger.notice("Summarizing \(id, privacy: .public) in \(parts.count) parts")
         var notes: [String] = []
         for (index, part) in parts.enumerated() {
-            status[id] = .running(String(localized: "Deel \(index + 1) van \(parts.count) samenvatten"))
-            notes.append(try await client.complete(
-                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count)
+            update(id) { $0.part = (index + 1, parts.count) }
+            notes.append(try await complete(
+                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count),
+                with: client, for: id
             ))
         }
-        status[id] = .running(String(localized: "Delen samenvoegen"))
-        return try await client.complete(
-            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes)
+        update(id) { $0.part = nil; $0.phase = .combining }
+        return try await complete(
+            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes),
+            with: client, for: id, isCombining: true
         )
+    }
+
+    /// One request, with its progress shown: reading the prompt, then writing.
+    private func complete(_ messages: [ChatMessage], with client: ChatCompletionClient, for id: String, isCombining: Bool = false) async throws -> String {
+        update(id) { $0.phase = isCombining ? .combining : .reading(fraction: nil) }
+        var written = ""
+        return try await client.complete(messages) { event in
+            switch event {
+            case .promptProgress(let processed, let total) where total > 0 && !isCombining:
+                self.update(id) { $0.phase = .reading(fraction: Double(processed) / Double(total)) }
+            case .content(let text):
+                written += text
+                if !isCombining {
+                    self.update(id) { $0.phase = .writing(words: SummaryProgress.wordCount(written)) }
+                }
+            default: break
+            }
+        }
+    }
+
+    private func update(_ id: String, _ change: (inout SummaryProgress) -> Void) {
+        guard case .running(var progress) = status[id] else { return }
+        change(&progress)
+        status[id] = .running(progress)
     }
 }

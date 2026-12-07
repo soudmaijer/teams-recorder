@@ -164,7 +164,7 @@ public enum ChatCompletionParser {
         return stripThinking(content).trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    static func stripThinking(_ text: String) -> String {
+    public static func stripThinking(_ text: String) -> String {
         guard let end = text.range(of: "</think>") else { return text }
         return String(text[end.upperBound...])
     }

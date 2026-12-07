@@ -55,9 +55,8 @@ struct TranscriptSection: View {
             }
             .fixedSize()
             switch service.status[recording.id] {
-            case .running(let step):
-                ProgressView().controlSize(.small)
-                Text(step).foregroundStyle(.secondary)
+            case .running(let progress):
+                RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
             case .failed(let message):
                 transcribeButton(hasTranscript: hasTranscript)
                 Text(message).foregroundStyle(.red).lineLimit(3)

@@ -7,7 +7,7 @@ import TeamsRecorderCore
 @MainActor
 final class TranscriptionService: ObservableObject {
     enum Status: Equatable {
-        case running(String)
+        case running(TranscriptionProgress)
         case failed(String)
     }
 
@@ -54,7 +54,7 @@ final class TranscriptionService: ObservableObject {
 
     func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice) {
         guard status[recording.id].map({ if case .running = $0 { true } else { false } }) != true else { return }
-        status[recording.id] = .running(String(localized: "In de wachtrij"))
+        status[recording.id] = .running(TranscriptionProgress())
         queue.append((recording, language, choice))
         Task { await processQueue() }
     }
@@ -78,10 +78,11 @@ final class TranscriptionService: ObservableObject {
             let engine = EngineChoices.label(for: choice, providers: settings.providers)
             logger.info("Transcribing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
 
-            status[recording.id] = .running(String(localized: "Anderen transcriberen"))
-            let others = try await transcribeTrack(recording.teamsAudioFile, with: transcriber, language: language, in: workDirectory, name: "others")
-            status[recording.id] = .running(String(localized: "Ik transcriberen"))
-            let me = try await transcribeTrack(recording.microphoneAudioFile, with: transcriber, language: language, in: workDirectory, name: "me")
+            let startedAt = Date()
+            let others = try await transcribeTrack(recording.teamsAudioFile, of: recording, speaker: .others, startedAt: startedAt,
+                                                   with: transcriber, language: language, in: workDirectory)
+            let me = try await transcribeTrack(recording.microphoneAudioFile, of: recording, speaker: .me, startedAt: startedAt,
+                                               with: transcriber, language: language, in: workDirectory)
 
             let transcript = Transcript(
                 segments: TranscriptMerger.merge(others: others, me: me),
@@ -100,12 +101,20 @@ final class TranscriptionService: ObservableObject {
     }
 
     private func transcribeTrack(
-        _ audio: URL, with transcriber: Transcriber, language: TranscriptionLanguage, in workDirectory: URL, name: String
+        _ audio: URL, of recording: Recording, speaker: Speaker, startedAt: Date,
+        with transcriber: Transcriber, language: TranscriptionLanguage, in workDirectory: URL
     ) async throws -> [RawSegment] {
         guard FileManager.default.fileExists(atPath: audio.path) else { return [] }
-        let trackDirectory = workDirectory.appendingPathComponent(name)
+        let id = recording.id
+        status[id] = .running(TranscriptionProgress(phase: .preparing, speaker: speaker, startedAt: startedAt))
+        let trackDirectory = workDirectory.appendingPathComponent(speaker.rawValue)
         try FileManager.default.createDirectory(at: trackDirectory, withIntermediateDirectories: true)
-        return try await transcriber.transcribe(audio, language: language, workDirectory: trackDirectory)
+        return try await transcriber.transcribe(audio, language: language, workDirectory: trackDirectory) { fraction in
+            Task { @MainActor [weak self] in
+                guard let self, case .running = self.status[id] else { return }
+                self.status[id] = .running(TranscriptionProgress(phase: .transcribing(fraction: fraction), speaker: speaker, startedAt: startedAt))
+            }
+        }
     }
 
     private func makeTranscriber(_ choice: EngineChoice) throws -> Transcriber {

@@ -1,0 +1,55 @@
+import Foundation
+
+/// What a running transcription is doing, shown below the model picker.
+public struct TranscriptionProgress: Equatable, Sendable {
+    public enum Phase: Equatable, Sendable {
+        case queued
+        case preparing
+        /// `fraction` of the current track, nil when the engine does not report it.
+        case transcribing(fraction: Double?)
+    }
+
+    public var phase: Phase
+    /// The track being transcribed: the other participants, then you.
+    public var speaker: Speaker?
+    public let startedAt: Date
+
+    public init(phase: Phase = .queued, speaker: Speaker? = nil, startedAt: Date = Date()) {
+        self.phase = phase
+        self.speaker = speaker
+        self.startedAt = startedAt
+    }
+
+    /// Over both tracks: the other participants are the first half, you the second.
+    public var fraction: Double? {
+        guard case .transcribing(let fraction?) = phase, let speaker else { return nil }
+        return (speaker == .others ? 0 : 0.5) + min(max(fraction, 0), 1) / 2
+    }
+
+    /// "Anderen (1 van 2) · Transcriberen… 45% · 1:12"
+    public func text(at now: Date) -> String {
+        var pieces: [String] = []
+        if let speaker {
+            let number = speaker == .others ? 1 : 2
+            pieces.append(String(localized: "\(speaker.label) (\(number) van 2)"))
+        }
+        switch phase {
+        case .queued: pieces.append(String(localized: "In de wachtrij"))
+        case .preparing: pieces.append(String(localized: "Audio voorbereiden…"))
+        case .transcribing(let fraction?): pieces.append(String(localized: "Transcriberen… \(Int((fraction * 100).rounded()))%"))
+        case .transcribing(nil): pieces.append(String(localized: "Transcriberen…"))
+        }
+        if phase != .queued { pieces.append(SummaryProgress.elapsed(now.timeIntervalSince(startedAt))) }
+        return pieces.joined(separator: " · ")
+    }
+}
+
+public enum WhisperProgress {
+    /// whisper-cli with `-pp` writes lines such as "whisper_print_progress_callback: progress =  45%" to stderr.
+    public static func fraction(fromLine line: String) -> Double? {
+        guard let range = line.range(of: "progress ="),
+              let percent = Int(line[range.upperBound...].trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "%")))
+        else { return nil }
+        return Double(percent) / 100
+    }
+}

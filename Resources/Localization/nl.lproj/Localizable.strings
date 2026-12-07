@@ -13,7 +13,6 @@
 "Algemeen" = "Algemeen";
 "Andere (OpenAI-compatibel)" = "Andere (OpenAI-compatibel)";
 "Anderen" = "Anderen";
-"Anderen transcriberen" = "Anderen transcriberen";
 "Automatisch" = "Automatisch";
 "Automatisch bijwerken" = "Automatisch bijwerken";
 "Basis-URL" = "Basis-URL";
@@ -54,7 +53,6 @@
 "Het model gaf een leeg antwoord." = "Het model gaf een leeg antwoord.";
 "Het model laadde niet binnen 2 minuten" = "Het model laadde niet binnen 2 minuten";
 "Ik" = "Ik";
-"Ik transcriberen" = "Ik transcriberen";
 "In de wachtrij" = "In de wachtrij";
 "Installeer %@" = "Installeer %@";
 "Instellingen" = "Instellingen";
@@ -105,7 +103,6 @@
 "Providers" = "Providers";
 "Samenvatten" = "Samenvatten";
 "Samenvatting" = "Samenvatting";
-"Samenvatting maken" = "Samenvatting maken";
 "Snel, goed in Nederlands en Engels" = "Snel, goed in Nederlands en Engels";
 "Snel, goed in meerdere talen" = "Snel, goed in meerdere talen";
 "Snel, prima voor Engels" = "Snel, prima voor Engels";
@@ -178,5 +175,14 @@
 "De provider kent dit model niet. Controleer de model-ID." = "De provider kent dit model niet. Controleer de model-ID.";
 "De provider heeft een storing. Probeer het later opnieuw." = "De provider heeft een storing. Probeer het later opnieuw.";
 "Samenvatten mislukt (fout %lld)." = "Samenvatten mislukt (fout %lld).";
-"Deel %lld van %lld samenvatten" = "Deel %lld van %lld samenvatten";
-"Delen samenvoegen" = "Delen samenvoegen";
+"%@ (%lld van 2)" = "%@ (%lld van 2)";
+"Model laden (%@, %lldk context)…" = "Model laden (%@, %lldk context)…";
+"Transcript lezen… %lld%%" = "Transcript lezen… %lld%%";
+"Delen samenvoegen…" = "Delen samenvoegen…";
+"Samenvatting voorbereiden…" = "Samenvatting voorbereiden…";
+"Audio voorbereiden…" = "Audio voorbereiden…";
+"Transcriberen…" = "Transcriberen…";
+"Samenvatting schrijven… %lld woorden" = "Samenvatting schrijven… %lld woorden";
+"Deel %lld van %lld" = "Deel %lld van %lld";
+"Transcript lezen…" = "Transcript lezen…";
+"Transcriberen… %lld%%" = "Transcriberen… %lld%%";

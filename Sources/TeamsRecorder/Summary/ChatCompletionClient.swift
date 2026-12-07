@@ -2,17 +2,22 @@ import Foundation
 import OSLog
 import TeamsRecorderCore
 
-/// Calls an OpenAI-compatible `/chat/completions` endpoint: OpenRouter, OpenAI, Ollama or LM Studio.
+/// Calls an OpenAI-compatible `/chat/completions` endpoint with streaming: OpenRouter, OpenAI, Ollama, LM Studio or llama-server.
 struct ChatCompletionClient {
     let baseURL: URL
     let model: String
     /// Optional: local servers usually need none.
     let apiKey: String
+    /// llama-server reports how much of the prompt it has read; other servers may reject the unknown field.
+    var reportsPromptProgress = false
 
-    func complete(_ messages: [ChatMessage]) async throws -> String {
+    /// Streams the answer and calls `onEvent` for prompt progress and each piece of text. Returns the whole answer.
+    func complete(_ messages: [ChatMessage], onEvent: @MainActor (ChatStreamEvent) -> Void = { _ in }) async throws -> String {
         struct Body: Encodable {
             let model: String
             let messages: [ChatMessage]
+            let stream = true
+            let return_progress: Bool?
         }
 
         var request = URLRequest(url: baseURL.appendingPathComponent("chat/completions"))
@@ -22,16 +27,39 @@ struct ChatCompletionClient {
         if !apiKey.isEmpty {
             request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         }
-        request.httpBody = try JSONEncoder().encode(Body(model: model, messages: messages))
+        request.httpBody = try JSONEncoder().encode(
+            Body(model: model, messages: messages, return_progress: reportsPromptProgress ? true : nil)
+        )
 
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (bytes, response) = try await URLSession.shared.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let body = String(decoding: data.prefix(1000), as: UTF8.self)
-            Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "summary")
-                .error("Chat API returned HTTP \(status): \(body, privacy: .public)")
+            var body = ""
+            for try await line in bytes.lines where body.count < 1000 { body += line }
+            logger.error("Chat API returned HTTP \(status): \(body, privacy: .public)")
             throw ChatRequestError(status: status, body: body)
         }
-        return try ChatCompletionParser.content(from: data)
+
+        var answer = ""
+        for try await line in bytes.lines {
+            guard let event = ChatStreamParser.event(fromLine: line) else { continue }
+            switch event {
+            case .content(let text): answer += text
+            case .done: break
+            case .error(let message):
+                logger.error("Chat API error in stream: \(message, privacy: .public)")
+                throw ChatRequestError(status: 400, body: message)
+            case .promptProgress: break
+            }
+            await onEvent(event)
+            if event == .done { break }
+        }
+        let content = ChatCompletionParser.stripThinking(answer).trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !content.isEmpty else {
+            throw ChatCompletionParser.Failure(message: String(localized: "Het model gaf een leeg antwoord."))
+        }
+        return content
     }
+
+    private var logger: Logger { Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "summary") }
 }

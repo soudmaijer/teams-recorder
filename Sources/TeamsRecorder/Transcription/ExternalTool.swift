@@ -25,7 +25,8 @@ struct ExternalTool {
     }
 
     /// Runs the tool and returns its standard output. Throws with the error output when it fails.
-    func run(_ arguments: [String]) async throws -> Data {
+    /// `onErrorLine` gets each line on stderr while the tool runs, for progress.
+    func run(_ arguments: [String], onErrorLine: (@Sendable (String) -> Void)? = nil) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             let process = Process()
             process.executableURL = executable
@@ -34,10 +35,20 @@ struct ExternalTool {
             let errors = Pipe()
             process.standardOutput = output
             process.standardError = errors
+            let collected = ErrorCollector()
+            if let onErrorLine {
+                errors.fileHandleForReading.readabilityHandler = { handle in
+                    let data = handle.availableData
+                    collected.append(data)
+                    String(decoding: data, as: UTF8.self).split(whereSeparator: { $0 == "\n" || $0 == "\r" })
+                        .forEach { onErrorLine(String($0)) }
+                }
+            }
 
             process.terminationHandler = { process in
                 let outputData = output.fileHandleForReading.readDataToEndOfFile()
-                let errorData = errors.fileHandleForReading.readDataToEndOfFile()
+                errors.fileHandleForReading.readabilityHandler = nil
+                let errorData = collected.data + errors.fileHandleForReading.readDataToEndOfFile()
                 if process.terminationStatus == 0 {
                     continuation.resume(returning: outputData)
                 } else {
@@ -52,5 +63,20 @@ struct ExternalTool {
                 continuation.resume(throwing: error)
             }
         }
+    }
+}
+
+/// Keeps what a tool wrote to stderr while a handler reads it line by line.
+private final class ErrorCollector: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored = Data()
+
+    func append(_ data: Data) {
+        lock.lock(); stored.append(data); lock.unlock()
+    }
+
+    var data: Data {
+        lock.lock(); defer { lock.unlock() }
+        return stored
     }
 }
