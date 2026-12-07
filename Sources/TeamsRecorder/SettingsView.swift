@@ -22,7 +22,7 @@ struct SettingsView: View {
 
     private var general: some View {
         Form {
-            Section("Systeem") {
+            Section("App") {
                 Toggle("Start bij inloggen", isOn: Binding(
                     get: { launchAtLogin.isEnabled },
                     set: { launchAtLogin.setEnabled($0) }
@@ -30,10 +30,11 @@ struct SettingsView: View {
                 if let error = launchAtLogin.lastError {
                     Text(error).foregroundStyle(.red)
                 }
-                AccessibilityRow()
                 LanguageRow()
-                TextField("Jouw naam", text: $settings.myName, prompt: Text("Ik"))
+            }
+            Section("Opnemen") {
                 MicrophonePicker()
+                AccessibilityRow()
             }
             Section("Updates") {
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)
@@ -56,6 +57,10 @@ struct SettingsView: View {
             }
 
             Section("Sprekers") {
+                TextField("Jouw naam", text: $settings.myName, prompt: Text("Ik"))
+                Text("Staat in het transcript en de samenvatting in plaats van \"Ik\".")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Toggle("Andere deelnemers uit elkaar houden", isOn: $settings.transcription.detectsSpeakers)
                     .disabled(!hardware.isAppleSilicon)
                 Text("Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload.")
