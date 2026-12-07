@@ -210,6 +210,8 @@ final class RecordingController: ObservableObject {
         recording.metadata.endedAt = Date()
         save(recording)
         logger.info("Call ended, saved \(recording.id)")
+        let audioFiles = recording.audioFiles
+        Task.detached(priority: .utility) { AudioTrimmer.trim(audioFiles) }
         Notifier.show(String(localized: "Opname opgeslagen"), "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
         activeRecording = nil
         refreshRecordings()
