@@ -12,6 +12,8 @@ struct RecordingDetailView: View {
 
     @StateObject private var titleEditor: TitleEditor
     @StateObject private var audio: AudioFiles
+    /// The tab stays the same when you open another meeting.
+    @AppStorage("detailTab") private var selectedTab = DetailTab.details
 
     init(recording: Recording, isActive: Bool, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming) {
         self.recording = recording
@@ -33,14 +35,24 @@ struct RecordingDetailView: View {
                 if isActive {
                     Label("Deze meeting wordt nu opgenomen", systemImage: "record.circle.fill")
                         .foregroundStyle(.red)
+                    participants
                 } else {
-                    // Reading `revision` updates the delete button once a transcript is saved.
-                    AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
-                }
-                participants
-                if !isActive {
-                    TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, naming: naming)
-                    SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision)
+                    Picker("Weergave", selection: $selectedTab) {
+                        ForEach(DetailTab.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    switch selectedTab {
+                    case .details:
+                        // Reading `revision` updates the delete button once a transcript is saved.
+                        AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
+                        participants
+                    case .transcript:
+                        TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, naming: naming)
+                    case .summary:
+                        SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision)
+                    }
                 }
             }
             .padding(24)
@@ -148,5 +160,20 @@ private struct ParticipantRow: View {
 
     private var initials: String {
         participant.name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined().uppercased()
+    }
+}
+
+/// The three views of a meeting.
+enum DetailTab: String, CaseIterable, Identifiable {
+    case details, transcript, summary
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .details: "Meetingdetails"
+        case .transcript: "Transcript"
+        case .summary: "Samenvatting"
+        }
     }
 }

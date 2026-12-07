@@ -41,6 +41,7 @@ struct ChatCompletionClient {
         }
 
         var answer = ""
+        var finished = false
         for try await line in bytes.lines {
             guard let event = ChatStreamParser.event(fromLine: line) else { continue }
             switch event {
@@ -52,7 +53,12 @@ struct ChatCompletionClient {
             case .promptProgress: break
             }
             await onEvent(event)
-            if event == .done { break }
+            if event == .done { finished = true; break }
+        }
+        // A stream that stops without [DONE] was cut off, for example because the server stopped.
+        guard finished else {
+            logger.error("Chat stream ended without [DONE] after \(answer.count) characters")
+            throw ChatCompletionParser.Failure(message: String(localized: "De verbinding met het model viel weg. Probeer het opnieuw."))
         }
         let content = ChatCompletionParser.stripThinking(answer).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !content.isEmpty else {

@@ -29,7 +29,7 @@ final class LlamaServer {
             stop()
             try await start(model, file: file, contextSize: contextSize)
         }
-        scheduleIdleStop()
+        // No idle countdown while a summary runs: it can take longer than the timeout. `finishedRequest` starts it.
         return URL(string: "http://127.0.0.1:\(port)/v1")!
     }
 

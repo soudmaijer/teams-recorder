@@ -204,3 +204,6 @@
 "Uitgenodigd (%lld)" = "Invited (%lld)";
 "Sprak %@" = "Spoke %@";
 "Deelnemers" = "Participants";
+"De verbinding met het model viel weg. Probeer het opnieuw." = "The connection to the model was lost. Try again.";
+"Weergave" = "View";
+"Meetingdetails" = "Meeting details";

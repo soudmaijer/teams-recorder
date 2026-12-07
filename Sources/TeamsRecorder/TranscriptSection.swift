@@ -40,7 +40,7 @@ struct TranscriptSection: View {
                         }
                         .padding(.trailing, 12)
                     }
-                    .frame(maxHeight: 360)
+                    .frame(maxHeight: 600)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()

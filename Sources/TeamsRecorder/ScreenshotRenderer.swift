@@ -24,11 +24,17 @@ enum ScreenshotRenderer {
             let transcription = TranscriptionService(store: store, settings: settings, models: models)
             let summaries = SummaryService(store: store, settings: settings, models: models)
 
-            try render(
-                RecordingsView(controller: controller, transcription: transcription, summaries: summaries),
-                size: CGSize(width: 1180, height: 1150),
-                to: outputDirectory.appendingPathComponent("meetings.png")
-            )
+            // One picture per tab of the meeting view; the tab is read from UserDefaults like in the app.
+            let previousTab = UserDefaults.standard.string(forKey: "detailTab")
+            for (tab, file) in [(DetailTab.details, "meetings.png"), (.transcript, "transcript.png"), (.summary, "summary.png")] {
+                UserDefaults.standard.set(tab.rawValue, forKey: "detailTab")
+                try render(
+                    RecordingsView(controller: controller, transcription: transcription, summaries: summaries),
+                    size: CGSize(width: 1180, height: 820),
+                    to: outputDirectory.appendingPathComponent(file)
+                )
+            }
+            UserDefaults.standard.set(previousTab, forKey: "detailTab")
             try render(
                 SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries).transcriptionTab,
                 size: CGSize(width: 600, height: 620),

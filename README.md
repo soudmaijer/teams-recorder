@@ -2,7 +2,11 @@
 
 A native macOS menu bar app that records every Microsoft Teams call automatically, so you never forget to record or transcribe a meeting. Recordings stay on your Mac. Transcripts and summaries are made on demand, locally or with a remote provider of your choice.
 
-![Meeting overview with participants, transcript and summary](docs/screenshots/meetings.png)
+![Meeting details: recording and participants](docs/screenshots/meetings.png)
+
+| Transcript | Summary |
+|---|---|
+| ![Transcript with speaker names](docs/screenshots/transcript.png) | ![Summary with topics, decisions and action items](docs/screenshots/summary.png) |
 
 ## Features
 
