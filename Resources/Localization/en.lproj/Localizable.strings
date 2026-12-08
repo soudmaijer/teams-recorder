@@ -187,9 +187,7 @@
 "Kopiëren" = "Copy";
 "Kopieer naar het klembord" = "Copy to the clipboard";
 "Jouw naam" = "Your name";
-"Sprekers:" = "Speakers:";
 "Naam van de ander" = "Name of the other person";
-"Enter om te bewaren" = "Press Return to save";
 "Opgenomen door (\"Ik\"): %@" = "Recorded by (\"Me\"): %@";
 "Andere spreker (\"Anderen\"): %@" = "Other speaker (\"Others\"): %@";
 "Sprekers herkennen…" = "Recognizing speakers…";
@@ -264,3 +262,8 @@
 "Donker" = "Dark";
 "Licht" = "Light";
 "Thema" = "Theme";
+"Sprekers benoemen…" = "Name speakers…";
+"Sprekers benoemen" = "Name speakers";
+"Bewaren" = "Save";
+"Jij" = "You";
+"Je eigen naam staat in Instellingen." = "Your own name is in Settings.";

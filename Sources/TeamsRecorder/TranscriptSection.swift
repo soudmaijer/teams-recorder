@@ -29,7 +29,7 @@ struct TranscriptSection: View {
                     controls(hasTranscript: false)
                 }
                 if let transcript {
-                    SpeakerNamesRow(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
+                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -49,9 +49,14 @@ struct TranscriptSection: View {
                     .overlay(alignment: .topTrailing) {
                         CopyButton { transcript.markdown(names: names) }.padding(8)
                     }
-                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
                     // Under the transcript: once there is one, transcribing again is the exception.
-                    controls(hasTranscript: true)
+                    HStack {
+                        Button("Sprekers benoemen…") { options.isShowingSpeakers = true }
+                        controls(hasTranscript: true)
+                    }
+                    .sheet(isPresented: $options.isShowingSpeakers) {
+                        SpeakerNamesDialog(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
+                    }
                 }
             }
         }
@@ -112,6 +117,7 @@ final class TranscriptOptions: ObservableObject {
     /// Starts at the setting; a change only applies to this meeting.
     @Published var speakerThreshold: Double
     @Published var isShowingDialog = false
+    @Published var isShowingSpeakers = false
 
     init(choice: EngineChoice?, speakerThreshold: Double) {
         self.choice = choice
@@ -147,47 +153,56 @@ struct SpeakerNaming {
     let setSpeakerName: (Int, String) -> Void
 }
 
-/// "Sprekers: Stephan · [Jarno]", or one field per recognized speaker: names per meeting, yours in Settings.
-private struct SpeakerNamesRow: View {
-    let names: SpeakerNames
+/// Names the speakers of one meeting; your own name is in Settings.
+private struct SpeakerNamesDialog: View {
     let otherSpeakers: [Int]
     let naming: SpeakerNaming
+    @StateObject private var editor: SpeakerNamesEditor
+
+    init(names: SpeakerNames, otherSpeakers: [Int], naming: SpeakerNaming) {
+        self.otherSpeakers = otherSpeakers
+        self.naming = naming
+        _editor = StateObject(wrappedValue: SpeakerNamesEditor(names: names, otherSpeakers: otherSpeakers))
+    }
 
     var body: some View {
-        HStack(spacing: 8) {
-            Text("Sprekers:").foregroundStyle(.secondary)
-            Text(names.label(for: .me)).foregroundStyle(Color.accentColor)
+        StartDialog(title: String(localized: "Sprekers benoemen"), startTitle: String(localized: "Bewaren"), canStart: true, onStart: save) {
+            LabeledContent("Jij", value: editor.myName)
             if otherSpeakers.isEmpty {
-                NameField(initial: names.others ?? "", placeholder: Speaker.others.label, save: naming.setOthersName)
+                TextField(Speaker.others.label, text: $editor.others, prompt: Text(Speaker.others.label))
             } else {
                 ForEach(otherSpeakers, id: \.self) { number in
-                    NameField(initial: names.numbered[number] ?? "", placeholder: String(localized: "Spreker \(number)")) {
-                        naming.setSpeakerName(number, $0)
-                    }
+                    let label = String(localized: "Spreker \(number)")
+                    TextField(label, text: editor.binding(for: number), prompt: Text(label))
                 }
             }
-            Text("Enter om te bewaren").font(.caption).foregroundStyle(.secondary)
+            Text("Je eigen naam staat in Instellingen.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
-        .font(.callout)
+    }
+
+    private func save() {
+        if otherSpeakers.isEmpty {
+            naming.setOthersName(editor.others)
+        } else {
+            for number in otherSpeakers { naming.setSpeakerName(number, editor.numbered[number] ?? "") }
+        }
     }
 }
 
-/// A name you type and save with Return.
-private struct NameField: View {
-    let placeholder: String
-    let save: (String) -> Void
-    @StateObject private var editor: TitleEditor
+final class SpeakerNamesEditor: ObservableObject {
+    let myName: String
+    @Published var others: String
+    @Published var numbered: [Int: String]
 
-    init(initial: String, placeholder: String, save: @escaping (String) -> Void) {
-        self.placeholder = placeholder
-        self.save = save
-        _editor = StateObject(wrappedValue: TitleEditor(title: initial))
+    init(names: SpeakerNames, otherSpeakers: [Int]) {
+        myName = names.label(for: .me)
+        others = names.others ?? ""
+        numbered = names.numbered
     }
 
-    var body: some View {
-        TextField(placeholder, text: $editor.title, prompt: Text(placeholder))
-            .textFieldStyle(.roundedBorder)
-            .frame(width: 150)
-            .onSubmit { save(editor.title) }
+    func binding(for number: Int) -> Binding<String> {
+        Binding(get: { self.numbered[number] ?? "" }, set: { self.numbered[number] = $0 })
     }
 }

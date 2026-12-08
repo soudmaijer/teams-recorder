@@ -30,6 +30,7 @@ struct SummarySection: View {
                         .foregroundStyle(.secondary)
                 }
                 if let summary {
+                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
                     ScrollView {
                         MarkdownView(markdown: summary.markdown)
@@ -43,7 +44,6 @@ struct SummarySection: View {
                     .overlay(alignment: .topTrailing) {
                         CopyButton { summary.markdown }.padding(8)
                     }
-                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
                     // Under the summary: once there is one, summarizing again is the exception.
                     controls(hasSummary: true, hasTranscript: hasTranscript)
                 }
