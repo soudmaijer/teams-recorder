@@ -98,20 +98,25 @@ struct MarkdownView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(markdown.components(separatedBy: "\n").enumerated()), id: \.offset) { _, line in
-                lineView(line)
+            ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
+                lineView(line, isFirst: index == 0)
             }
         }
         .textSelection(.enabled)
     }
 
+    /// Without leading blank lines, so the first heading starts at the top like the transcript.
+    private var lines: [String] {
+        Array(markdown.components(separatedBy: "\n").drop { $0.trimmingCharacters(in: .whitespaces).isEmpty })
+    }
+
     @ViewBuilder
-    private func lineView(_ line: String) -> some View {
+    private func lineView(_ line: String, isFirst: Bool) -> some View {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix("#") {
             Text(inline(trimmed.drop(while: { $0 == "#" }).trimmingCharacters(in: .whitespaces)))
                 .font(.headline)
-                .padding(.top, 8)
+                .padding(.top, isFirst ? 0 : 8)
         } else if trimmed.hasPrefix("- ") || trimmed.hasPrefix("* ") {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text("•")
