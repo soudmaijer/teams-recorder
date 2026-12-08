@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
+import TeamsRecorderCore
 
 /// Shows the window with the recordings when you open the app yourself, for example from Spotlight.
 /// A menu bar app has no Dock icon, so without this, opening it again would show nothing.
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         ThemeRow.apply()
+        if DockPreference.stored() { NSApp.setActivationPolicy(.regular) }
         guard !launchedInBackground else { return }
         // Wait for the scenes, so the window can be opened.
         DispatchQueue.main.async { RecordingsWindow.show() }

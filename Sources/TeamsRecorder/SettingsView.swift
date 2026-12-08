@@ -32,6 +32,7 @@ struct SettingsView: View {
                 if let error = launchAtLogin.lastError {
                     Text(error).foregroundStyle(.red)
                 }
+                DockRow()
                 LanguageRow()
                 ThemeRow()
             }
