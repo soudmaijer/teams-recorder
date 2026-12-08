@@ -9,27 +9,24 @@ public enum PermissionStatus: Equatable {
     case denied
 }
 
-/// What the button next to a permission does.
+/// What flipping the switch of a permission does. The switch always shows the real status.
 public enum PermissionAction: Equatable {
-    case none
     /// Ask macOS, which shows its prompt.
     case request
     /// Remove the stale entry, ask again and open System Settings (Accessibility after an update).
     case repair
+    /// Remove the app's entry, which turns the permission off.
+    case remove
     /// Open the permission's page in System Settings.
     case openSettings
 
-    /// Accessibility has no "not asked" state the app can see: anything but granted needs a repair.
-    public static func forAccessibility(_ status: PermissionStatus) -> PermissionAction {
-        status == .granted ? .none : .repair
+    /// The app can remove its own Accessibility entry; turning on always repairs, because a stale entry looks the same.
+    public static func forAccessibility(turningOn: Bool) -> PermissionAction {
+        turningOn ? .repair : .remove
     }
 
-    /// macOS shows the notification prompt only once; after a refusal only System Settings helps.
-    public static func forNotifications(_ status: PermissionStatus) -> PermissionAction {
-        switch status {
-        case .granted: .none
-        case .notAsked: .request
-        case .denied: .openSettings
-        }
+    /// macOS shows the notification prompt only once. After that, and to turn notifications off, only System Settings helps.
+    public static func forNotifications(turningOn: Bool, status: PermissionStatus) -> PermissionAction {
+        turningOn && status == .notAsked ? .request : .openSettings
     }
 }

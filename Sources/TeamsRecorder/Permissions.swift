@@ -33,8 +33,9 @@ final class PermissionsState: ObservableObject {
 
     func perform(_ action: PermissionAction, for permission: SystemSettingsPane) {
         switch action {
-        case .none:
-            break
+        case .remove:
+            TeamsWindowReader.removeAccess()
+            refresh()
         case .request:
             Task {
                 _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
@@ -72,63 +73,30 @@ enum SystemSettingsPane {
     }
 }
 
-/// The "Toestemmingen" section in Settings → Algemeen.
+/// The "Toestemmingen" section in Settings → Algemeen. Each switch follows the real status:
+/// flipping it asks macOS or opens System Settings, and the switch moves once the status changes.
 struct PermissionsSection: View {
     @StateObject private var state = PermissionsState()
 
     var body: some View {
         Section("Toestemmingen") {
-            PermissionRow(
-                title: String(localized: "Toegankelijkheid"),
-                explanation: String(localized: "Leest de titel en deelnemers van ad-hoc calls uit het Teams-venster. Na een update moet je dit soms opnieuw aanzetten."),
-                status: state.accessibility,
-                action: PermissionAction.forAccessibility(state.accessibility),
-                perform: { state.perform($0, for: .accessibility) }
-            )
-            PermissionRow(
-                title: String(localized: "Meldingen"),
-                explanation: String(localized: "Meldt het begin en einde van een opname en nieuwe updates."),
-                status: state.notifications,
-                action: PermissionAction.forNotifications(state.notifications),
-                perform: { state.perform($0, for: .notifications) }
-            )
+            Toggle(isOn: Binding(
+                get: { state.accessibility == .granted },
+                set: { state.perform(PermissionAction.forAccessibility(turningOn: $0), for: .accessibility) }
+            )) {
+                Text("Toegankelijkheid")
+                Text("Leest de titel en deelnemers van ad-hoc calls uit het Teams-venster. Na een update moet je dit soms opnieuw aanzetten.")
+            }
+            Toggle(isOn: Binding(
+                get: { state.notifications == .granted },
+                set: { state.perform(PermissionAction.forNotifications(turningOn: $0, status: state.notifications), for: .notifications) }
+            )) {
+                Text("Meldingen")
+                Text("Meldt het begin en einde van een opname en nieuwe updates.")
+            }
         }
         .onAppear { state.startWatching() }
         .onDisappear { state.stopWatching() }
-    }
-}
-
-private struct PermissionRow: View {
-    let title: String
-    let explanation: String
-    let status: PermissionStatus
-    let action: PermissionAction
-    let perform: (PermissionAction) -> Void
-
-    var body: some View {
-        HStack(alignment: .firstTextBaseline) {
-            Image(systemName: status == .granted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                .foregroundStyle(status == .granted ? .green : .orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                Text(explanation).font(.caption).foregroundStyle(.secondary)
-            }
-            Spacer()
-            if let label = Self.label(action) {
-                Button(label) { perform(action) }
-            } else {
-                Text("Aan").foregroundStyle(.secondary)
-            }
-        }
-    }
-
-    private static func label(_ action: PermissionAction) -> String? {
-        switch action {
-        case .none: nil
-        case .request: String(localized: "Aanzetten")
-        case .repair: String(localized: "Herstellen")
-        case .openSettings: String(localized: "Open Systeeminstellingen")
-        }
     }
 }
 

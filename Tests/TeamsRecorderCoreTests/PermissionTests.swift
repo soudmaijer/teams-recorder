@@ -2,15 +2,17 @@ import Testing
 @testable import TeamsRecorderCore
 
 struct PermissionTests {
-    @Test func accessibilityNeedsRepairUnlessGranted() {
-        #expect(PermissionAction.forAccessibility(.granted) == .none)
-        #expect(PermissionAction.forAccessibility(.denied) == .repair)
-        #expect(PermissionAction.forAccessibility(.notAsked) == .repair)
+    @Test func accessibilitySwitchRepairsOrRemoves() {
+        #expect(PermissionAction.forAccessibility(turningOn: true) == .repair)
+        #expect(PermissionAction.forAccessibility(turningOn: false) == .remove)
     }
 
     @Test func notificationsAskOnceThenOpenSettings() {
-        #expect(PermissionAction.forNotifications(.granted) == .none)
-        #expect(PermissionAction.forNotifications(.notAsked) == .request)
-        #expect(PermissionAction.forNotifications(.denied) == .openSettings)
+        #expect(PermissionAction.forNotifications(turningOn: true, status: .notAsked) == .request)
+        #expect(PermissionAction.forNotifications(turningOn: true, status: .denied) == .openSettings)
+    }
+
+    @Test func notificationsTurnOffInSystemSettings() {
+        #expect(PermissionAction.forNotifications(turningOn: false, status: .granted) == .openSettings)
     }
 }

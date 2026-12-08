@@ -345,9 +345,6 @@
 "Leest de titel en deelnemers van ad-hoc calls uit het Teams-venster. Na een update moet je dit soms opnieuw aanzetten." = "Reads the title and participants of ad-hoc calls from the Teams window. After an update you may need to turn this on again.";
 "Meldingen" = "Notifications";
 "Meldt het begin en einde van een opname en nieuwe updates." = "Notifies you when a recording starts and ends, and about new updates.";
-"Aan" = "On";
-"Aanzetten" = "Turn on";
 "Herstellen" = "Repair";
-"Open Systeeminstellingen" = "Open System Settings";
 "Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit." = "The meeting title and participants cannot be read from Teams: Accessibility is off.";
 "Toon in Dock" = "Show in Dock";
