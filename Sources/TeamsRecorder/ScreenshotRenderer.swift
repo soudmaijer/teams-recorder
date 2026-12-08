@@ -41,6 +41,14 @@ enum ScreenshotRenderer {
                 size: CGSize(width: 600, height: 620),
                 to: outputDirectory.appendingPathComponent("settings.png")
             )
+            let graphAccount = GraphAccount(persistent: false)
+            graphAccount.tenant = "contoso.onmicrosoft.com"
+            graphAccount.clientID = "3f2a9c1e-7b4d-4e8a-9c61-2d5f8e0b7a14"   // made-up demo ID
+            try render(
+                OutlookTeamsTab(account: graphAccount),
+                size: CGSize(width: 600, height: 620),
+                to: outputDirectory.appendingPathComponent("outlook-teams.png")
+            )
             let channels = LiveChannels()
             channels.teams = ChannelState(deviceName: "AirPods Pro", sampleRate: 16_000, level: 0.7)
             channels.microphone = ChannelState(deviceName: "AirPods Pro", sampleRate: 24_000, level: 0.25)
