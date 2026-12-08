@@ -13,7 +13,9 @@ struct TranscriptionProgressTests {
 
     @Test func textShowsTrackPhaseAndElapsedTime() {
         let progress = TranscriptionProgress(phase: .transcribing(fraction: 0.454), speaker: .others, startedAt: start)
-        #expect(progress.text(at: start + 72) == "Anderen (1 van 2) · Transcriberen… 45% · 1:12")
+        // The percentage is over both tracks, like the bar: 45% of the first track is 23% in total.
+        #expect(progress.text(at: start + 72) == "Anderen (1 van 2) · Transcriberen… 23% · 1:12")
+        #expect(TranscriptionProgress(phase: .transcribing(fraction: 0.5), speaker: .me, startedAt: start).text(at: start) == "Ik (2 van 2) · Transcriberen… 75% · 0:00")
         #expect(TranscriptionProgress(phase: .queued, startedAt: start).text(at: start + 5) == "In de wachtrij")
     }
 

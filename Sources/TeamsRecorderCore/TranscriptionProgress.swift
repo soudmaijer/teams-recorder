@@ -27,7 +27,7 @@ public struct TranscriptionProgress: Equatable, Sendable {
         return (speaker == .others ? 0 : 0.5) + min(max(fraction, 0), 1) / 2
     }
 
-    /// "Anderen (1 van 2) · Transcriberen… 45% · 1:12"
+    /// "Anderen (1 van 2) · Transcriberen… 45% · 1:12", the percentage over both tracks.
     public func text(at now: Date) -> String {
         var pieces: [String] = []
         if let speaker {
@@ -37,7 +37,8 @@ public struct TranscriptionProgress: Equatable, Sendable {
         switch phase {
         case .queued: pieces.append(String(localized: "In de wachtrij"))
         case .preparing: pieces.append(String(localized: "Audio voorbereiden…"))
-        case .transcribing(let fraction?): pieces.append(String(localized: "Transcriberen… \(Int((fraction * 100).rounded()))%"))
+        // The total over both tracks, like the progress bar: not the current track alone.
+        case .transcribing(let trackFraction?): pieces.append(String(localized: "Transcriberen… \(Int(((fraction ?? trackFraction) * 100).rounded()))%"))
         case .transcribing(nil): pieces.append(String(localized: "Transcriberen…"))
         case .recognizingSpeakers: pieces.append(String(localized: "Sprekers herkennen…"))
         }

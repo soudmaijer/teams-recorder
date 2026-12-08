@@ -36,6 +36,11 @@ struct ExternalTool {
             process.standardOutput = output
             process.standardError = errors
             let collected = ErrorCollector()
+            // Read stdout while the tool runs: a full pipe (64 KB) blocks the tool, and it would wait for us forever.
+            let collectedOutput = ErrorCollector()
+            output.fileHandleForReading.readabilityHandler = { handle in
+                collectedOutput.append(handle.availableData)
+            }
             if let onErrorLine {
                 errors.fileHandleForReading.readabilityHandler = { handle in
                     let data = handle.availableData
@@ -46,7 +51,8 @@ struct ExternalTool {
             }
 
             process.terminationHandler = { process in
-                let outputData = output.fileHandleForReading.readDataToEndOfFile()
+                output.fileHandleForReading.readabilityHandler = nil
+                let outputData = collectedOutput.data + output.fileHandleForReading.readDataToEndOfFile()
                 errors.fileHandleForReading.readabilityHandler = nil
                 let errorData = collected.data + errors.fileHandleForReading.readDataToEndOfFile()
                 if process.terminationStatus == 0 {
@@ -66,7 +72,7 @@ struct ExternalTool {
     }
 }
 
-/// Keeps what a tool wrote to stderr while a handler reads it line by line.
+/// Keeps what a tool wrote while a handler reads it.
 private final class ErrorCollector: @unchecked Sendable {
     private let lock = NSLock()
     private var stored = Data()
