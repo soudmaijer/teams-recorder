@@ -4,12 +4,16 @@ import Foundation
 /// but accept only a `http://localhost` redirect or the device code flow.
 public enum GraphApp: String, CaseIterable, Sendable {
     case graphCommandLineTools
+    /// A fallback for organizations that block Graph Command Line Tools: the app signs in as Office.
+    /// Only the device code flow works; Office has no loopback or msauth redirect.
+    case office
     case custom
 
     /// Nil for `custom`: the user enters the client ID.
     public var presetClientID: String? {
         switch self {
         case .graphCommandLineTools: "14d82eec-204b-4c2f-b7e8-296a70dab67e"
+        case .office: "d3590ed6-52b3-4102-aeff-aad2292ab01c"
         case .custom: nil
         }
     }
@@ -64,8 +68,18 @@ public struct GraphSignInSetup: Equatable, Sendable {
     }
 
     /// The embedded window uses the msauth redirect, which only an own app registration can have.
+    /// Microsoft Office has no loopback redirect either, so it signs in only with the device code flow.
     public static func isAvailable(_ method: GraphSignInMethod, for app: GraphApp) -> Bool {
-        method != .embedded || app == .custom
+        switch app {
+        case .office: return method == .deviceCode
+        case .custom: return true
+        case .graphCommandLineTools: return method != .embedded
+        }
+    }
+
+    /// The sign-in method to fall back to when the chosen one does not fit the app.
+    public static func defaultMethod(for app: GraphApp) -> GraphSignInMethod {
+        app == .office ? .deviceCode : .browser
     }
 
     /// Why sign-in cannot start, or nil.
@@ -74,7 +88,9 @@ public struct GraphSignInSetup: Equatable, Sendable {
             return String(localized: "Er is geen tenant gevonden in de instellingen van Microsoft Office. Kies Automatisch via account.")
         }
         if !Self.isAvailable(method, for: app) {
-            return String(localized: "Venster in de app werkt alleen met een eigen app-registratie. Kies Browser of Device code.")
+            return app == .office
+                ? String(localized: "Microsoft Office werkt alleen met Device code. Die methode is gekozen.")
+                : String(localized: "Venster in de app werkt alleen met een eigen app-registratie. Kies Browser of Device code.")
         }
         return GraphAuthConfig.problem(tenant: tenant, clientID: clientID)
     }

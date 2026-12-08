@@ -17,7 +17,7 @@ final class GraphAccount: NSObject, ObservableObject {
     @Published var app: GraphApp {
         didSet {
             choiceChanged(app.rawValue, key: "graphApp", signsOut: app != oldValue)
-            if !GraphSignInSetup.isAvailable(method, for: app) { method = .browser }
+            if !GraphSignInSetup.isAvailable(method, for: app) { method = GraphSignInSetup.defaultMethod(for: app) }
         }
     }
     @Published var customClientID: String {
@@ -283,6 +283,7 @@ final class GraphAccount: NSObject, ObservableObject {
     static func title(_ app: GraphApp) -> String {
         switch app {
         case .graphCommandLineTools: "Graph Command Line Tools"
+        case .office: String(localized: "Microsoft Office (fallback)")
         case .custom: String(localized: "Eigen app-registratie")
         }
     }

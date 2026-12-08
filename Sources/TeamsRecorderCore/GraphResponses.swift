@@ -39,6 +39,8 @@ public struct GraphError: Error, Equatable, Sendable {
             return String(localized: "De app-registratie is geen public client. Zet Allow public client flows aan onder Authentication.")
         case "AADSTS50020", "AADSTS90072":
             return String(localized: "Dit account bestaat niet in deze tenant. Kies bij Tenant Automatisch via account.")
+        case "AADSTS50105":
+            return String(localized: "Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app.")
         case "AADSTS53003":
             return String(localized: "Je organisatie eist een geregistreerd apparaat (Conditional Access). Kies Browser als aanmeldmethode op een Mac die je organisatie beheert.")
         case "AADSTS50199":

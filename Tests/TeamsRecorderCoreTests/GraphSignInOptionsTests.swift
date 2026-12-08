@@ -13,6 +13,25 @@ struct GraphSignInOptionsTests {
         #expect(GraphApp.custom.presetClientID == nil)
     }
 
+    @Test func officeIsAFallbackClientUsingDeviceCodeOnly() {
+        #expect(GraphApp.office.presetClientID == "d3590ed6-52b3-4102-aeff-aad2292ab01c")
+        #expect(GraphSignInSetup.isAvailable(.deviceCode, for: .office))
+        #expect(!GraphSignInSetup.isAvailable(.browser, for: .office))
+        #expect(!GraphSignInSetup.isAvailable(.embedded, for: .office))
+        #expect(GraphSignInSetup.defaultMethod(for: .office) == .deviceCode)
+        #expect(GraphSignInSetup.defaultMethod(for: .graphCommandLineTools) == .browser)
+    }
+
+    @Test func officeWithBrowserReportsItNeedsDeviceCode() {
+        let setup = GraphSignInSetup(app: .office, method: .browser)
+        #expect(setup.problem != nil)
+        #expect(setup.config == nil)
+    }
+
+    @Test func officeWithDeviceCodeIsReady() {
+        #expect(GraphSignInSetup(app: .office, method: .deviceCode).config?.clientID == "d3590ed6-52b3-4102-aeff-aad2292ab01c")
+    }
+
     @Test func teamsClientIsNotOffered() {
         #expect(!GraphApp.allCases.contains { $0.presetClientID?.hasPrefix("1fec8e78") == true })
     }
@@ -74,9 +93,11 @@ struct GraphSignInOptionsTests {
     @Test func embeddedWindowOnlyWithOwnAppRegistration() {
         #expect(GraphSignInSetup.isAvailable(.embedded, for: .custom))
         #expect(!GraphSignInSetup.isAvailable(.embedded, for: .graphCommandLineTools))
-        for method in [GraphSignInMethod.browser, .deviceCode] {
-            for app in GraphApp.allCases { #expect(GraphSignInSetup.isAvailable(method, for: app)) }
-        }
+        // Device code fits every app; browser fits all but Office.
+        for app in GraphApp.allCases { #expect(GraphSignInSetup.isAvailable(.deviceCode, for: app)) }
+        #expect(GraphSignInSetup.isAvailable(.browser, for: .graphCommandLineTools))
+        #expect(GraphSignInSetup.isAvailable(.browser, for: .custom))
+        #expect(!GraphSignInSetup.isAvailable(.browser, for: .office))
     }
 
     @Test func embeddedWindowWithPresetCannotSignIn() {

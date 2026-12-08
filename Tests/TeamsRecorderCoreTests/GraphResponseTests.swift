@@ -112,6 +112,7 @@ struct GraphErrorExplanationTests {
             "AADSTS90072": "Automatisch via account",
             "AADSTS70020": "verlopen",
             "AADSTS50199": "Browser",
+            "AADSTS50105": "Microsoft Office (fallback)",
         ]
         for (code, phrase) in cases {
             let error = GraphError(code: "invalid_grant", description: "\(code): something")

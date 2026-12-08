@@ -26,7 +26,7 @@ struct OutlookTeamsTab: View {
                         }
                     }
                 }
-                Text("Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.")
+                Text("Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
