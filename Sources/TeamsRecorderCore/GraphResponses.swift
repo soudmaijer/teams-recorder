@@ -28,7 +28,7 @@ public struct GraphError: Error, Equatable, Sendable {
         case "AADSTS90094", "AADSTS90008":
             return String(localized: "Alleen een beheerder mag toestemming geven voor deze rechten. Vraag een beheerder om admin consent, of kies een andere app.")
         case "AADSTS65002":
-            return String(localized: "Deze Microsoft-app mag geen Graph-token krijgen. Kies Graph Command Line Tools of Azure CLI.")
+            return String(localized: "Deze Microsoft-app mag geen Graph-token krijgen. Kies Graph Command Line Tools.")
         case "AADSTS50011":
             return String(localized: "De redirect-URI staat niet in de app-registratie. Voeg hem toe onder Authentication → Mobile and desktop applications.")
         case "AADSTS700016":
@@ -77,12 +77,34 @@ public struct GraphTokens: Equatable, Sendable {
     public let expiresIn: Int
     /// The permissions Microsoft granted, separated by spaces.
     public let scope: String?
+    /// The account that signed in, such as "Sanne de Boer <sanne@example.com>", from the ID token.
+    public var account: String?
 
-    public init(accessToken: String, refreshToken: String?, expiresIn: Int, scope: String? = nil) {
+    public init(accessToken: String, refreshToken: String?, expiresIn: Int, scope: String? = nil, account: String? = nil) {
         self.accessToken = accessToken
         self.refreshToken = refreshToken
         self.expiresIn = expiresIn
         self.scope = scope
+        self.account = account
+    }
+
+    /// Name and user name in the payload of an ID token. Only shown, so the signature is not checked.
+    public static func account(fromIDToken token: String) -> String? {
+        let parts = token.split(separator: ".")
+        guard parts.count == 3 else { return nil }
+        var payload = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
+        guard let data = Data(base64Encoded: payload),
+              let claims = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        let name = claims["name"] as? String
+        let user = (claims["preferred_username"] as? String) ?? (claims["email"] as? String)
+        switch (name, user) {
+        case let (name?, user?): return "\(name) <\(user)>"
+        case let (name?, nil): return name
+        case let (nil, user?): return user
+        default: return nil
+        }
     }
 
     /// Parses a token endpoint response; an error body becomes a `GraphError`.
@@ -95,7 +117,8 @@ public struct GraphTokens: Equatable, Sendable {
         guard let access = json["access_token"] as? String, !access.isEmpty else {
             throw GraphError(code: "invalid_response", description: "no access_token")
         }
-        return GraphTokens(accessToken: access, refreshToken: json["refresh_token"] as? String, expiresIn: json["expires_in"] as? Int ?? 3600, scope: json["scope"] as? String)
+        return GraphTokens(accessToken: access, refreshToken: json["refresh_token"] as? String, expiresIn: json["expires_in"] as? Int ?? 3600, scope: json["scope"] as? String,
+                           account: (json["id_token"] as? String).flatMap(account(fromIDToken:)))
     }
 }
 
@@ -117,6 +140,8 @@ public struct GraphEvent: Equatable, Sendable {
     public let start: Date?
     public let attendeeCount: Int
     public let isOnlineMeeting: Bool
+    /// An all-day event: its start is midnight in UTC, not a time of day.
+    public var isAllDay: Bool = false
 
     public static func parseList(_ data: Data) throws -> [GraphEvent] {
         let json = try GraphResponse.object(data)
@@ -129,7 +154,8 @@ public struct GraphEvent: Equatable, Sendable {
                 subject: event["subject"] as? String ?? "",
                 start: (start?["dateTime"] as? String).flatMap(GraphResponse.date),
                 attendeeCount: (event["attendees"] as? [Any])?.count ?? 0,
-                isOnlineMeeting: event["isOnlineMeeting"] as? Bool ?? false
+                isOnlineMeeting: event["isOnlineMeeting"] as? Bool ?? false,
+                isAllDay: event["isAllDay"] as? Bool ?? false
             )
         }
     }
@@ -147,7 +173,7 @@ public enum GraphResponse {
         components.queryItems = [
             URLQueryItem(name: "startDateTime", value: format.string(from: start)),
             URLQueryItem(name: "endDateTime", value: format.string(from: end)),
-            URLQueryItem(name: "$select", value: "subject,start,attendees,isOnlineMeeting"),
+            URLQueryItem(name: "$select", value: "subject,start,isAllDay,attendees,isOnlineMeeting"),
             URLQueryItem(name: "$orderby", value: "start/dateTime"),
             URLQueryItem(name: "$top", value: "50"),
         ]

@@ -34,6 +34,8 @@ final class GraphAccount: NSObject, ObservableObject {
     }
     @Published private(set) var officeTenant: String?
     @Published private(set) var isSignedIn: Bool
+    /// The account that signed in, for example "Sanne de Boer <sanne@example.com>".
+    @Published private(set) var signedInAccount: String?
     @Published private(set) var isBusy = false
     @Published private(set) var status: String?
     @Published private(set) var error: String?
@@ -56,7 +58,9 @@ final class GraphAccount: NSObject, ObservableObject {
         let storedTenant = read("graphTenant") ?? ""
         customTenant = storedTenant == "organizations" ? "" : storedTenant
         method = read("graphMethod").flatMap(GraphSignInMethod.init(rawValue:)) ?? .browser
-        isSignedIn = persistent && KeychainStore.read(Self.refreshTokenAccount)?.isEmpty == false && read(Self.tokenClientIDKey) != nil
+        let signedIn = persistent && KeychainStore.read(Self.refreshTokenAccount)?.isEmpty == false && read(Self.tokenClientIDKey) != nil
+        isSignedIn = signedIn
+        signedInAccount = signedIn ? read("graphSignedInAccount") : nil
         super.init()
         if persistent { officeTenant = Self.detectOfficeTenant() }
     }
@@ -185,7 +189,9 @@ final class GraphAccount: NSObject, ObservableObject {
         if persistent {
             UserDefaults.standard.removeObject(forKey: Self.tokenClientIDKey)
             UserDefaults.standard.removeObject(forKey: Self.tokenTenantKey)
+            UserDefaults.standard.removeObject(forKey: "graphSignedInAccount")
         }
+        signedInAccount = nil
         accessToken = nil
         grantedScopes = nil
         isSignedIn = false
@@ -237,6 +243,10 @@ final class GraphAccount: NSObject, ObservableObject {
             UserDefaults.standard.set(config.clientID, forKey: Self.tokenClientIDKey)
             UserDefaults.standard.set(config.tenant, forKey: Self.tokenTenantKey)
         }
+        if let account = tokens.account {
+            signedInAccount = account
+            if persistent { UserDefaults.standard.set(account, forKey: "graphSignedInAccount") }
+        }
         isSignedIn = true
     }
 
@@ -263,7 +273,7 @@ final class GraphAccount: NSObject, ObservableObject {
         ]
         let time = Date.FormatStyle(date: .omitted, time: .shortened)
         for event in events.prefix(8) {
-            let start = event.start.map { $0.formatted(time) } ?? "?"
+            let start = event.isAllDay ? String(localized: "Hele dag") : event.start.map { $0.formatted(time) } ?? "?"
             let online = event.isOnlineMeeting ? " · Teams" : ""
             lines.append("\(start)  \(event.subject) · \(String(localized: "\(event.attendeeCount) deelnemers"))\(online)")
         }
@@ -273,7 +283,6 @@ final class GraphAccount: NSObject, ObservableObject {
     static func title(_ app: GraphApp) -> String {
         switch app {
         case .graphCommandLineTools: "Graph Command Line Tools"
-        case .azureCLI: "Azure CLI"
         case .custom: String(localized: "Eigen app-registratie")
         }
     }

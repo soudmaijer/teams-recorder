@@ -10,7 +10,6 @@ struct GraphSignInOptionsTests {
 
     @Test func presetsAreMicrosoftFirstPartyClients() {
         #expect(GraphApp.graphCommandLineTools.presetClientID == "14d82eec-204b-4c2f-b7e8-296a70dab67e")
-        #expect(GraphApp.azureCLI.presetClientID == "04b07795-8ddb-461a-bbee-02f9e1bf7b46")
         #expect(GraphApp.custom.presetClientID == nil)
     }
 
@@ -40,8 +39,8 @@ struct GraphSignInOptionsTests {
     }
 
     @Test func presetIgnoresTheCustomClientID() {
-        let setup = GraphSignInSetup(app: .azureCLI, customClientID: "not-a-guid")
-        #expect(setup.config?.clientID == "04b07795-8ddb-461a-bbee-02f9e1bf7b46")
+        let setup = GraphSignInSetup(app: .graphCommandLineTools, customClientID: "not-a-guid")
+        #expect(setup.config?.clientID == "14d82eec-204b-4c2f-b7e8-296a70dab67e")
     }
 
     // MARK: Tenant
@@ -75,7 +74,6 @@ struct GraphSignInOptionsTests {
     @Test func embeddedWindowOnlyWithOwnAppRegistration() {
         #expect(GraphSignInSetup.isAvailable(.embedded, for: .custom))
         #expect(!GraphSignInSetup.isAvailable(.embedded, for: .graphCommandLineTools))
-        #expect(!GraphSignInSetup.isAvailable(.embedded, for: .azureCLI))
         for method in [GraphSignInMethod.browser, .deviceCode] {
             for app in GraphApp.allCases { #expect(GraphSignInSetup.isAvailable(method, for: app)) }
         }

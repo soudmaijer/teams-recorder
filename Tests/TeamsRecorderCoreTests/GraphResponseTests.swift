@@ -71,7 +71,7 @@ struct GraphResponseTests {
         let body = #"""
         {"value":[
           {"subject":"Sprint review","isOnlineMeeting":true,"start":{"dateTime":"2026-12-08T09:30:00.0000000","timeZone":"UTC"},"attendees":[{},{},{}]},
-          {"subject":"Focus","isOnlineMeeting":false,"start":{"dateTime":"2026-12-08T13:00:00.0000000","timeZone":"UTC"},"attendees":[]}
+          {"subject":"Focus","isOnlineMeeting":false,"isAllDay":true,"start":{"dateTime":"2026-12-08T13:00:00.0000000","timeZone":"UTC"},"attendees":[]}
         ]}
         """#
         let events = try GraphEvent.parseList(data(body))
@@ -79,6 +79,8 @@ struct GraphResponseTests {
         #expect(events[0].subject == "Sprint review")
         #expect(events[0].attendeeCount == 3)
         #expect(events[0].isOnlineMeeting)
+        #expect(!events[0].isAllDay)
+        #expect(events[1].isAllDay)
         #expect(events[0].start == ISO8601DateFormatter().date(from: "2026-12-08T09:30:00Z"))
         #expect(!events[1].isOnlineMeeting)
     }
@@ -127,5 +129,32 @@ struct GraphErrorExplanationTests {
     @Test func tokenResponseKeepsGrantedScopes() throws {
         let tokens = try GraphTokens.parse(Data(#"{"access_token":"at","scope":"User.Read Calendars.Read"}"#.utf8))
         #expect(tokens.scope == "User.Read Calendars.Read")
+    }
+}
+
+@Suite struct GraphIDTokenTests {
+    private func token(_ claims: String) -> String {
+        let payload = Data(claims.utf8).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
+        return "e30.\(payload).sig"
+    }
+
+    @Test func accountShowsNameAndUserName() {
+        #expect(GraphTokens.account(fromIDToken: token(#"{"name":"Sanne de Boer","preferred_username":"sanne@example.com"}"#)) == "Sanne de Boer <sanne@example.com>")
+    }
+
+    @Test func accountWithOnlyUserName() {
+        #expect(GraphTokens.account(fromIDToken: token(#"{"preferred_username":"sanne@example.com"}"#)) == "sanne@example.com")
+    }
+
+    @Test func malformedTokenGivesNoAccount() {
+        #expect(GraphTokens.account(fromIDToken: "not-a-jwt") == nil)
+        #expect(GraphTokens.account(fromIDToken: "a.!!!.c") == nil)
+        #expect(GraphTokens.account(fromIDToken: token(#"{"sub":"x"}"#)) == nil)
+    }
+
+    @Test func tokenResponseCarriesTheAccount() throws {
+        let body = #"{"access_token":"a","id_token":"\#(token(#"{"name":"Sanne de Boer","preferred_username":"sanne@example.com"}"#))"}"#
+        #expect(try GraphTokens.parse(Data(body.utf8)).account == "Sanne de Boer <sanne@example.com>")
     }
 }

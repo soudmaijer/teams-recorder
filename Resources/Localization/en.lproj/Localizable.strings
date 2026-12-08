@@ -305,7 +305,7 @@
 "De code is verlopen voordat je je aanmeldde. Start het aanmelden opnieuw." = "The code expired before you signed in. Start signing in again.";
 "Device code" = "Device code";
 "Deze ID staat in de instellingen van Microsoft Office. Hij kan van een andere organisatie zijn dan je account; kies dan Automatisch via account." = "This ID is in the Microsoft Office settings. It can belong to another organization than your account; in that case choose Automatic from account.";
-"Deze Microsoft-app mag geen Graph-token krijgen. Kies Graph Command Line Tools of Azure CLI." = "This Microsoft app cannot get a Graph token. Choose Graph Command Line Tools or Azure CLI.";
+"Deze Microsoft-app mag geen Graph-token krijgen. Kies Graph Command Line Tools." = "This Microsoft app cannot get a Graph token. Choose Graph Command Line Tools.";
 "Dit account bestaat niet in deze tenant. Kies bij Tenant Automatisch via account." = "This account does not exist in this tenant. Set Tenant to Automatic from account.";
 "Een aanmeldvenster in de app. Alleen voor een eigen app-registratie: de apps van Microsoft accepteren de redirect-URI van deze app niet." = "A sign-in window inside the app. Only for your own app registration: Microsoft's apps do not accept this app's redirect URI.";
 "Eigen app-registratie" = "Own app registration";
@@ -314,7 +314,7 @@
 "Er is nog geen toestemming voor de rechten van deze app. Geef zelf toestemming in het aanmeldvenster als je organisatie dat toestaat, of vraag een beheerder om toestemming (admin consent)." = "There is no consent yet for this app's permissions. Consent yourself in the sign-in window if your organization allows it, or ask an administrator for consent (admin consent).";
 "Er kwam binnen 5 minuten geen antwoord uit de browser. Probeer het opnieuw." = "No answer came from the browser within 5 minutes. Try again.";
 "Gevonden in Office" = "Found in Office";
-"Graph Command Line Tools en Azure CLI zijn apps van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Graph Command Line Tools and Azure CLI are Microsoft's own apps: you consent once to calendar access, if your organization allows it. With your own app registration (public client, permissions User.Read and Calendars.Read) your organization controls access itself.";
+"Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Graph Command Line Tools is Microsoft's own app: you consent once to calendar access, if your organization allows it. With your own app registration (public client, permissions User.Read and Calendars.Read) your organization controls access itself.";
 "Je organisatie eist een geregistreerd apparaat (Conditional Access). Kies Browser als aanmeldmethode op een Mac die je organisatie beheert." = "Your organization requires a registered device (Conditional Access). Choose Browser as the sign-in method on a Mac your organization manages.";
 "Je typt een code in op een webpagina van Microsoft, ook op een ander apparaat. Werkt niet als je organisatie een geregistreerd apparaat eist." = "You type a code on a Microsoft web page, on any device. Does not work if your organization requires a registered device.";
 "Klaar, je kunt dit tabblad sluiten." = "Done, you can close this tab.";
@@ -333,3 +333,5 @@
 "niet gevonden" = "not found";
 "Deze call toch opnemen" = "Record this call after all";
 "Call loopt, opname gestopt" = "Call running, recording stopped";
+"Hele dag" = "All day";
+"Aangemeld als %@" = "Signed in as %@";

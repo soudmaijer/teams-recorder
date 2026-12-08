@@ -4,14 +4,12 @@ import Foundation
 /// but accept only a `http://localhost` redirect or the device code flow.
 public enum GraphApp: String, CaseIterable, Sendable {
     case graphCommandLineTools
-    case azureCLI
     case custom
 
     /// Nil for `custom`: the user enters the client ID.
     public var presetClientID: String? {
         switch self {
         case .graphCommandLineTools: "14d82eec-204b-4c2f-b7e8-296a70dab67e"
-        case .azureCLI: "04b07795-8ddb-461a-bbee-02f9e1bf7b46"
         case .custom: nil
         }
     }
