@@ -114,7 +114,7 @@
 "Start bij inloggen" = "Start bij inloggen";
 "Starten van tap-opname" = "Starten van tap-opname";
 "Sterk in meerdere talen" = "Sterk in meerdere talen";
-"Stoppen" = "Stoppen";
+"Teams Recorder stoppen" = "Teams Recorder stoppen";
 "Suggesties" = "Suggesties";
 "Taal" = "Taal";
 "Teams Recorder bijgewerkt" = "Teams Recorder bijgewerkt";
@@ -237,3 +237,7 @@
 "App" = "App";
 "Opnemen" = "Opnemen";
 "Staat in het transcript en de samenvatting in plaats van \"Ik\"." = "Staat in het transcript en de samenvatting in plaats van \"Ik\".";
+"Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken." = "Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken.";
+"Over Teams Recorder" = "Over Teams Recorder";
+"Gemaakt door Stephan Oudmaijer" = "Gemaakt door Stephan Oudmaijer";
+"Problemen en ideeën melden op GitHub" = "Problemen en ideeën melden op GitHub";

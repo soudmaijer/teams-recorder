@@ -114,7 +114,7 @@
 "Start bij inloggen" = "Launch at login";
 "Starten van tap-opname" = "Starting tap recording";
 "Sterk in meerdere talen" = "Strong in multiple languages";
-"Stoppen" = "Quit";
+"Teams Recorder stoppen" = "Quit Teams Recorder";
 "Suggesties" = "Suggestions";
 "Taal" = "Language";
 "Teams Recorder bijgewerkt" = "Teams Recorder updated";
@@ -237,3 +237,7 @@
 "App" = "App";
 "Opnemen" = "Recording";
 "Staat in het transcript en de samenvatting in plaats van \"Ik\"." = "Shown in the transcript and the summary instead of \"Me\".";
+"Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken." = "A summary needs a transcript of the audio. Go to the Transcript tab to create one.";
+"Over Teams Recorder" = "About Teams Recorder";
+"Gemaakt door Stephan Oudmaijer" = "Made by Stephan Oudmaijer";
+"Problemen en ideeën melden op GitHub" = "Report problems and ideas on GitHub";

@@ -46,6 +46,7 @@ struct MenuContent: View {
             .disabled(updater.status == .checking)
         }
         Divider()
-        Button("Stoppen") { NSApp.terminate(nil) }
+        Button("Over Teams Recorder") { AboutPanel.show() }
+        Button("Teams Recorder stoppen") { NSApp.terminate(nil) }
     }
 }

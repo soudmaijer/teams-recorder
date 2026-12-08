@@ -132,7 +132,6 @@ struct RecordingDetailView: View {
                     Text("Uitgenodigd (\(metadata.participants.count))").font(.subheadline.bold()).foregroundStyle(.secondary)
                     if metadata.participants.isEmpty {
                         Text(metadata.isAdHoc ? String(localized: "Ad-hoc call: er is geen agenda-afspraak met deelnemers.") : String(localized: "Geen deelnemers bekend."))
-                            .foregroundStyle(.secondary)
                     } else {
                         ForEach(metadata.participants, id: \.self) { participant in
                             ParticipantRow(participant: participant, isOrganizer: participant == metadata.organizer)

@@ -33,10 +33,11 @@ struct SummarySection: View {
                     case nil:
                         summarizeButton(hasSummary: summary != nil)
                             .disabled(!hasTranscript)
-                        if !hasTranscript {
-                            Text("Maak eerst een transcript.").foregroundStyle(.secondary)
-                        }
                     }
+                }
+                if service.status[recording.id] == nil && !hasTranscript {
+                    Text("Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken.")
+                        .foregroundStyle(.secondary)
                 }
                 if let summary {
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
