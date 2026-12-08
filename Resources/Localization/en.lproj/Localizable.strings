@@ -34,7 +34,6 @@
 "Een externe server met een OpenAI-compatibele API. Welke modellen je per provider gebruikt, kies je in Transcriptie en Samenvatting." = "An external server with an OpenAI-compatible API. You choose which models you use per provider in Transcription and Summary.";
 "Eigen server (op je Mac of netwerk)" = "Own server (on your Mac or network)";
 "Engels" = "English";
-"Gebruikt Toegankelijkheid" = "Uses Accessibility";
 "Gedownload" = "Downloaded";
 "Geen app gevonden in de DMG" = "No app found in the DMG";
 "Geen audio gevonden voor dit spoor." = "No audio found for this track.";
@@ -120,7 +119,6 @@
 "Teams Recorder bijgewerkt" = "Teams Recorder updated";
 "Teams-call" = "Teams call";
 "Teams-calls worden automatisch opgenomen." = "Teams calls are recorded automatically.";
-"Titel van ad-hoc calls uit Teams lezen" = "Read the title of ad-hoc calls from Teams";
 "Toon in Finder" = "Show in Finder";
 "Transcriberen" = "Transcribe";
 "Transcript" = "Transcript";
@@ -140,7 +138,6 @@
 "Verwijderen van de opname mislukt: %@" = "Deleting the recording failed: %@";
 "Voeg een provider toe in het tabblad Providers." = "Add a provider in the Providers tab.";
 "Voeg toe" = "Add";
-"Vraagt Toegankelijkheid. Zet Teams Recorder daarna aan in Systeeminstellingen." = "Asks for Accessibility. Then turn on Teams Recorder in System Settings.";
 "Wacht op een Teams-call" = "Waiting for a Teams call";
 "Wijzigen mislukt: %@" = "Change failed: %@";
 "Zet Teams Recorder in de map Programma's om automatisch bij te werken." = "Put Teams Recorder in the Applications folder to update automatically.";
@@ -342,3 +339,14 @@
 "Microsoft Office (fallback)" = "Microsoft Office (fallback)";
 "Microsoft Office werkt alleen met Device code. Die methode is gekozen." = "Microsoft Office signs in only with Device code. That method is selected.";
 "Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app." = "Your organization allows this app only for assigned users. Try Microsoft Office (fallback), or ask IT for access to this app.";
+
+"Toestemmingen" = "Permissions";
+"Toegankelijkheid" = "Accessibility";
+"Leest de titel en deelnemers van ad-hoc calls uit het Teams-venster. Na een update moet je dit soms opnieuw aanzetten." = "Reads the title and participants of ad-hoc calls from the Teams window. After an update you may need to turn this on again.";
+"Meldingen" = "Notifications";
+"Meldt het begin en einde van een opname en nieuwe updates." = "Notifies you when a recording starts and ends, and about new updates.";
+"Aan" = "On";
+"Aanzetten" = "Turn on";
+"Herstellen" = "Repair";
+"Open Systeeminstellingen" = "Open System Settings";
+"Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit." = "The meeting title and participants cannot be read from Teams: Accessibility is off.";

@@ -37,8 +37,8 @@ struct SettingsView: View {
             }
             Section("Opnemen") {
                 MicrophonePicker()
-                AccessibilityRow()
             }
+            PermissionsSection()
             Section("Updates") {
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)
                 UpdateRow(updater: updater)

@@ -51,6 +51,7 @@ struct RecordingDetailView: View {
                             Button("Opname stoppen en verwijderen", role: .destructive, action: activeControls.discard)
                         }
                     }
+                    if recording.metadata.isAdHoc { AccessibilityWarning() }
                     LiveChannelsSection(channels: channels)
                     participants
                 } else {

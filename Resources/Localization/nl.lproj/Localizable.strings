@@ -34,7 +34,6 @@
 "Een externe server met een OpenAI-compatibele API. Welke modellen je per provider gebruikt, kies je in Transcriptie en Samenvatting." = "Een externe server met een OpenAI-compatibele API. Welke modellen je per provider gebruikt, kies je in Transcriptie en Samenvatting.";
 "Eigen server (op je Mac of netwerk)" = "Eigen server (op je Mac of netwerk)";
 "Engels" = "Engels";
-"Gebruikt Toegankelijkheid" = "Gebruikt Toegankelijkheid";
 "Gedownload" = "Gedownload";
 "Geen app gevonden in de DMG" = "Geen app gevonden in de DMG";
 "Geen audio gevonden voor dit spoor." = "Geen audio gevonden voor dit spoor.";
@@ -120,7 +119,6 @@
 "Teams Recorder bijgewerkt" = "Teams Recorder bijgewerkt";
 "Teams-call" = "Teams-call";
 "Teams-calls worden automatisch opgenomen." = "Teams-calls worden automatisch opgenomen.";
-"Titel van ad-hoc calls uit Teams lezen" = "Titel van ad-hoc calls uit Teams lezen";
 "Toon in Finder" = "Toon in Finder";
 "Transcriberen" = "Transcriberen";
 "Transcript" = "Transcript";
@@ -140,7 +138,6 @@
 "Verwijderen van de opname mislukt: %@" = "Verwijderen van de opname mislukt: %@";
 "Voeg een provider toe in het tabblad Providers." = "Voeg een provider toe in het tabblad Providers.";
 "Voeg toe" = "Voeg toe";
-"Vraagt Toegankelijkheid. Zet Teams Recorder daarna aan in Systeeminstellingen." = "Vraagt Toegankelijkheid. Zet Teams Recorder daarna aan in Systeeminstellingen.";
 "Wacht op een Teams-call" = "Wacht op een Teams-call";
 "Wijzigen mislukt: %@" = "Wijzigen mislukt: %@";
 "Zet Teams Recorder in de map Programma's om automatisch bij te werken." = "Zet Teams Recorder in de map Programma's om automatisch bij te werken.";
@@ -342,3 +339,14 @@
 "Microsoft Office werkt alleen met Device code. Die methode is gekozen." = "Microsoft Office werkt alleen met Device code. Die methode is gekozen.";
 "Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app." = "Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app.";
 "Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.";
+
+"Toestemmingen" = "Toestemmingen";
+"Toegankelijkheid" = "Toegankelijkheid";
+"Leest de titel en deelnemers van ad-hoc calls uit het Teams-venster. Na een update moet je dit soms opnieuw aanzetten." = "Leest de titel en deelnemers van ad-hoc calls uit het Teams-venster. Na een update moet je dit soms opnieuw aanzetten.";
+"Meldingen" = "Meldingen";
+"Meldt het begin en einde van een opname en nieuwe updates." = "Meldt het begin en einde van een opname en nieuwe updates.";
+"Aan" = "Aan";
+"Aanzetten" = "Aanzetten";
+"Herstellen" = "Herstellen";
+"Open Systeeminstellingen" = "Open Systeeminstellingen";
+"Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit." = "Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit.";
