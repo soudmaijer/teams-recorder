@@ -6,6 +6,7 @@ public enum TeamsWindowTitle {
         "", "microsoft teams", "teams", "chat", "activiteit", "activity", "agenda", "calendar",
         "oproepen", "calls", "bestanden", "files", "apps", "meldingen", "notifications",
         "deelnemen aan vergadering", "join meeting",
+        "compacte weergave van vergadering", "compact meeting view",
     ]
 
     /// The meeting title among the titles of the open Teams windows, if any.

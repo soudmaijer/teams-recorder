@@ -21,6 +21,11 @@ struct TeamsWindowTitleTests {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Join meeting | Microsoft Teams", "Klantoverleg"]) == "Klantoverleg")
     }
 
+    @Test func stripsCompactMeetingViewPrefix() {
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Compacte weergave van vergadering | Optie OV"]) == "Optie OV")
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Compact meeting view | Sprint review"]) == "Sprint review")
+    }
+
     @Test func oldAdHocRecordingDropsJoinScreenTitle() throws {
         let json = #"{"startedAt":0,"title":"Deelnemen aan vergadering","isAdHoc":true}"#
         let metadata = try JSONDecoder().decode(RecordingMetadata.self, from: Data(json.utf8))

@@ -50,4 +50,50 @@ enum TeamsWindowReader {
     static func meetingTitle() -> String? {
         TeamsWindowTitle.meetingTitle(from: windowTitles())
     }
+
+    /// The names of the other people in the call (excluding the user), read from the Teams video tiles.
+    /// Returns an empty array when Teams is not running or has no Accessibility access.
+    static func participantNames() -> [String] {
+        let labels = tileLabels()
+        return TeamsParticipants.otherNames(fromTileLabels: labels)
+    }
+
+    /// The accessibility descriptions of the Teams video tiles.
+    private static func tileLabels() -> [String] {
+        guard AXIsProcessTrusted(),
+              let teams = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
+        else { return [] }
+
+        let application = AXUIElementCreateApplication(teams.processIdentifier)
+        var labels: [String] = []
+        collectTileLabels(from: application, into: &labels, budget: 20_000, depth: 0)
+        return labels
+    }
+
+    /// Walks the accessibility tree and gathers the descriptions of the video tiles (AXImage).
+    private static func collectTileLabels(from element: AXUIElement, into labels: inout [String], budget: inout Int, depth: Int) {
+        guard budget > 0, depth < 60 else { return }
+        budget -= 1
+
+        var role: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, kAXRoleAttribute as CFString, &role)
+        if role as? String == kAXImageRole as String {
+            var description: CFTypeRef?
+            AXUIElementCopyAttributeValue(element, kAXDescriptionAttribute as CFString, &description)
+            if let text = description as? String, !text.isEmpty { labels.append(text) }
+        }
+
+        var children: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success,
+              let list = children as? [AXUIElement]
+        else { return }
+        for child in list {
+            collectTileLabels(from: child, into: &labels, budget: &budget, depth: depth + 1)
+        }
+    }
+
+    private static func collectTileLabels(from element: AXUIElement, into labels: inout [String], budget: Int, depth: Int) {
+        var remaining = budget
+        collectTileLabels(from: element, into: &labels, budget: &remaining, depth: depth)
+    }
 }

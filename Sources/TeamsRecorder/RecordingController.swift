@@ -158,6 +158,14 @@ final class RecordingController: ObservableObject {
         logger.info("Title from Teams window '\(title, privacy: .private)'")
         recording.metadata.title = title
         recording.metadata.callTitle = title
+        // No calendar match, so take the attendees from the Teams video tiles when the call has others.
+        if recording.metadata.invitees.isEmpty {
+            let names = TeamsWindowReader.participantNames()
+            if !names.isEmpty {
+                recording.metadata.invitees = names.map { Participant(name: $0) }
+                logger.info("Participants from Teams window: \(names.count, privacy: .public)")
+            }
+        }
         save(recording)
         activeRecording = recording
         refreshRecordings()
