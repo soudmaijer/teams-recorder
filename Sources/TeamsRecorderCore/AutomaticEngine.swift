@@ -10,6 +10,9 @@ public enum AutomaticEngine {
     public static let modelID = "auto"
     /// Below this detection probability the language counts as unknown.
     public static let minimumProbability = 0.7
+    /// Languages we let whisper be forced to. A detected code outside this set, even above the
+    /// threshold, falls back to whisper "auto": a wrong detection then cannot force a bad language.
+    static let trustedWhisperLanguages: Set<String> = ["nl", "en", "de", "fr", "es", "it", "pt", "da", "sv", "no"]
 
     public static var choice: EngineChoice { .local(modelID) }
 
@@ -47,13 +50,19 @@ public enum AutomaticEngine {
         }
     }
 
-    /// The plan for a track after detection. Nil means there was no usable speech or the detection failed.
+    /// The plan for a track after detection. A low probability, a failed detection, or a language we do
+    /// not trust falls back to whisper "auto", which lets whisper decide the language per segment.
     public static func plan(detected: DetectedLanguage?) -> TrackPlan {
         guard let detected, detected.probability >= minimumProbability else {
             return TrackPlan(engine: .whisper, languageCode: TranscriptionLanguage.automatic.rawValue)
         }
-        let english = detected.code == TranscriptionLanguage.english.rawValue
-        return TrackPlan(engine: english ? .parakeet : .whisper, languageCode: detected.code)
+        if detected.code == TranscriptionLanguage.english.rawValue {
+            return TrackPlan(engine: .parakeet, languageCode: detected.code)
+        }
+        guard trustedWhisperLanguages.contains(detected.code) else {
+            return TrackPlan(engine: .whisper, languageCode: TranscriptionLanguage.automatic.rawValue)
+        }
+        return TrackPlan(engine: .whisper, languageCode: detected.code)
     }
 }
 

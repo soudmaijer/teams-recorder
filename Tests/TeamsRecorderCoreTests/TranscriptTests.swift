@@ -18,7 +18,10 @@ struct TranscriptTests {
             RawSegment(start: 0, end: 1, text: " [BLANK_AUDIO]"),
             RawSegment(start: 1, end: 2, text: "(muziek)"),
             RawSegment(start: 2, end: 3, text: "  "),
-            RawSegment(start: 3, end: 4, text: "[Jan] zei dat (gisteren)"),
+            RawSegment(start: 3, end: 4, text: "***"),
+            RawSegment(start: 4, end: 5, text: "..."),
+            RawSegment(start: 5, end: 6, text: "- -"),
+            RawSegment(start: 6, end: 7, text: "[Jan] zei dat (gisteren)"),
         ]
         #expect(TranscriptMerger.merge(others: others, me: []).map(\.text) == ["[Jan] zei dat (gisteren)"])
     }

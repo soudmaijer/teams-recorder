@@ -35,10 +35,22 @@ struct LoopbackRedirectTests {
         }
     }
 
-    @Test func rejectsRequestWithOtherState() {
-        #expect(throws: GraphError(code: "state_mismatch", description: "")) {
-            try LoopbackRedirect.code(fromRequest: "GET /?code=abc&state=other HTTP/1.1\r\n\r\n", expectedState: "s1")
-        }
+    @Test func ignoresRequestWithOtherOrMissingState() throws {
+        // A wrong or missing state is not our redirect: keep waiting rather than fail a good sign-in.
+        #expect(try LoopbackRedirect.code(fromRequest: "GET /?code=abc&state=other HTTP/1.1\r\n\r\n", expectedState: "s1") == nil)
+        #expect(try LoopbackRedirect.code(fromRequest: "GET /?code=abc HTTP/1.1\r\n\r\n", expectedState: "s1") == nil)
+        #expect(try LoopbackRedirect.code(fromRequest: "GET /?error=x&state=other HTTP/1.1\r\n\r\n", expectedState: "s1") == nil)
+    }
+
+    @Test func ignoresRequestWithNonLoopbackHost() throws {
+        let head = "GET /?code=abc&state=s1 HTTP/1.1\r\nHost: evil.example.com\r\n\r\n"
+        #expect(try LoopbackRedirect.code(fromRequest: head, expectedState: "s1", host: "evil.example.com") == nil)
+    }
+
+    @Test func parsesCodeWithRawCharactersURLComponentsWouldReject() throws {
+        // A raw "|" or "+" in a value must not make the whole redirect unparseable.
+        let head = "GET /?code=a|b&state=s1 HTTP/1.1\r\n\r\n"
+        #expect(try LoopbackRedirect.code(fromRequest: head, expectedState: "s1") == "a|b")
     }
 
     @Test func rejectsRequestWithEmptyCode() {
@@ -90,13 +102,13 @@ struct LoopbackRedirectTests {
         #expect(try await code.value == "after")
     }
 
-    @Test func listenerRejectsStateMismatch() async throws {
+    @Test func listenerIgnoresStateMismatchAndKeepsWaiting() async throws {
         let server = try LoopbackRedirectServer(expectedState: "s1")
         let port = try await server.start()
         let code = Task { try await server.code(timeout: 10) }
-        let page = try await Self.get("http://127.0.0.1:\(port)/?code=abc&state=forged")
-        await #expect(throws: GraphError(code: "state_mismatch", description: "")) { try await code.value }
-        #expect(page.contains("niet gelukt"))
+        _ = try? await Self.get("http://127.0.0.1:\(port)/?code=abc&state=forged")
+        _ = try await Self.get("http://127.0.0.1:\(port)/?code=real&state=s1")
+        #expect(try await code.value == "real")
     }
 
     @Test func listenerTimesOut() async throws {

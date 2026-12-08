@@ -111,6 +111,15 @@ struct AutomaticEngineTests {
         #expect(AutomaticEngine.plan(detected: nil) == TrackPlan(engine: .whisper, languageCode: "auto"))
     }
 
+    @Test func untrustedLanguageFallsBackToWhisperAuto() {
+        // A confident but unlikely detection (e.g. Afrikaans on a Dutch speaker) must not be forced on whisper.
+        let fallback = TrackPlan(engine: .whisper, languageCode: "auto")
+        #expect(AutomaticEngine.plan(detected: DetectedLanguage(code: "af", probability: 0.99)) == fallback)
+        #expect(AutomaticEngine.plan(detected: DetectedLanguage(code: "cy", probability: 0.99)) == fallback)
+        // A trusted language is still forced.
+        #expect(AutomaticEngine.plan(detected: DetectedLanguage(code: "fr", probability: 0.99)) == TrackPlan(engine: .whisper, languageCode: "fr"))
+    }
+
     // MARK: Choices and default
 
     @Test func offersAutomaticFirstWhenBothEnginesArePresent() {

@@ -120,6 +120,12 @@ struct GraphErrorExplanationTests {
         }
     }
 
+    @Test func plainCodeExplainedWhenDescriptionAddsAnUnknownAadsts() {
+        // access_denied with an AADSTS number not in the list must still get the plain-code explanation.
+        let error = GraphError(code: "access_denied", description: "AADSTS65004: user declined")
+        #expect(error.explanation?.contains("afgebroken") == true)
+    }
+
     @Test func explainsCodesWithoutAadsts() {
         #expect(GraphError(code: "access_denied", description: "").explanation?.contains("afgebroken") == true)
         #expect(GraphError(code: "cancelled", description: "").explanation?.contains("afgebroken") == true)

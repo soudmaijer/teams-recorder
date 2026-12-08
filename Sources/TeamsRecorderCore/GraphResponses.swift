@@ -20,9 +20,15 @@ public struct GraphError: Error, Equatable, Sendable {
         description.split(whereSeparator: \.isNewline).first.map(String.init) ?? description
     }
 
-    /// What the user can do about it, when we know.
+    /// What the user can do about it, when we know. Tries the AADSTS number first, then the plain code,
+    /// so a code such as access_denied still matches when Microsoft adds an AADSTS number in the text.
     public var explanation: String? {
-        switch aadstsCode ?? code {
+        if let aadstsCode, let hit = Self.explanation(for: aadstsCode) { return hit }
+        return Self.explanation(for: code)
+    }
+
+    private static func explanation(for code: String) -> String? {
+        switch code {
         case "AADSTS65001", "consent_required":
             return String(localized: "Er is nog geen toestemming voor de rechten van deze app. Geef zelf toestemming in het aanmeldvenster als je organisatie dat toestaat, of vraag een beheerder om toestemming (admin consent).")
         case "AADSTS90094", "AADSTS90008":
@@ -49,8 +55,8 @@ public struct GraphError: Error, Equatable, Sendable {
             return String(localized: "De code is verlopen voordat je je aanmeldde. Start het aanmelden opnieuw.")
         case "authorization_declined":
             return String(localized: "Aanmelden is geweigerd in de browser.")
-        case "AADSTS70008", "AADSTS700082", "invalid_grant":
-            return String(localized: "De aanmelding is verlopen. Meld opnieuw aan.")
+        case "AADSTS70008", "AADSTS700082", "invalid_grant", "AADSTS50076", "AADSTS50079", "AADSTS50173", "interaction_required":
+            return String(localized: "De aanmelding is verlopen of vraagt een nieuwe bevestiging. Meld opnieuw aan.")
         case "access_denied", "cancelled":
             return String(localized: "Aanmelden is afgebroken.")
         case "timeout":

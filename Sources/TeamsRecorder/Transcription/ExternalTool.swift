@@ -38,61 +38,77 @@ struct ExternalTool {
 
     /// Runs the tool and returns both outputs, for tools that report results on stderr.
     func runCapturingBoth(_ arguments: [String], onErrorLine: (@Sendable (String) -> Void)? = nil) async throws -> Output {
-        try await withCheckedThrowingContinuation { continuation in
-            let process = Process()
-            process.executableURL = executable
-            process.arguments = arguments
-            let output = Pipe()
-            let errors = Pipe()
-            process.standardOutput = output
-            process.standardError = errors
-            let collected = ErrorCollector()
-            // Read stdout while the tool runs: a full pipe (64 KB) blocks the tool, and it would wait for us forever.
-            let collectedOutput = ErrorCollector()
-            output.fileHandleForReading.readabilityHandler = { handle in
-                collectedOutput.append(handle.availableData)
-            }
-            errors.fileHandleForReading.readabilityHandler = { handle in
-                let data = handle.availableData
-                collected.append(data)
-                guard let onErrorLine else { return }
-                String(decoding: data, as: UTF8.self).split(whereSeparator: { $0 == "\n" || $0 == "\r" })
-                    .forEach { onErrorLine(String($0)) }
-            }
+        let name = self.name
+        let executable = self.executable
+        return try await withCheckedThrowingContinuation { continuation in
+            // Run and drain off the calling thread: both pipes are read to EOF before the result is formed,
+            // so a full 64 KB pipe never blocks the tool and no final chunk is lost to a handler race.
+            DispatchQueue.global(qos: .utility).async {
+                let process = Process()
+                process.executableURL = executable
+                process.arguments = arguments
+                let output = Pipe()
+                let errors = Pipe()
+                process.standardOutput = output
+                process.standardError = errors
 
-            process.terminationHandler = { process in
-                output.fileHandleForReading.readabilityHandler = nil
-                let outputData = collectedOutput.data + output.fileHandleForReading.readDataToEndOfFile()
-                errors.fileHandleForReading.readabilityHandler = nil
-                let errorData = collected.data + errors.fileHandleForReading.readDataToEndOfFile()
+                do {
+                    try process.run()
+                } catch {
+                    return continuation.resume(throwing: error)
+                }
+
+                let group = DispatchGroup()
+                let readQueue = DispatchQueue(label: "ExternalTool.read", attributes: .concurrent)
+                let outputData = LockedData()
+                let errorData = LockedData()
+                group.enter()
+                readQueue.async {
+                    outputData.set(output.fileHandleForReading.readDataToEndOfFile())
+                    group.leave()
+                }
+                group.enter()
+                readQueue.async {
+                    errorData.set(Self.drainStderr(errors.fileHandleForReading, onErrorLine: onErrorLine))
+                    group.leave()
+                }
+                process.waitUntilExit()
+                group.wait()
+
+                let out = outputData.value, err = errorData.value
                 if process.terminationStatus == 0 {
-                    continuation.resume(returning: Output(standardOutput: outputData, standardError: errorData))
+                    continuation.resume(returning: Output(standardOutput: out, standardError: err))
                 } else {
-                    let message = String(decoding: errorData, as: UTF8.self)
-                        .split(separator: "\n").suffix(3).joined(separator: " ")
+                    let message = String(decoding: err, as: UTF8.self).split(separator: "\n").suffix(3).joined(separator: " ")
                     continuation.resume(throwing: Failure(tool: name, message: "exit \(process.terminationStatus): \(message)"))
                 }
             }
-            do {
-                try process.run()
-            } catch {
-                continuation.resume(throwing: error)
-            }
         }
+    }
+
+    /// Reads stderr to EOF and reports whole lines, carrying a line split across reads to the next chunk.
+    private static func drainStderr(_ handle: FileHandle, onErrorLine: (@Sendable (String) -> Void)?) -> Data {
+        var all = Data()
+        var pending = ""
+        while true {
+            let chunk = handle.availableData
+            if chunk.isEmpty { break }
+            all.append(chunk)
+            guard let onErrorLine else { continue }
+            pending += String(decoding: chunk, as: UTF8.self)
+            let parts = pending.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\n" || $0 == "\r" })
+            for line in parts.dropLast() where !line.isEmpty { onErrorLine(String(line)) }
+            pending = String(parts.last ?? "")
+        }
+        if let onErrorLine, !pending.isEmpty { onErrorLine(pending) }
+        return all
     }
 }
 
-/// Keeps what a tool wrote while a handler reads it.
-private final class ErrorCollector: @unchecked Sendable {
+/// A Data set once on a reader thread and read after the group completes.
+private final class LockedData: @unchecked Sendable {
     private let lock = NSLock()
     private var stored = Data()
-
-    func append(_ data: Data) {
-        lock.lock(); stored.append(data); lock.unlock()
-    }
-
-    var data: Data {
-        lock.lock(); defer { lock.unlock() }
-        return stored
-    }
+    func set(_ data: Data) { lock.lock(); stored = data; lock.unlock() }
+    var value: Data { lock.lock(); defer { lock.unlock() }; return stored }
 }

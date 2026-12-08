@@ -43,6 +43,8 @@ final class GraphAccount: NSObject, ObservableObject {
     @Published private(set) var deviceCode: GraphDeviceCode?
 
     private var accessToken: String?
+    /// When the access token stops being valid; nil when there is none.
+    private var accessTokenExpiry: Date?
     private var grantedScopes: String?
     private var session: ASWebAuthenticationSession?
     private var loopback: LoopbackRedirectServer?
@@ -84,12 +86,17 @@ final class GraphAccount: NSObject, ObservableObject {
     /// Saves a choice. Another app or tenant cannot use the stored refresh token, so it signs out.
     private func choiceChanged(_ value: String, key: String, signsOut: Bool) {
         if persistent { UserDefaults.standard.set(value, forKey: key) }
-        if signsOut && isSignedIn { signOut() }
+        if signsOut {
+            cancelSignIn()
+            if isSignedIn { signOut() }
+        }
     }
 
     // MARK: Sign-in
 
     func signIn() {
+        guard !isBusy else { return }
+        cancelSignIn()
         guard let config = setup.config else { return show(error: configurationProblem) }
         isBusy = true
         show(status: nil)
@@ -185,6 +192,7 @@ final class GraphAccount: NSObject, ObservableObject {
     }
 
     func signOut() {
+        cancelSignIn()
         KeychainStore.write("", for: Self.refreshTokenAccount)
         if persistent {
             UserDefaults.standard.removeObject(forKey: Self.tokenClientIDKey)
@@ -193,6 +201,7 @@ final class GraphAccount: NSObject, ObservableObject {
         }
         signedInAccount = nil
         accessToken = nil
+        accessTokenExpiry = nil
         grantedScopes = nil
         isSignedIn = false
         show(status: String(localized: "Afgemeld. Het token is uit de sleutelhanger verwijderd."))
@@ -206,19 +215,39 @@ final class GraphAccount: NSObject, ObservableObject {
         defer { isBusy = false }
         do {
             let config = try tokenConfig()
-            if accessToken == nil {
-                guard let refresh = KeychainStore.read(Self.refreshTokenAccount), !refresh.isEmpty else {
-                    throw GraphError(code: "not_signed_in", description: String(localized: "Meld eerst aan."))
-                }
-                try await requestTokens(config: config, body: config.refreshBody(refreshToken: refresh))
-            }
-            let profile = try GraphProfile.parse(await get(GraphResponse.meURL))
-            let events = try GraphEvent.parseList(await get(GraphResponse.calendarViewURL(day: Date())))
+            try await ensureFreshToken(config: config)
+            let (profile, events) = try await fetchProfileAndEvents(config: config)
             show(status: summary(config: config, profile: profile, events: events))
         } catch {
-            if (error as? GraphError)?.code == "InvalidAuthenticationToken" { accessToken = nil }
+            let code = (error as? GraphError)?.code
+            // A refresh token the server no longer accepts: the user must sign in again.
+            if code == "invalid_grant" || code == "interaction_required" { signOut() }
             show(error: Self.message(for: error))
         }
+    }
+
+    /// Fetches the profile and today's events. On an expired access token it refreshes once and retries.
+    private func fetchProfileAndEvents(config: GraphAuthConfig) async throws -> (GraphProfile, [GraphEvent]) {
+        do {
+            let profile = try GraphProfile.parse(await get(GraphResponse.meURL))
+            let events = try GraphEvent.parseList(await get(GraphResponse.calendarViewURL(day: Date())))
+            return (profile, events)
+        } catch let error as GraphError where error.code == "InvalidAuthenticationToken" {
+            accessToken = nil; accessTokenExpiry = nil
+            try await ensureFreshToken(config: config)
+            let profile = try GraphProfile.parse(await get(GraphResponse.meURL))
+            let events = try GraphEvent.parseList(await get(GraphResponse.calendarViewURL(day: Date())))
+            return (profile, events)
+        }
+    }
+
+    /// Makes sure there is an access token that has not expired, refreshing from the Keychain if needed.
+    private func ensureFreshToken(config: GraphAuthConfig) async throws {
+        if let token = accessToken, !token.isEmpty, let expiry = accessTokenExpiry, expiry > Date() { return }
+        guard let refresh = KeychainStore.read(Self.refreshTokenAccount), !refresh.isEmpty else {
+            throw GraphError(code: "not_signed_in", description: String(localized: "Meld eerst aan."))
+        }
+        try await requestTokens(config: config, body: config.refreshBody(refreshToken: refresh))
     }
 
     /// The client ID and tenant that issued the stored refresh token.
@@ -237,6 +266,8 @@ final class GraphAccount: NSObject, ObservableObject {
 
     private func store(_ tokens: GraphTokens, config: GraphAuthConfig) {
         accessToken = tokens.accessToken
+        // Refresh a minute early, so a call started near the edge still uses a valid token.
+        accessTokenExpiry = Date().addingTimeInterval(TimeInterval(max(tokens.expiresIn - 60, 0)))
         grantedScopes = tokens.scope ?? grantedScopes
         if let refresh = tokens.refreshToken { KeychainStore.write(refresh, for: Self.refreshTokenAccount) }
         if persistent {

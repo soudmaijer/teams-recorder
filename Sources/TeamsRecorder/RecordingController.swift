@@ -101,13 +101,15 @@ final class RecordingController: ObservableObject {
         case nil: fillTitleFromTeamsWindow()
         }
         isCallWithoutRecording = stateMachine.isInCall && activeRecording == nil
-        logWindowTitleChange()
     }
 
     private func startRecording() {
+        var created: Recording?
         do {
             var recording = try store.createRecording(startedAt: Date())
+            created = recording
             applyCalendarMeeting(to: &recording)
+            created = recording
 
             let teamsProcesses = try TeamsAudioProcesses.current()
             logger.info("Call started, tapping \(teamsProcesses.count) Teams processes")
@@ -126,6 +128,10 @@ final class RecordingController: ObservableObject {
             report(String(localized: "Opname starten mislukt: \(error.localizedDescription)"))
             tapRecorder?.stop()
             tapRecorder = nil
+            // Do not leave the empty recording createRecording made behind in the list.
+            if let created { try? store.delete(created) }
+            activeRecording = nil
+            refreshRecordings()
         }
     }
 
@@ -144,23 +150,12 @@ final class RecordingController: ObservableObject {
         logger.info("Matched calendar meeting '\(meeting.title, privacy: .public)' with \(meeting.invitees.count) invitees")
     }
 
-    private var lastLoggedWindowTitles: [String] = []
-
-    /// Logs the Teams window titles when they change during a call: the data to recognize back-to-back calls.
-    private func logWindowTitleChange() {
-        guard stateMachine.isInCall else { lastLoggedWindowTitles = []; return }
-        let titles = TeamsWindowReader.windowTitles()
-        guard titles != lastLoggedWindowTitles else { return }
-        lastLoggedWindowTitles = titles
-        logger.notice("Teams windows during call: \(titles, privacy: .public)")
-    }
-
     /// Ad-hoc calls have no calendar meeting: take the title from the Teams meeting window instead.
     private func fillTitleFromTeamsWindow() {
         guard var recording = activeRecording, recording.metadata.title == nil else { return }
         let windowTitles = TeamsWindowReader.windowTitles()
         guard let title = TeamsWindowTitle.meetingTitle(from: windowTitles) else { return }
-        logger.info("Title from Teams window '\(title, privacy: .public)', windows: \(windowTitles, privacy: .public)")
+        logger.info("Title from Teams window '\(title, privacy: .private)'")
         recording.metadata.title = title
         recording.metadata.callTitle = title
         save(recording)
@@ -199,7 +194,11 @@ final class RecordingController: ObservableObject {
 
     /// Records the running call after all, after you stopped its recording by hand. Starts a new recording.
     func recordCurrentCall() {
-        guard stateMachine.isInCall, activeRecording == nil else { return }
+        // Require the mic to be in use now, not just the 10 s grace window: do not record an ended call.
+        guard stateMachine.isInCall, activeRecording == nil, TeamsAudioProcesses.teamsUsesMicrophone() else {
+            isCallWithoutRecording = false
+            return
+        }
         logger.notice("Recording the current call again by hand")
         startRecording()
         isCallWithoutRecording = activeRecording == nil
@@ -213,11 +212,11 @@ final class RecordingController: ObservableObject {
         do {
             try store.delete(recording)
             logger.notice("Recording discarded by hand")
-            isCallWithoutRecording = stateMachine.isInCall
             Notifier.show(String(localized: "Opname verwijderd"), recording.metadata.displayTitle)
         } catch {
             report(String(localized: "Verwijderen van de opname mislukt: \(error.localizedDescription)"))
         }
+        isCallWithoutRecording = stateMachine.isInCall
         refreshRecordings()
     }
 

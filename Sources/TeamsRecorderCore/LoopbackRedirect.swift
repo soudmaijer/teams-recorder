@@ -4,27 +4,55 @@ import Network
 /// Reads the redirect of a browser sign-in from the HTTP request the browser sends to `http://localhost:<port>`.
 public enum LoopbackRedirect {
     /// The authorization code in a request head such as `GET /?code=…&state=… HTTP/1.1`.
-    /// Nil for a request that is no redirect (such as `/favicon.ico`): keep waiting.
-    /// Throws the error Microsoft sent, or `state_mismatch`/`missing_code`.
-    public static func code(fromRequest head: String, expectedState: String) throws -> String? {
+    /// Nil for anything that is not our redirect: a wrong or missing `state`, a favicon, a browser
+    /// preconnect, or a stray local request. The caller answers 404 and keeps waiting, so one hostile
+    /// or stray request cannot fail a good sign-in. Only a request carrying our own `state` is acted on.
+    /// Throws the error Microsoft sent, or `missing_code`.
+    public static func code(fromRequest head: String, expectedState: String, host: String? = nil) throws -> String? {
         let requestLine = head.split(whereSeparator: \.isNewline).first ?? ""
         let parts = requestLine.split(separator: " ")
-        guard parts.count >= 2, parts[0] == "GET",
-              let components = URLComponents(string: String(parts[1])), components.path == "/" || components.path.isEmpty
-        else { return nil }
-        let items = components.queryItems ?? []
-        let value = { (name: String) in items.first { $0.name == name }?.value }
-        if value("code") == nil, value("error") == nil { return nil }
+        guard parts.count >= 2, parts[0] == "GET" else { return nil }
+        let target = String(parts[1])
+        let path = target.split(separator: "?", maxSplits: 1).first.map(String.init) ?? target
+        guard path == "/" || path.isEmpty else { return nil }
+        // Block DNS rebinding: a redirect the browser made always has a loopback Host.
+        if let host, !host.isEmpty, !isLoopbackHost(host) { return nil }
+        let query = target.split(separator: "?", maxSplits: 1).dropFirst().first.map(String.init) ?? ""
+        let value = queryValues(query)
+        // Not our redirect unless it carries our state: ignore everything else.
+        guard value("state") == expectedState else { return nil }
         if let error = value("error") {
             throw GraphError(code: error, description: value("error_description") ?? "")
-        }
-        guard value("state") == expectedState else {
-            throw GraphError(code: "state_mismatch", description: "")
         }
         guard let code = value("code"), !code.isEmpty else {
             throw GraphError(code: "missing_code", description: "")
         }
         return code
+    }
+
+    /// Parses `a=1&b=2` into a lookup, percent-decoding each value and turning `+` into a space.
+    /// Defensive: a raw unencoded character that would make URLComponents return nil is tolerated.
+    private static func queryValues(_ query: String) -> (String) -> String? {
+        var map: [String: String] = [:]
+        for pair in query.split(separator: "&") {
+            let kv = pair.split(separator: "=", maxSplits: 1)
+            guard let name = kv.first.map(String.init) else { continue }
+            let raw = kv.count > 1 ? String(kv[1]) : ""
+            let decoded = raw.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? raw
+            if map[name] == nil { map[name] = decoded }
+        }
+        return { map[$0] }
+    }
+
+    private static func isLoopbackHost(_ host: String) -> Bool {
+        // Host is "name", "name:port", "[ipv6]" or "[ipv6]:port". Take the name without the port.
+        let name: String
+        if host.hasPrefix("["), let end = host.firstIndex(of: "]") {
+            name = String(host[host.index(after: host.startIndex)..<end])
+        } else {
+            name = host.split(separator: ":").first.map(String.init) ?? host
+        }
+        return name == "localhost" || name == "127.0.0.1" || name == "::1"
     }
 
     /// The page the browser shows after the redirect.
@@ -127,9 +155,12 @@ public final class LoopbackRedirectServer: @unchecked Sendable {
     }
 
     private func handle(head: String, on connection: NWConnection) {
+        let host = head.split(whereSeparator: \.isNewline)
+            .first { $0.lowercased().hasPrefix("host:") }
+            .map { $0.dropFirst("host:".count).trimmingCharacters(in: .whitespaces) }
         let outcome: Result<String, Error>?
         do {
-            outcome = try LoopbackRedirect.code(fromRequest: head, expectedState: expectedState).map { .success($0) }
+            outcome = try LoopbackRedirect.code(fromRequest: head, expectedState: expectedState, host: host).map { .success($0) }
         } catch {
             outcome = .failure(error)
         }

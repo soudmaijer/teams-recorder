@@ -122,6 +122,8 @@ public enum TranscriptMerger {
     }
 
     static func isNonSpeechMarker(_ text: String) -> Bool {
+        // No letters or digits at all: whisper's "***", "...", "- -" and the like, written during silence.
+        if !text.unicodeScalars.contains(where: CharacterSet.alphanumerics.contains) { return true }
         let bracketed = (text.hasPrefix("[") && text.hasSuffix("]")) || (text.hasPrefix("(") && text.hasSuffix(")"))
         return bracketed && !text.dropFirst().dropLast().contains(where: { $0 == "[" || $0 == "(" })
     }
