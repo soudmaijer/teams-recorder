@@ -225,9 +225,13 @@ private enum DemoData {
             TranscriptSegment(speaker: .others, start: 38, end: 41, text: "Will do, you'll have them on Thursday."),
             TranscriptSegment(speaker: .me, start: 42, end: 47, text: "One open point: do we still want the PDF export in this sprint?"),
         ],
-        engine: "Lokaal: large-v3-turbo",
-        language: "en",
-        createdAt: Date()
+        engine: "Lokaal: parakeet-v3",
+        language: "auto",
+        createdAt: Date(),
+        tracks: [
+            TrackTranscription(speaker: .others, language: "en", model: "parakeet-v3"),
+            TrackTranscription(speaker: .me, language: "en", model: "parakeet-v3"),
+        ]
     )
 
     static let englishSummary = """

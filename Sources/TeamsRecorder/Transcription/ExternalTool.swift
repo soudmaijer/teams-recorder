@@ -24,9 +24,20 @@ struct ExternalTool {
         throw Failure(tool: name, message: String(localized: "niet gevonden. Installeer het met: brew install \(brewPackage)"))
     }
 
+    /// What a tool wrote to stdout and stderr.
+    struct Output {
+        let standardOutput: Data
+        let standardError: Data
+    }
+
     /// Runs the tool and returns its standard output. Throws with the error output when it fails.
     /// `onErrorLine` gets each line on stderr while the tool runs, for progress.
     func run(_ arguments: [String], onErrorLine: (@Sendable (String) -> Void)? = nil) async throws -> Data {
+        try await runCapturingBoth(arguments, onErrorLine: onErrorLine).standardOutput
+    }
+
+    /// Runs the tool and returns both outputs, for tools that report results on stderr.
+    func runCapturingBoth(_ arguments: [String], onErrorLine: (@Sendable (String) -> Void)? = nil) async throws -> Output {
         try await withCheckedThrowingContinuation { continuation in
             let process = Process()
             process.executableURL = executable
@@ -41,13 +52,12 @@ struct ExternalTool {
             output.fileHandleForReading.readabilityHandler = { handle in
                 collectedOutput.append(handle.availableData)
             }
-            if let onErrorLine {
-                errors.fileHandleForReading.readabilityHandler = { handle in
-                    let data = handle.availableData
-                    collected.append(data)
-                    String(decoding: data, as: UTF8.self).split(whereSeparator: { $0 == "\n" || $0 == "\r" })
-                        .forEach { onErrorLine(String($0)) }
-                }
+            errors.fileHandleForReading.readabilityHandler = { handle in
+                let data = handle.availableData
+                collected.append(data)
+                guard let onErrorLine else { return }
+                String(decoding: data, as: UTF8.self).split(whereSeparator: { $0 == "\n" || $0 == "\r" })
+                    .forEach { onErrorLine(String($0)) }
             }
 
             process.terminationHandler = { process in
@@ -56,7 +66,7 @@ struct ExternalTool {
                 errors.fileHandleForReading.readabilityHandler = nil
                 let errorData = collected.data + errors.fileHandleForReading.readDataToEndOfFile()
                 if process.terminationStatus == 0 {
-                    continuation.resume(returning: outputData)
+                    continuation.resume(returning: Output(standardOutput: outputData, standardError: errorData))
                 } else {
                     let message = String(decoding: errorData, as: UTF8.self)
                         .split(separator: "\n").suffix(3).joined(separator: " ")

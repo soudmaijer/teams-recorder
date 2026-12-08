@@ -4,7 +4,8 @@ import TeamsRecorderCore
 /// Turns one audio track into timed text.
 protocol Transcriber {
     /// `progress` gets the fraction of this audio file that is done, when the engine reports it.
-    func transcribe(_ audio: URL, language: TranscriptionLanguage, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment]
+    /// `language` is a whisper language code such as "nl", or "auto".
+    func transcribe(_ audio: URL, language: String, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment]
 }
 
 /// Runs whisper.cpp (`whisper-cli`) on this Mac.
@@ -19,13 +20,13 @@ struct WhisperCppTranscriber: Transcriber {
         whisper = try ExternalTool.find("whisper-cli", brewPackage: "whisper-cpp")
     }
 
-    func transcribe(_ audio: URL, language: TranscriptionLanguage, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
+    func transcribe(_ audio: URL, language: String, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
         let wav = workDirectory.appendingPathComponent("input.wav")
         try await converter.convertToWhisperWav(audio, output: wav)
 
         let outputBase = workDirectory.appendingPathComponent("output")
         _ = try await whisper.run([
-            "-m", model.path, "-f", wav.path, "-l", language.rawValue, "-oj", "-of", outputBase.path, "-np", "-pp",
+            "-m", model.path, "-f", wav.path, "-l", language, "-oj", "-of", outputBase.path, "-np", "-pp",
         ], onErrorLine: { line in
             if let fraction = WhisperProgress.fraction(fromLine: line) { progress(fraction) }
         })
@@ -45,7 +46,7 @@ struct RemoteTranscriber: Transcriber {
     let apiKey: String
     let converter: AudioConverter
 
-    func transcribe(_ audio: URL, language: TranscriptionLanguage, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
+    func transcribe(_ audio: URL, language: String, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
         let chunks = try await converter.splitForUpload(audio, into: workDirectory)
         var segments: [RawSegment] = []
         for (index, chunk) in chunks.enumerated() {
@@ -56,9 +57,9 @@ struct RemoteTranscriber: Transcriber {
         return segments
     }
 
-    private func transcribeChunk(_ file: URL, language: TranscriptionLanguage) async throws -> [RawSegment] {
+    private func transcribeChunk(_ file: URL, language: String) async throws -> [RawSegment] {
         var fields = ["model": model, "response_format": "verbose_json"]
-        if language != .automatic { fields["language"] = language.rawValue }
+        if language != TranscriptionLanguage.automatic.rawValue { fields["language"] = language }
 
         let boundary = "Boundary-\(UUID().uuidString)"
         var request = URLRequest(url: baseURL.appendingPathComponent("audio/transcriptions"))

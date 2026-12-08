@@ -5,7 +5,7 @@ import TeamsRecorderCore
 /// Runs NVIDIA Parakeet TDT v3 on the Neural Engine via FluidAudio. 25 European languages,
 /// detected automatically: the chosen language is not needed.
 struct ParakeetTranscriber: Transcriber {
-    func transcribe(_ audio: URL, language: TranscriptionLanguage, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
+    func transcribe(_ audio: URL, language: String, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
         let manager = try await ParakeetEngine.shared.manager()
         // Reported for audio longer than about 15 seconds.
         let updates = await manager.transcriptionProgressStream

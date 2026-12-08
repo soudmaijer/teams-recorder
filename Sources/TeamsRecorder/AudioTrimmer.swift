@@ -33,21 +33,7 @@ enum AudioTrimmer {
     }
 
     private static func soundSpan(of file: AVAudioFile) throws -> ClosedRange<Double>? {
-        let format = file.processingFormat
-        let blockFrames = AVAudioFrameCount(format.sampleRate * blockSeconds)
-        guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: blockFrames) else { return nil }
-        file.framePosition = 0
-        var loudness: [Float] = []
-        while file.framePosition < file.length {
-            try file.read(into: buffer, frameCount: blockFrames)
-            guard buffer.frameLength > 0, let channels = buffer.floatChannelData else { break }
-            var sum: Float = 0
-            for channel in 0..<Int(format.channelCount) {
-                for frame in 0..<Int(buffer.frameLength) { sum += channels[channel][frame] * channels[channel][frame] }
-            }
-            loudness.append((sum / Float(Int(buffer.frameLength) * Int(format.channelCount))).squareRoot())
-        }
-        return SilenceTrim.soundSpan(blockLoudness: loudness, blockSeconds: blockSeconds)
+        SilenceTrim.soundSpan(blockLoudness: try AudioLoudness.blocks(of: file, blockSeconds: blockSeconds), blockSeconds: blockSeconds)
     }
 
     private static func trimmedCopy(of reader: AVAudioFile, at url: URL, keeping range: ClosedRange<Double>) throws -> URL {

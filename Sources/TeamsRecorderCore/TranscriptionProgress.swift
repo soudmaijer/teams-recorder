@@ -5,6 +5,8 @@ public struct TranscriptionProgress: Equatable, Sendable {
     public enum Phase: Equatable, Sendable {
         case queued
         case preparing
+        /// whisper listens to a part of the track to tell which language is spoken.
+        case detectingLanguage
         /// `fraction` of the current track, nil when the engine does not report it.
         case transcribing(fraction: Double?)
         case recognizingSpeakers
@@ -37,6 +39,7 @@ public struct TranscriptionProgress: Equatable, Sendable {
         switch phase {
         case .queued: pieces.append(String(localized: "In de wachtrij"))
         case .preparing: pieces.append(String(localized: "Audio voorbereiden…"))
+        case .detectingLanguage: pieces.append(String(localized: "Taal herkennen…"))
         // The total over both tracks, like the progress bar: not the current track alone.
         case .transcribing(let trackFraction?): pieces.append(String(localized: "Transcriberen… \(Int(((fraction ?? trackFraction) * 100).rounded()))%"))
         case .transcribing(nil): pieces.append(String(localized: "Transcriberen…"))

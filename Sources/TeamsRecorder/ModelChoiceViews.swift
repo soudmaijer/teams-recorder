@@ -17,7 +17,7 @@ struct EngineChoicePicker: View {
                 ForEach(groups) { group in
                     Section(group.title) {
                         ForEach(group.choices) { choice in
-                            Text(choice.model).tag(Optional(choice))
+                            Text(AutomaticEngine.isAutomatic(choice) ? AutomaticEngine.title : choice.model).tag(Optional(choice))
                         }
                     }
                 }

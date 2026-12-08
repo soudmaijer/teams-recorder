@@ -29,7 +29,7 @@ struct TranscriptSection: View {
                     controls(hasTranscript: false)
                 }
                 if let transcript {
-                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
+                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile, tracks: transcript.tracks)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }

@@ -35,12 +35,15 @@ public struct Transcript: Codable, Equatable {
     public var engine: String
     public var language: String
     public var createdAt: Date
+    /// Per track, the language and model, when the engine was chosen automatically. Nil in older transcripts.
+    public var tracks: [TrackTranscription]?
 
-    public init(segments: [TranscriptSegment], engine: String, language: String, createdAt: Date) {
+    public init(segments: [TranscriptSegment], engine: String, language: String, createdAt: Date, tracks: [TrackTranscription]? = nil) {
         self.segments = segments
         self.engine = engine
         self.language = language
         self.createdAt = createdAt
+        self.tracks = tracks
     }
 
     /// Plain-text version with timestamps and speaker labels, for reading and for summarizing.

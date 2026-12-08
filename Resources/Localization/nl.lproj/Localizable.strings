@@ -335,3 +335,7 @@
 "Call loopt, opname gestopt" = "Call loopt, opname gestopt";
 "Hele dag" = "Hele dag";
 "Aangemeld als %@" = "Aangemeld als %@";
+"Taal herkennen…" = "Taal herkennen…";
+"Automatisch: Parakeet voor Engels, Whisper voor andere talen" = "Automatisch: Parakeet voor Engels, Whisper voor andere talen";
+"taal onbekend" = "taal onbekend";
+"Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen." = "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen.";

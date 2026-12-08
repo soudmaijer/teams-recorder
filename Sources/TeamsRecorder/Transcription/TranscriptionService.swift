@@ -48,9 +48,8 @@ final class TranscriptionService: ObservableObject {
     /// What you can pick per meeting: downloaded local models, then the remote models from Settings.
     var choices: [EngineChoiceGroup] {
         let parakeet = LocalTranscriptionAdvisor.supportsParakeet(on: hardware) && models.isParakeetDownloaded
-            ? [LocalTranscriptionAdvisor.parakeetID] : []
         return EngineChoices.grouped(
-            local: parakeet + LocalWhisperModel.all.filter(models.isDownloaded).map(\.id),
+            local: AutomaticEngine.localChoices(parakeet: parakeet, whisperModels: LocalWhisperModel.all.filter(models.isDownloaded).map(\.id)),
             providers: settings.providers.map { ($0, settings.transcription.providerModels[$0.id] ?? []) }
         )
     }
@@ -106,22 +105,42 @@ final class TranscriptionService: ObservableObject {
         defer { try? FileManager.default.removeItem(at: workDirectory) }
 
         do {
-            let transcriber = try makeTranscriber(choice)
-            let engine = EngineChoices.label(for: choice, providers: settings.providers)
-            logger.info("Transcribing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
-
             let startedAt = Date()
-            let others = try await transcribeTrack(recording.teamsAudioFile, of: recording, speaker: .others, startedAt: startedAt,
-                                                   with: transcriber, language: language, in: workDirectory)
-            let me = try await transcribeTrack(recording.microphoneAudioFile, of: recording, speaker: .me, startedAt: startedAt,
-                                               with: transcriber, language: language, in: workDirectory)
+            let tracks = [
+                TrackContext(audio: recording.teamsAudioFile, recording: recording, speaker: .others, startedAt: startedAt, workDirectory: workDirectory),
+                TrackContext(audio: recording.microphoneAudioFile, recording: recording, speaker: .me, startedAt: startedAt, workDirectory: workDirectory),
+            ]
+            let results: [TrackResult]
+            let engine: String
+            if AutomaticEngine.isAutomatic(choice) {
+                let engines = try makeAutomaticEngines()
+                logger.info("Transcribing \(recording.id, privacy: .public) with the automatic choice")
+                var automatic: [TrackResult] = []
+                for track in tracks {
+                    automatic.append(try await transcribeAutomatically(track, language: language, engines: engines))
+                }
+                results = automatic
+                engine = AutomaticEngine.label(tracks: automatic.compactMap(\.track), whisperModel: engines.whisperModel)
+            } else {
+                let transcriber = try makeTranscriber(choice)
+                engine = EngineChoices.label(for: choice, providers: settings.providers)
+                logger.info("Transcribing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
+                var fixed: [TrackResult] = []
+                for track in tracks {
+                    fixed.append(TrackResult(segments: try await transcribeTrack(track, with: transcriber, language: language.rawValue), track: nil))
+                }
+                results = fixed
+            }
+            let others = results[0].segments
             let otherSpeakers = await recognizeSpeakers(others, in: recording, startedAt: startedAt, threshold: speakerThreshold)
+            let usedTracks = results.compactMap(\.track)
 
             let transcript = Transcript(
-                segments: TranscriptMerger.merge(others: others, me: me, otherSpeakers: otherSpeakers),
+                segments: TranscriptMerger.merge(others: others, me: results[1].segments, otherSpeakers: otherSpeakers),
                 engine: engine,
                 language: language.rawValue,
-                createdAt: Date()
+                createdAt: Date(),
+                tracks: usedTracks.isEmpty ? nil : usedTracks
             )
             try store.saveTranscript(transcript, for: recording, names: speakerNames(for: recording, transcript: transcript))
             status[recording.id] = nil
@@ -131,6 +150,63 @@ final class TranscriptionService: ObservableObject {
             logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
             status[recording.id] = .failed(error.localizedDescription)
         }
+    }
+
+    /// One track of a recording and where its temporary files go.
+    private struct TrackContext {
+        let audio: URL
+        let recording: Recording
+        let speaker: Speaker
+        let startedAt: Date
+        let workDirectory: URL
+
+        var directory: URL { workDirectory.appendingPathComponent(speaker.rawValue) }
+    }
+
+    private struct TrackResult {
+        let segments: [RawSegment]
+        /// The language and model used, for the automatic choice; nil otherwise or without audio.
+        let track: TrackTranscription?
+    }
+
+    /// The engines the automatic choice switches between.
+    private struct AutomaticEngines {
+        let parakeet: Transcriber
+        let whisper: Transcriber
+        let whisperModel: String
+        let detector: LanguageDetector
+    }
+
+    /// Picks Parakeet or whisper for one track: from the chosen language, or by detecting it first.
+    private func transcribeAutomatically(_ track: TrackContext, language: TranscriptionLanguage, engines: AutomaticEngines) async throws -> TrackResult {
+        guard FileManager.default.fileExists(atPath: track.audio.path) else { return TrackResult(segments: [], track: nil) }
+        var plan = AutomaticEngine.plan(for: language)
+        if plan == nil {
+            status[track.recording.id] = .running(TranscriptionProgress(phase: .detectingLanguage, speaker: track.speaker, startedAt: track.startedAt))
+            try FileManager.default.createDirectory(at: track.directory, withIntermediateDirectories: true)
+            plan = AutomaticEngine.plan(detected: await engines.detector.detect(track.audio, workDirectory: track.directory))
+        }
+        guard let plan else { return TrackResult(segments: [], track: nil) }
+        let usesParakeet = plan.engine == .parakeet
+        logger.notice("Track \(track.speaker.rawValue, privacy: .public): language \(plan.languageCode, privacy: .public), \(usesParakeet ? "parakeet" : "whisper", privacy: .public)")
+        let segments = try await transcribeTrack(track, with: usesParakeet ? engines.parakeet : engines.whisper, language: plan.languageCode)
+        let model = usesParakeet ? LocalTranscriptionAdvisor.parakeetID : engines.whisperModel
+        return TrackResult(segments: segments, track: TrackTranscription(speaker: track.speaker, language: plan.languageCode, model: model))
+    }
+
+    private func makeAutomaticEngines() throws -> AutomaticEngines {
+        let downloaded = LocalWhisperModel.all.filter(models.isDownloaded).map(\.id)
+        guard models.isParakeetDownloaded, LocalTranscriptionAdvisor.supportsParakeet(on: hardware),
+              let id = AutomaticEngine.whisperModel(downloaded: downloaded), let model = LocalWhisperModel.named(id) else {
+            throw RemoteTranscriber.Failure(message: String(localized: "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen."))
+        }
+        let converter = try AudioConverter()
+        return AutomaticEngines(
+            parakeet: ParakeetTranscriber(),
+            whisper: try WhisperCppTranscriber(model: models.file(for: model), converter: converter),
+            whisperModel: id,
+            detector: try LanguageDetector(model: models.file(for: model), converter: converter)
+        )
     }
 
     /// Numbers the other participants when there are several. A failure only costs the numbers, not the transcript.
@@ -149,16 +225,13 @@ final class TranscriptionService: ObservableObject {
         }
     }
 
-    private func transcribeTrack(
-        _ audio: URL, of recording: Recording, speaker: Speaker, startedAt: Date,
-        with transcriber: Transcriber, language: TranscriptionLanguage, in workDirectory: URL
-    ) async throws -> [RawSegment] {
-        guard FileManager.default.fileExists(atPath: audio.path) else { return [] }
-        let id = recording.id
+    private func transcribeTrack(_ track: TrackContext, with transcriber: Transcriber, language: String) async throws -> [RawSegment] {
+        guard FileManager.default.fileExists(atPath: track.audio.path) else { return [] }
+        let id = track.recording.id
+        let speaker = track.speaker, startedAt = track.startedAt
         status[id] = .running(TranscriptionProgress(phase: .preparing, speaker: speaker, startedAt: startedAt))
-        let trackDirectory = workDirectory.appendingPathComponent(speaker.rawValue)
-        try FileManager.default.createDirectory(at: trackDirectory, withIntermediateDirectories: true)
-        return try await transcriber.transcribe(audio, language: language, workDirectory: trackDirectory) { fraction in
+        try FileManager.default.createDirectory(at: track.directory, withIntermediateDirectories: true)
+        return try await transcriber.transcribe(track.audio, language: language, workDirectory: track.directory) { fraction in
             Task { @MainActor [weak self] in
                 guard let self, case .running = self.status[id] else { return }
                 self.status[id] = .running(TranscriptionProgress(phase: .transcribing(fraction: fraction), speaker: speaker, startedAt: startedAt))

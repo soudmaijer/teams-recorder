@@ -43,7 +43,8 @@ public struct LocalWhisperModel: Identifiable, Equatable {
 public struct TranscriptionSettings: Codable, Equatable {
     /// Per provider ID, the transcription models you use from it.
     public var providerModels: [String: [String]] = [:]
-    public var defaultChoice = EngineChoice.local(LocalWhisperModel.all[0].id)
+    /// The automatic choice when it is offered; otherwise `EngineChoices.resolve` falls back to the first available model.
+    public var defaultChoice = AutomaticEngine.choice
     /// Tell the other participants apart ("Spreker 1", "Spreker 2") on Apple Silicon.
     public var detectsSpeakers = true
     /// How easily two voices count as one speaker. See `SpeakerSeparation`.
@@ -52,6 +53,10 @@ public struct TranscriptionSettings: Codable, Equatable {
     /// Transcription models on OpenRouter, offered as suggestions; any other model ID can be added.
     public static let remoteModelSuggestions = ["openai/whisper-large-v3", "openai/gpt-4o-mini-transcribe", "openai/whisper-1"]
 
+    /// 1 once the automatic choice was introduced. Settings without it get the automatic choice as default once,
+    /// unless their default is a provider model.
+    public var defaultsVersion = 1
+
     public init() {}
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +64,11 @@ public struct TranscriptionSettings: Codable, Equatable {
         let defaults = TranscriptionSettings()
         providerModels = try container.decodeIfPresent([String: [String]].self, forKey: .providerModels) ?? defaults.providerModels
         defaultChoice = try container.decodeIfPresent(EngineChoice.self, forKey: .defaultChoice) ?? defaults.defaultChoice
+        defaultsVersion = try container.decodeIfPresent(Int.self, forKey: .defaultsVersion) ?? 0
+        if defaultsVersion < 1, defaultChoice.isLocal {
+            defaultChoice = AutomaticEngine.choice
+        }
+        defaultsVersion = defaults.defaultsVersion
         detectsSpeakers = try container.decodeIfPresent(Bool.self, forKey: .detectsSpeakers) ?? defaults.detectsSpeakers
         speakerMergeThreshold = SpeakerSeparation.clamped(
             try container.decodeIfPresent(Double.self, forKey: .speakerMergeThreshold) ?? defaults.speakerMergeThreshold
