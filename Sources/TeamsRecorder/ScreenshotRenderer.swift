@@ -42,8 +42,7 @@ enum ScreenshotRenderer {
                 to: outputDirectory.appendingPathComponent("settings.png")
             )
             let graphAccount = GraphAccount(persistent: false)
-            graphAccount.tenant = "contoso.onmicrosoft.com"
-            graphAccount.clientID = "3f2a9c1e-7b4d-4e8a-9c61-2d5f8e0b7a14"   // made-up demo ID
+            graphAccount.useOfficeTenant("3f2a9c1e-7b4d-4e8a-9c61-2d5f8e0b7a14")   // made-up demo ID
             try render(
                 OutlookTeamsTab(account: graphAccount),
                 size: CGSize(width: 600, height: 620),

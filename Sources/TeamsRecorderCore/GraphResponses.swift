@@ -24,9 +24,11 @@ public struct GraphError: Error, Equatable, Sendable {
     public var explanation: String? {
         switch aadstsCode ?? code {
         case "AADSTS65001", "consent_required":
-            return String(localized: "Er is nog geen toestemming voor de rechten van deze app. Een beheerder van je organisatie moet toestemming geven (admin consent) in Entra ID, of je geeft zelf toestemming als dat in je organisatie mag.")
+            return String(localized: "Er is nog geen toestemming voor de rechten van deze app. Geef zelf toestemming in het aanmeldvenster als je organisatie dat toestaat, of vraag een beheerder om toestemming (admin consent).")
         case "AADSTS90094", "AADSTS90008":
-            return String(localized: "Alleen een beheerder mag toestemming geven voor deze rechten. Vraag een beheerder om admin consent te geven voor de app-registratie.")
+            return String(localized: "Alleen een beheerder mag toestemming geven voor deze rechten. Vraag een beheerder om admin consent, of kies een andere app.")
+        case "AADSTS65002":
+            return String(localized: "Deze Microsoft-app mag geen Graph-token krijgen. Kies Graph Command Line Tools of Azure CLI.")
         case "AADSTS50011":
             return String(localized: "De redirect-URI staat niet in de app-registratie. Voeg hem toe onder Authentication → Mobile and desktop applications.")
         case "AADSTS700016":
@@ -35,14 +37,22 @@ public struct GraphError: Error, Equatable, Sendable {
             return String(localized: "Deze tenant bestaat niet. Controleer de tenant ID.")
         case "AADSTS7000218":
             return String(localized: "De app-registratie is geen public client. Zet Allow public client flows aan onder Authentication.")
-        case "AADSTS50020":
-            return String(localized: "Dit account hoort niet bij de tenant van de app-registratie.")
+        case "AADSTS50020", "AADSTS90072":
+            return String(localized: "Dit account bestaat niet in deze tenant. Kies bij Tenant Automatisch via account.")
         case "AADSTS53003":
-            return String(localized: "Conditional Access van je organisatie blokkeert deze aanmelding.")
+            return String(localized: "Je organisatie eist een geregistreerd apparaat (Conditional Access). Kies Browser als aanmeldmethode op een Mac die je organisatie beheert.")
+        case "AADSTS50199":
+            return String(localized: "Microsoft vraagt een extra bevestiging die hier niet lukte. Probeer het opnieuw of kies Browser als aanmeldmethode.")
+        case "AADSTS70020", "expired_token":
+            return String(localized: "De code is verlopen voordat je je aanmeldde. Start het aanmelden opnieuw.")
+        case "authorization_declined":
+            return String(localized: "Aanmelden is geweigerd in de browser.")
         case "AADSTS70008", "AADSTS700082", "invalid_grant":
             return String(localized: "De aanmelding is verlopen. Meld opnieuw aan.")
-        case "access_denied":
-            return String(localized: "Aanmelden is geweigerd of afgebroken.")
+        case "access_denied", "cancelled":
+            return String(localized: "Aanmelden is afgebroken.")
+        case "timeout":
+            return String(localized: "Er kwam binnen 5 minuten geen antwoord uit de browser. Probeer het opnieuw.")
         case "state_mismatch":
             return String(localized: "Het antwoord van Microsoft hoort niet bij deze aanmelding. Probeer het opnieuw.")
         case "ErrorAccessDenied", "Authorization_RequestDenied":
@@ -65,6 +75,15 @@ public struct GraphTokens: Equatable, Sendable {
     public let accessToken: String
     public let refreshToken: String?
     public let expiresIn: Int
+    /// The permissions Microsoft granted, separated by spaces.
+    public let scope: String?
+
+    public init(accessToken: String, refreshToken: String?, expiresIn: Int, scope: String? = nil) {
+        self.accessToken = accessToken
+        self.refreshToken = refreshToken
+        self.expiresIn = expiresIn
+        self.scope = scope
+    }
 
     /// Parses a token endpoint response; an error body becomes a `GraphError`.
     public static func parse(_ data: Data) throws -> GraphTokens {
@@ -76,7 +95,7 @@ public struct GraphTokens: Equatable, Sendable {
         guard let access = json["access_token"] as? String, !access.isEmpty else {
             throw GraphError(code: "invalid_response", description: "no access_token")
         }
-        return GraphTokens(accessToken: access, refreshToken: json["refresh_token"] as? String, expiresIn: json["expires_in"] as? Int ?? 3600)
+        return GraphTokens(accessToken: access, refreshToken: json["refresh_token"] as? String, expiresIn: json["expires_in"] as? Int ?? 3600, scope: json["scope"] as? String)
     }
 }
 

@@ -3,70 +3,140 @@ import AuthenticationServices
 import Foundation
 import TeamsRecorderCore
 
-/// Microsoft Graph sign-in for the tab Outlook / Teams: the configuration in UserDefaults,
+/// Microsoft Graph sign-in for the tab Outlook / Teams: the choices in UserDefaults,
 /// the refresh token in the Keychain, the access token only in memory.
 @MainActor
 final class GraphAccount: NSObject, ObservableObject {
     static let refreshTokenAccount = "graph-refresh-token"
+    /// The client ID and tenant that issued the refresh token: a refresh must use the same.
+    private static let tokenClientIDKey = "graphTokenClientID"
+    private static let tokenTenantKey = "graphTokenTenant"
 
     private let persistent: Bool
 
-    @Published var tenant: String {
-        didSet { if persistent { UserDefaults.standard.set(tenant, forKey: "graphTenant") } }
+    @Published var app: GraphApp {
+        didSet {
+            choiceChanged(app.rawValue, key: "graphApp", signsOut: app != oldValue)
+            if !GraphSignInSetup.isAvailable(method, for: app) { method = .browser }
+        }
     }
-    @Published var clientID: String {
-        didSet { if persistent { UserDefaults.standard.set(clientID, forKey: "graphClientID") } }
+    @Published var customClientID: String {
+        didSet { choiceChanged(customClientID, key: "graphClientID", signsOut: app == .custom && customClientID != oldValue) }
     }
+    @Published var tenantMode: GraphTenantMode {
+        didSet { choiceChanged(tenantMode.rawValue, key: "graphTenantMode", signsOut: tenantMode != oldValue) }
+    }
+    @Published var customTenant: String {
+        didSet { choiceChanged(customTenant, key: "graphTenant", signsOut: tenantMode == .custom && customTenant != oldValue) }
+    }
+    @Published var method: GraphSignInMethod {
+        didSet { if persistent { UserDefaults.standard.set(method.rawValue, forKey: "graphMethod") } }
+    }
+    @Published private(set) var officeTenant: String?
     @Published private(set) var isSignedIn: Bool
     @Published private(set) var isBusy = false
     @Published private(set) var status: String?
     @Published private(set) var error: String?
+    /// Shown while the device code flow waits for the user.
+    @Published private(set) var deviceCode: GraphDeviceCode?
 
     private var accessToken: String?
+    private var grantedScopes: String?
     private var session: ASWebAuthenticationSession?
+    private var loopback: LoopbackRedirectServer?
+    private var signInTask: Task<Void, Never>?
 
     init(persistent: Bool = true) {
         self.persistent = persistent
-        tenant = persistent ? UserDefaults.standard.string(forKey: "graphTenant") ?? "organizations" : "organizations"
-        clientID = persistent ? UserDefaults.standard.string(forKey: "graphClientID") ?? "" : ""
-        isSignedIn = persistent && KeychainStore.read(Self.refreshTokenAccount) != nil
+        let defaults = UserDefaults.standard
+        let read = { (key: String) in persistent ? defaults.string(forKey: key) : nil }
+        app = read("graphApp").flatMap(GraphApp.init(rawValue:)) ?? .graphCommandLineTools
+        customClientID = read("graphClientID") ?? ""
+        tenantMode = read("graphTenantMode").flatMap(GraphTenantMode.init(rawValue:)) ?? .automatic
+        let storedTenant = read("graphTenant") ?? ""
+        customTenant = storedTenant == "organizations" ? "" : storedTenant
+        method = read("graphMethod").flatMap(GraphSignInMethod.init(rawValue:)) ?? .browser
+        isSignedIn = persistent && KeychainStore.read(Self.refreshTokenAccount)?.isEmpty == false && read(Self.tokenClientIDKey) != nil
+        super.init()
+        if persistent { officeTenant = Self.detectOfficeTenant() }
     }
 
-    var configurationProblem: String? {
-        GraphAuthConfig.problem(tenant: tenant, clientID: clientID)
+    var setup: GraphSignInSetup {
+        GraphSignInSetup(app: app, customClientID: customClientID, tenantMode: tenantMode,
+                         officeTenant: officeTenant, customTenant: customTenant, method: method)
     }
 
-    func detectTenant() {
+    var configurationProblem: String? { setup.problem }
+
+    /// For the screenshot: a tenant as if found in the Office preferences.
+    func useOfficeTenant(_ tenant: String?) { officeTenant = tenant }
+
+    private static func detectOfficeTenant() -> String? {
         let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Preferences")
         let plists = MicrosoftTenantDetection.preferenceFiles.compactMap { try? Data(contentsOf: folder.appendingPathComponent($0)) }
-        if let found = MicrosoftTenantDetection.tenantID(in: plists) {
-            tenant = found
-            show(status: String(localized: "Tenant ID gevonden in de instellingen van Microsoft Office."))
-        } else {
-            show(error: String(localized: "Geen tenant ID gevonden. Outlook of een andere Office-app moet met je werkaccount zijn aangemeld. Vul hem anders zelf in (Entra ID → Overzicht)."))
+        return MicrosoftTenantDetection.tenantID(in: plists)
+    }
+
+    /// Saves a choice. Another app or tenant cannot use the stored refresh token, so it signs out.
+    private func choiceChanged(_ value: String, key: String, signsOut: Bool) {
+        if persistent { UserDefaults.standard.set(value, forKey: key) }
+        if signsOut && isSignedIn { signOut() }
+    }
+
+    // MARK: Sign-in
+
+    func signIn() {
+        guard let config = setup.config else { return show(error: configurationProblem) }
+        isBusy = true
+        show(status: nil)
+        switch method {
+        case .browser: signInTask = Task { await signInWithBrowser(config: config) }
+        case .embedded: signInEmbedded(config: config)
+        case .deviceCode: signInTask = Task { await signInWithDeviceCode(config: config) }
         }
     }
 
-    func signIn() {
-        guard let config = GraphAuthConfig(tenant: tenant, clientID: clientID) else { return show(error: configurationProblem) }
+    func cancelSignIn() {
+        loopback?.cancel()
+        session?.cancel()
+        signInTask?.cancel()
+    }
+
+    /// Authorization code with PKCE in the default browser, redirected to a listener on this Mac.
+    private func signInWithBrowser(config: GraphAuthConfig) async {
+        defer { isBusy = false; loopback = nil; signInTask = nil }
+        let pkce = PKCE.random(), state = PKCE.randomString()
+        do {
+            let server = try LoopbackRedirectServer(expectedState: state)
+            loopback = server
+            let redirectURI = GraphAuthConfig.loopbackRedirectURI(port: try await server.start())
+            NSWorkspace.shared.open(config.authorizeURL(pkce: pkce, state: state, redirectURI: redirectURI))
+            show(status: String(localized: "Meld je aan in de browser. Dit wacht maximaal 5 minuten."))
+            let code = try await server.code()
+            try await requestTokens(config: config, body: config.codeRedemptionBody(code: code, verifier: pkce.verifier, redirectURI: redirectURI))
+            show(status: String(localized: "Aangemeld. Klik op Testen om de verbinding te controleren."))
+        } catch {
+            show(error: Self.message(for: error))
+        }
+    }
+
+    private func signInEmbedded(config: GraphAuthConfig) {
         let pkce = PKCE.random(), state = PKCE.randomString()
         let session = ASWebAuthenticationSession(
             url: config.authorizeURL(pkce: pkce, state: state),
             callback: .customScheme(GraphAuthConfig.callbackScheme)
         ) { [weak self] url, error in
-            Task { @MainActor in await self?.finishSignIn(config: config, pkce: pkce, state: state, url: url, error: error) }
+            Task { @MainActor in await self?.finishEmbedded(config: config, pkce: pkce, state: state, url: url, error: error) }
         }
         session.presentationContextProvider = self
         self.session = session
-        isBusy = true
-        show(status: nil)
         if !session.start() {
             isBusy = false
             show(error: String(localized: "Het aanmeldvenster kon niet worden geopend."))
         }
     }
 
-    private func finishSignIn(config: GraphAuthConfig, pkce: PKCE, state: String, url: URL?, error: Error?) async {
+    private func finishEmbedded(config: GraphAuthConfig, pkce: PKCE, state: String, url: URL?, error: Error?) async {
         defer { isBusy = false; session = nil }
         if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
             return show(status: String(localized: "Aanmelden afgebroken."))
@@ -81,44 +151,101 @@ final class GraphAccount: NSObject, ObservableObject {
         }
     }
 
+    /// RFC 8628: show a code, poll the token endpoint until the user has signed in elsewhere.
+    private func signInWithDeviceCode(config: GraphAuthConfig) async {
+        defer { isBusy = false; deviceCode = nil; signInTask = nil }
+        do {
+            let code = try GraphDeviceCode.parse(await post(config.deviceCodeURL, body: config.deviceCodeBody()))
+            deviceCode = code
+            let deadline = Date().addingTimeInterval(TimeInterval(code.expiresIn))
+            var interval = code.interval
+            while true {
+                try await Task.sleep(for: .seconds(interval))
+                if Date() > deadline { throw GraphError(code: "expired_token", description: "") }
+                let poll = GraphDevicePoll.parse(try await post(config.tokenURL, body: config.deviceTokenBody(deviceCode: code.deviceCode)))
+                switch poll {
+                case .signedIn(let tokens):
+                    store(tokens, config: config)
+                    return show(status: String(localized: "Aangemeld. Klik op Testen om de verbinding te controleren."))
+                case .pending, .slowDown:
+                    interval = poll.nextInterval(after: interval)
+                case .failed(let error):
+                    throw error
+                }
+            }
+        } catch is CancellationError {
+            show(status: String(localized: "Aanmelden afgebroken."))
+        } catch {
+            show(error: Self.message(for: error))
+        }
+    }
+
     func signOut() {
         KeychainStore.write("", for: Self.refreshTokenAccount)
+        if persistent {
+            UserDefaults.standard.removeObject(forKey: Self.tokenClientIDKey)
+            UserDefaults.standard.removeObject(forKey: Self.tokenTenantKey)
+        }
         accessToken = nil
+        grantedScopes = nil
         isSignedIn = false
         show(status: String(localized: "Afgemeld. Het token is uit de sleutelhanger verwijderd."))
     }
 
+    // MARK: Test
+
     /// GET /me and today's events, summarized in a few lines.
     func test() async {
-        guard let config = GraphAuthConfig(tenant: tenant, clientID: clientID) else { return show(error: configurationProblem) }
         isBusy = true
         defer { isBusy = false }
         do {
+            let config = try tokenConfig()
             if accessToken == nil {
-                guard let refresh = KeychainStore.read(Self.refreshTokenAccount) else {
+                guard let refresh = KeychainStore.read(Self.refreshTokenAccount), !refresh.isEmpty else {
                     throw GraphError(code: "not_signed_in", description: String(localized: "Meld eerst aan."))
                 }
                 try await requestTokens(config: config, body: config.refreshBody(refreshToken: refresh))
             }
             let profile = try GraphProfile.parse(await get(GraphResponse.meURL))
             let events = try GraphEvent.parseList(await get(GraphResponse.calendarViewURL(day: Date())))
-            show(status: Self.summary(profile: profile, events: events))
+            show(status: summary(config: config, profile: profile, events: events))
         } catch {
             if (error as? GraphError)?.code == "InvalidAuthenticationToken" { accessToken = nil }
             show(error: Self.message(for: error))
         }
     }
 
+    /// The client ID and tenant that issued the stored refresh token.
+    private func tokenConfig() throws -> GraphAuthConfig {
+        let defaults = UserDefaults.standard
+        if persistent, let clientID = defaults.string(forKey: Self.tokenClientIDKey), let tenant = defaults.string(forKey: Self.tokenTenantKey),
+           let config = GraphAuthConfig(tenant: tenant, clientID: clientID) {
+            return config
+        }
+        throw GraphError(code: "not_signed_in", description: String(localized: "Meld eerst aan."))
+    }
+
     private func requestTokens(config: GraphAuthConfig, body: Data) async throws {
-        var request = URLRequest(url: config.tokenURL)
+        store(try GraphTokens.parse(await post(config.tokenURL, body: body)), config: config)
+    }
+
+    private func store(_ tokens: GraphTokens, config: GraphAuthConfig) {
+        accessToken = tokens.accessToken
+        grantedScopes = tokens.scope ?? grantedScopes
+        if let refresh = tokens.refreshToken { KeychainStore.write(refresh, for: Self.refreshTokenAccount) }
+        if persistent {
+            UserDefaults.standard.set(config.clientID, forKey: Self.tokenClientIDKey)
+            UserDefaults.standard.set(config.tenant, forKey: Self.tokenTenantKey)
+        }
+        isSignedIn = true
+    }
+
+    private func post(_ url: URL, body: Data) async throws -> Data {
+        var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         request.httpBody = body
-        let (data, _) = try await URLSession.shared.data(for: request)
-        let tokens = try GraphTokens.parse(data)
-        accessToken = tokens.accessToken
-        if let refresh = tokens.refreshToken { KeychainStore.write(refresh, for: Self.refreshTokenAccount) }
-        isSignedIn = true
+        return try await URLSession.shared.data(for: request).0
     }
 
     private func get(_ url: URL) async throws -> Data {
@@ -127,9 +254,13 @@ final class GraphAccount: NSObject, ObservableObject {
         return try await URLSession.shared.data(for: request).0
     }
 
-    private static func summary(profile: GraphProfile, events: [GraphEvent]) -> String {
-        var lines = ["\(profile.displayName)\(profile.mail.map { " <\($0)>" } ?? "")"]
-        lines.append(String(localized: "Vandaag: \(events.count) afspraken"))
+    private func summary(config: GraphAuthConfig, profile: GraphProfile, events: [GraphEvent]) -> String {
+        var lines = [
+            String(localized: "Combinatie: \(Self.title(app)) · \(config.tenant) · \(Self.title(method))"),
+            String(localized: "Rechten: \(grantedScopes ?? "?")"),
+            "\(profile.displayName)\(profile.mail.map { " <\($0)>" } ?? "")",
+            String(localized: "Vandaag: \(events.count) afspraken"),
+        ]
         let time = Date.FormatStyle(date: .omitted, time: .shortened)
         for event in events.prefix(8) {
             let start = event.start.map { $0.formatted(time) } ?? "?"
@@ -137,6 +268,22 @@ final class GraphAccount: NSObject, ObservableObject {
             lines.append("\(start)  \(event.subject) · \(String(localized: "\(event.attendeeCount) deelnemers"))\(online)")
         }
         return lines.joined(separator: "\n")
+    }
+
+    static func title(_ app: GraphApp) -> String {
+        switch app {
+        case .graphCommandLineTools: "Graph Command Line Tools"
+        case .azureCLI: "Azure CLI"
+        case .custom: String(localized: "Eigen app-registratie")
+        }
+    }
+
+    static func title(_ method: GraphSignInMethod) -> String {
+        switch method {
+        case .browser: String(localized: "Browser")
+        case .embedded: String(localized: "Venster in de app")
+        case .deviceCode: String(localized: "Device code")
+        }
     }
 
     private static func message(for error: Error) -> String {

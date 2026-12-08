@@ -104,16 +104,17 @@ Long meetings: the model gets a compact transcript (one timestamp per speaker bl
 
 ## Microsoft Graph (Outlook / Teams)
 
-The tab **Outlook / Teams** prepares access to Microsoft Graph, so the app can later read richer meeting details than the macOS calendar gives. It needs an app registration in Microsoft Entra ID:
+The tab **Outlook / Teams** prepares access to Microsoft Graph, so the app can later read richer meeting details than the macOS calendar gives. Usually no app registration is needed. The tab has three choices:
 
-1. Register an app (any name). Under **Authentication → Add a platform → Mobile and desktop applications**, add the redirect URI shown in the tab: `msauth.nl.sourcelabs.teamsrecorder://auth`. Turn on **Allow public client flows**. The app has no client secret.
-2. Under **API permissions**, add the delegated Microsoft Graph permissions `User.Read` and `Calendars.Read` (`offline_access` is requested with them). Many organizations require an administrator to grant admin consent; without it sign-in fails with `AADSTS65001`.
-3. In the tab, enter the **Client ID** (Application (client) ID) and the **Tenant ID**: a GUID, a domain, or `organizations`/`common`. **Detecteren** reads the tenant ID from the Microsoft Office preferences (`~/Library/Preferences/com.microsoft.office.plist`, `com.microsoft.shared.plist`) when Outlook or another Office app is signed in with a work account. The Teams and Outlook containers are not read: macOS protects them with a privacy prompt.
-4. **Aanmelden** opens the Microsoft sign-in (OAuth 2.0 authorization code flow with PKCE, through `ASWebAuthenticationSession`). **Testen** reads your name and mail (`/me`) and today's events (`/me/calendarView`). Errors show Microsoft's exact message and, for known `AADSTS` codes, what to do.
+- **App**: **Graph Command Line Tools** (default, client ID `14d82eec-204b-4c2f-b7e8-296a70dab67e`) or **Azure CLI** (`04b07795-8ddb-461a-bbee-02f9e1bf7b46`). Both are Microsoft first-party public clients: you consent once to `User.Read` and `Calendars.Read` (`offline_access` is requested with them), if your organization allows user consent. **Eigen app-registratie** takes the client ID of your own Entra app registration: a public client with the delegated permissions `User.Read` and `Calendars.Read`, redirect URI `msauth.nl.sourcelabs.teamsrecorder://auth` under **Mobile and desktop applications**, and **Allow public client flows** on. Microsoft Teams' own client ID is not offered: it gets no Graph token (`AADSTS65002`).
+- **Tenant**: **Automatisch via account** (default, `organizations`: the home tenant of the account you sign in with), **Gevonden in Office** (the tenant ID in `~/Library/Preferences/com.microsoft.office.plist` or `com.microsoft.shared.plist`, shown in the tab; it can belong to another organization than your account), or **Eigen tenant-ID** (a GUID or a domain).
+- **Methode**: **Browser** (default) opens the default browser with the authorization code flow and PKCE, redirected to `http://localhost:<free port>`; a one-shot listener on the loopback interface catches the code, shows "Klaar, je kunt dit tabblad sluiten" and gives up after 5 minutes. On a managed Mac the browser (Safari with the Microsoft Enterprise SSO extension) passes the device state, which Conditional Access may require (`AADSTS53003`). **Venster in de app** uses `ASWebAuthenticationSession` with the msauth redirect, so it works only with an own app registration. **Device code** shows a code to type at Microsoft's device login page, on any device, and polls until you have signed in; it cannot pass the device state.
 
-The refresh token is stored in the Keychain (service `nl.sourcelabs.teamsrecorder`, account `graph-refresh-token`); the access token stays in memory. **Afmelden** removes the refresh token. Tenant and client ID are stored in the app's preferences.
+**Testen** shows the chosen combination, the granted permissions, your name and mail (`/me`) and today's events (`/me/calendarView`). Errors show Microsoft's exact message and, for known codes (such as `AADSTS53003`, `65001`, `65002`, `50020`, `90072`, `70020`), what to do.
 
-<img src="docs/screenshots/outlook-teams.png" alt="Settings: Outlook / Teams tab with the app registration and sign-in" width="420">
+The refresh token is stored in the Keychain (service `nl.sourcelabs.teamsrecorder`, account `graph-refresh-token`), together with the client ID and tenant that issued it in the app's preferences; a refresh always uses those. Changing the app or tenant signs you out. The access token stays in memory. **Afmelden** removes the refresh token. The choices are stored in the app's preferences.
+
+<img src="docs/screenshots/outlook-teams.png" alt="Settings: Outlook / Teams tab with app, tenant and sign-in method" width="420">
 
 ## Recording consent
 
@@ -161,5 +162,5 @@ swift build && cp -R Resources/Localization/*.lproj "$(swift build --show-bin-pa
 | Meeting title for ad hoc calls | Accessibility API on the Teams windows. |
 | Transcription | Parakeet TDT v3 with FluidAudio (Core ML), `ffmpeg` and `whisper-cli`, or an OpenAI-compatible transcription API in 5-minute chunks. |
 | Summary | OpenAI-compatible chat completions API: llama-server started by the app, your own server, or a remote provider. |
-| Microsoft Graph | OAuth 2.0 authorization code with PKCE against the Microsoft identity platform v2.0, `ASWebAuthenticationSession`, Keychain. |
+| Microsoft Graph | OAuth 2.0 authorization code with PKCE (default browser with a Network.framework loopback listener, or `ASWebAuthenticationSession`) and the device code flow against the Microsoft identity platform v2.0, Keychain. |
 | Updates | GitHub Releases API, signature check with the Security framework. |

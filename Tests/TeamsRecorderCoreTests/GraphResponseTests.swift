@@ -99,3 +99,33 @@ struct GraphResponseTests {
         #expect(items["$select"]?.contains("isOnlineMeeting") == true)
     }
 }
+
+struct GraphErrorExplanationTests {
+    @Test func explainsSignInOptionErrors() {
+        let cases = [
+            "AADSTS53003": "geregistreerd apparaat",
+            "AADSTS65001": "toestemming",
+            "AADSTS65002": "Graph Command Line Tools",
+            "AADSTS50020": "Automatisch via account",
+            "AADSTS90072": "Automatisch via account",
+            "AADSTS70020": "verlopen",
+            "AADSTS50199": "Browser",
+        ]
+        for (code, phrase) in cases {
+            let error = GraphError(code: "invalid_grant", description: "\(code): something")
+            #expect(error.explanation?.contains(phrase) == true, "\(code)")
+        }
+    }
+
+    @Test func explainsCodesWithoutAadsts() {
+        #expect(GraphError(code: "access_denied", description: "").explanation?.contains("afgebroken") == true)
+        #expect(GraphError(code: "cancelled", description: "").explanation?.contains("afgebroken") == true)
+        #expect(GraphError(code: "timeout", description: "").explanation?.contains("5 minuten") == true)
+        #expect(GraphError(code: "expired_token", description: "").explanation?.contains("verlopen") == true)
+    }
+
+    @Test func tokenResponseKeepsGrantedScopes() throws {
+        let tokens = try GraphTokens.parse(Data(#"{"access_token":"at","scope":"User.Read Calendars.Read"}"#.utf8))
+        #expect(tokens.scope == "User.Read Calendars.Read")
+    }
+}

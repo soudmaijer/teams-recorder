@@ -1,8 +1,8 @@
 import CryptoKit
 import Foundation
 
-/// Microsoft Graph access on behalf of the user: an Entra app registration (public client, no secret)
-/// and the delegated permissions the app asks for.
+/// Microsoft Graph access on behalf of the user: a public client (a Microsoft first-party app or the
+/// user's own app registration, no secret), a tenant, and the delegated permissions the app asks for.
 public struct GraphAuthConfig: Equatable, Sendable {
     public static let scopes = ["offline_access", "User.Read", "Calendars.Read"]
     /// The MSAL convention for iOS and macOS apps. ASWebAuthenticationSession catches it without a URL handler.
@@ -40,12 +40,18 @@ public struct GraphAuthConfig: Equatable, Sendable {
     var baseURL: String { "https://login.microsoftonline.com/\(tenant)/oauth2/v2.0" }
     public var tokenURL: URL { URL(string: "\(baseURL)/token")! }
 
-    public func authorizeURL(pkce: PKCE, state: String) -> URL {
+    public var deviceCodeURL: URL { URL(string: "\(baseURL)/devicecode")! }
+
+    /// The redirect of the browser sign-in: Microsoft's first-party public clients accept
+    /// `http://localhost` on any port.
+    public static func loopbackRedirectURI(port: UInt16) -> String { "http://localhost:\(port)" }
+
+    public func authorizeURL(pkce: PKCE, state: String, redirectURI: String = Self.redirectURI) -> URL {
         var components = URLComponents(string: "\(baseURL)/authorize")!
         components.queryItems = [
             URLQueryItem(name: "client_id", value: clientID),
             URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "redirect_uri", value: Self.redirectURI),
+            URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "response_mode", value: "query"),
             URLQueryItem(name: "scope", value: Self.scopes.joined(separator: " ")),
             URLQueryItem(name: "state", value: state),
@@ -57,10 +63,11 @@ public struct GraphAuthConfig: Equatable, Sendable {
     }
 
     /// Form body that redeems the authorization code. No client secret: this is a public client.
-    public func codeRedemptionBody(code: String, verifier: String) -> Data {
+    /// `redirectURI` must be identical to the one in the authorize URL.
+    public func codeRedemptionBody(code: String, verifier: String, redirectURI: String = Self.redirectURI) -> Data {
         Self.formBody([
             ("client_id", clientID), ("grant_type", "authorization_code"), ("code", code),
-            ("redirect_uri", Self.redirectURI), ("code_verifier", verifier),
+            ("redirect_uri", redirectURI), ("code_verifier", verifier),
             ("scope", Self.scopes.joined(separator: " ")),
         ])
     }
@@ -69,6 +76,19 @@ public struct GraphAuthConfig: Equatable, Sendable {
         Self.formBody([
             ("client_id", clientID), ("grant_type", "refresh_token"), ("refresh_token", refreshToken),
             ("scope", Self.scopes.joined(separator: " ")),
+        ])
+    }
+
+    /// Starts the device code flow (RFC 8628).
+    public func deviceCodeBody() -> Data {
+        Self.formBody([("client_id", clientID), ("scope", Self.scopes.joined(separator: " "))])
+    }
+
+    /// One poll of the token endpoint during the device code flow.
+    public func deviceTokenBody(deviceCode: String) -> Data {
+        Self.formBody([
+            ("client_id", clientID), ("grant_type", "urn:ietf:params:oauth:grant-type:device_code"),
+            ("device_code", deviceCode),
         ])
     }
 
