@@ -12,7 +12,10 @@ let package = Package(
         .target(name: "ObjCExceptions"),
         .executableTarget(
             name: "TeamsRecorder",
-            dependencies: ["TeamsRecorderCore", "ObjCExceptions", .product(name: "FluidAudio", package: "FluidAudio")]
+            dependencies: ["TeamsRecorderCore", "ObjCExceptions", .product(name: "FluidAudio", package: "FluidAudio")],
+            // SwiftPM records the deployment target as the SDK version. macOS turns on Liquid Glass
+            // only for apps built against SDK 26 or later, so the real SDK version is stated here.
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-platform_version", "-Xlinker", "macos", "-Xlinker", "15.0", "-Xlinker", "26.0"])]
         ),
         .testTarget(
             name: "TeamsRecorderCoreTests",
