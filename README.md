@@ -25,6 +25,7 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 - **Recommendations for your Mac.** Settings marks the local models that suit the chip and memory of this Mac. Parakeet on Apple Silicon, whisper on Intel. Local summary models need Apple Silicon and at least 24 GB of memory; with less, use a remote model.
 - **Providers in one place.** OpenRouter, OpenAI, Ollama, LM Studio or any OpenAI-compatible server, each with its own URL and API key, used for both transcription and summaries.
 - **Model choice per meeting.** Settings holds the models you want to use and the defaults. Per meeting you pick one of them.
+- **Microsoft Graph sign-in (preparation).** The tab Outlook / Teams signs in to Microsoft Graph on your behalf and tests access to your profile and today's calendar. Recordings do not use it yet.
 - **Launch at login.**
 - **Automatic updates.** The app installs new releases itself (on by default).
 
@@ -80,7 +81,7 @@ The app asks for these permissions:
 - The app follows the macOS language (Dutch or English). Choose another one in **Instellingen → Algemeen → Taal**; it applies after a restart. The labels below are the Dutch ones.
 - The menu bar icon shows a waveform while waiting, and a record symbol during a call.
 - During a call the menu has **Opname stoppen** (keep what was recorded so far) and **Opname stoppen en verwijderen** (move it to the Trash). The next call is recorded again.
-- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has four tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries).
+- **Opnames tonen** opens the meeting overview. **Instellingen** (in the menu, or bottom left in the overview) has five tabs: Algemeen (launch at login, Accessibility, updates), Transcriptie and Samenvatting (local models and which provider models to use), and Providers (the OpenAI-compatible servers with their URL and API key, shared by transcription and summaries), and Outlook / Teams (Microsoft Graph sign-in, see below).
 - In a meeting, pick a model and click **Transcriberen**, then **Samenvatten**.
 - The transcript shows your name instead of "Ik" (the macOS account name, or **Jouw naam** in Instellingen → Algemeen). "Anderen" gets the other person's name when there is exactly one: the only other invitee, or the title of an ad-hoc call. Type another name above the transcript and press Return.
 - When several people speak through Teams, the app tells them apart on this Mac (FluidAudio, pyannote models) and calls them Speaker 1, Speaker 2; someone who joins halfway gets their own number. Name them above the transcript. Turn it off in Instellingen → Transcriptie → Sprekers.
@@ -100,6 +101,19 @@ Each meeting is stored in its own folder under `~/Library/Application Support/Te
 Local whisper and summary models are downloaded from Settings into `~/Library/Application Support/TeamsRecorder/Models/`, Parakeet into `~/Library/Application Support/FluidAudio/Models/`. A local summary model runs only while it is used: the app stops llama-server after 5 minutes without use. API keys are stored in the macOS Keychain.
 
 Long meetings: the model gets a compact transcript (one timestamp per speaker block, no markup). A built-in model runs with a 32k context; when the transcript does not fit, it gets 64k or 128k if this Mac has the memory (24 GB or 32 GB and up, with a q8_0 cache). When that is not enough, or a provider refuses the length, the transcript is summarized in parts and the notes are combined into one summary.
+
+## Microsoft Graph (Outlook / Teams)
+
+The tab **Outlook / Teams** prepares access to Microsoft Graph, so the app can later read richer meeting details than the macOS calendar gives. It needs an app registration in Microsoft Entra ID:
+
+1. Register an app (any name). Under **Authentication → Add a platform → Mobile and desktop applications**, add the redirect URI shown in the tab: `msauth.nl.sourcelabs.teamsrecorder://auth`. Turn on **Allow public client flows**. The app has no client secret.
+2. Under **API permissions**, add the delegated Microsoft Graph permissions `User.Read` and `Calendars.Read` (`offline_access` is requested with them). Many organizations require an administrator to grant admin consent; without it sign-in fails with `AADSTS65001`.
+3. In the tab, enter the **Client ID** (Application (client) ID) and the **Tenant ID**: a GUID, a domain, or `organizations`/`common`. **Detecteren** reads the tenant ID from the Microsoft Office preferences (`~/Library/Preferences/com.microsoft.office.plist`, `com.microsoft.shared.plist`) when Outlook or another Office app is signed in with a work account. The Teams and Outlook containers are not read: macOS protects them with a privacy prompt.
+4. **Aanmelden** opens the Microsoft sign-in (OAuth 2.0 authorization code flow with PKCE, through `ASWebAuthenticationSession`). **Testen** reads your name and mail (`/me`) and today's events (`/me/calendarView`). Errors show Microsoft's exact message and, for known `AADSTS` codes, what to do.
+
+The refresh token is stored in the Keychain (service `nl.sourcelabs.teamsrecorder`, account `graph-refresh-token`); the access token stays in memory. **Afmelden** removes the refresh token. Tenant and client ID are stored in the app's preferences.
+
+<img src="docs/screenshots/outlook-teams.png" alt="Settings: Outlook / Teams tab with the app registration and sign-in" width="420">
 
 ## Recording consent
 
@@ -147,4 +161,5 @@ swift build && cp -R Resources/Localization/*.lproj "$(swift build --show-bin-pa
 | Meeting title for ad hoc calls | Accessibility API on the Teams windows. |
 | Transcription | Parakeet TDT v3 with FluidAudio (Core ML), `ffmpeg` and `whisper-cli`, or an OpenAI-compatible transcription API in 5-minute chunks. |
 | Summary | OpenAI-compatible chat completions API: llama-server started by the app, your own server, or a remote provider. |
+| Microsoft Graph | OAuth 2.0 authorization code with PKCE against the Microsoft identity platform v2.0, `ASWebAuthenticationSession`, Keychain. |
 | Updates | GitHub Releases API, signature check with the Security framework. |

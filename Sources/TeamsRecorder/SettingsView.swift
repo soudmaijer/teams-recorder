@@ -9,6 +9,7 @@ struct SettingsView: View {
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
     @StateObject private var launchAtLogin = LaunchAtLogin()
+    @StateObject private var graphAccount = GraphAccount()
 
     var body: some View {
         TabView {
@@ -16,6 +17,7 @@ struct SettingsView: View {
             transcriptionTab.tabItem { Label("Transcriptie", systemImage: "waveform") }
             summaryTab.tabItem { Label("Samenvatting", systemImage: "text.alignleft") }
             ProvidersTab(settings: settings).tabItem { Label("Providers", systemImage: "network") }
+            OutlookTeamsTab(account: graphAccount).tabItem { Label("Outlook / Teams", systemImage: "calendar") }
         }
         .frame(width: 600, height: 620)
     }
