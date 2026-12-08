@@ -7,10 +7,51 @@ struct SpeakerNamesTests {
 
     @Test func namesReplaceTheLabels() {
         let names = SpeakerNames(me: "Stephan", others: "Jarno")
-        #expect(names.label(for: .me) == "Stephan")
-        #expect(names.label(for: .others) == "Jarno")
-        #expect(SpeakerNames(me: " ", others: nil).label(for: .me) == "Ik")
-        #expect(SpeakerNames().label(for: .others) == "Anderen")
+        #expect(names.sideLabel(for: .me) == "Stephan")
+        #expect(names.sideLabel(for: .others) == "Jarno")
+        #expect(SpeakerNames(me: " ", others: nil).sideLabel(for: .me) == "Ik")
+        #expect(SpeakerNames().sideLabel(for: .others) == "Anderen")
+    }
+
+    /// The transcript rows label each segment: recognized participants show as "Spreker N", not as the side.
+    @Test func segmentLabelShowsTheRecognizedSpeaker() {
+        let names = SpeakerNames(me: "Stephan", others: nil, numbered: [3: "Kees"])
+        #expect(names.label(for: TranscriptSegment(speaker: .me, start: 0, end: 1, text: "a")) == "Stephan")
+        #expect(names.label(for: TranscriptSegment(speaker: .others, start: 1, end: 2, text: "b", otherSpeaker: 2)) == "Spreker 2")
+        #expect(names.label(for: TranscriptSegment(speaker: .others, start: 2, end: 3, text: "c", otherSpeaker: 3)) == "Kees")
+        #expect(names.label(for: TranscriptSegment(speaker: .others, start: 3, end: 4, text: "d")) == "Anderen")
+    }
+
+    @Test func renamingAnAdHocCallDoesNotRenameTheOthers() throws {
+        var metadata = RecordingMetadata(startedAt: start, title: "Jarno Walgemoed", isAdHoc: true)
+        metadata.callTitle = "Jarno Walgemoed"
+        metadata.title = "AO Standup 08-12-2026"
+        #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == "Jarno Walgemoed")
+        let renamedWithoutCallTitle = RecordingMetadata(startedAt: start, title: "AO Standup", isAdHoc: true)
+        #expect(SpeakerNames.forMeeting(renamedWithoutCallTitle, myName: "Stephan").others == nil)
+    }
+
+    @Test func oldAdHocMetadataTakesItsTitleAsCallTitle() throws {
+        let json = #"{"startedAt":"2026-12-07T20:08:54Z","title":"Jarno Walgemoed","isAdHoc":true,"invitees":[]}"#
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let metadata = try decoder.decode(RecordingMetadata.self, from: Data(json.utf8))
+        #expect(metadata.callTitle == "Jarno Walgemoed")
+    }
+
+    @Test func severalRecognizedSpeakersGetNoSuggestedName() {
+        var metadata = RecordingMetadata(startedAt: start, title: "AO Standup 08-12-2026", isAdHoc: true)
+        metadata.callTitle = "AO Standup 08-12-2026"
+        let transcript = Transcript(segments: [
+            TranscriptSegment(speaker: .others, start: 0, end: 1, text: "a", otherSpeaker: 1),
+            TranscriptSegment(speaker: .others, start: 1, end: 2, text: "b", otherSpeaker: 2),
+            TranscriptSegment(speaker: .others, start: 2, end: 3, text: "c"),
+        ], engine: "test", language: "nl", createdAt: start)
+        let names = SpeakerNames.forMeeting(metadata, myName: "Stephan", transcript: transcript)
+        #expect(names.others == nil)
+        #expect(names.label(for: transcript.segments[2]) == "Anderen")
+        metadata.othersName = "Team"
+        #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan", transcript: transcript).others == "Team")
     }
 
     @Test func theOnlyOtherInviteeNamesTheOthers() {
@@ -23,8 +64,9 @@ struct SpeakerNamesTests {
         #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == nil)
     }
 
-    @Test func adHocCallWithoutInviteesUsesTheTitle() {
-        let metadata = RecordingMetadata(startedAt: start, title: "Jarno Walgemoed", isAdHoc: true)
+    @Test func adHocCallWithoutInviteesUsesTheCallTitle() {
+        var metadata = RecordingMetadata(startedAt: start, title: "Jarno Walgemoed", isAdHoc: true)
+        metadata.callTitle = "Jarno Walgemoed"
         #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == "Jarno Walgemoed")
     }
 

@@ -147,6 +147,7 @@ final class RecordingController: ObservableObject {
         guard let title = TeamsWindowTitle.meetingTitle(from: windowTitles) else { return }
         logger.info("Title from Teams window '\(title, privacy: .public)', windows: \(windowTitles, privacy: .public)")
         recording.metadata.title = title
+        recording.metadata.callTitle = title
         save(recording)
         activeRecording = recording
         refreshRecordings()

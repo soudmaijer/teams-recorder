@@ -15,7 +15,7 @@ public struct SpeakerNames: Equatable, Sendable {
 
     /// "Spreker 2" or the name given to that speaker, else the name of the speaker's side.
     public func label(for segment: TranscriptSegment) -> String {
-        guard segment.speaker == .others, let number = segment.otherSpeaker else { return label(for: segment.speaker) }
+        guard segment.speaker == .others, let number = segment.otherSpeaker else { return sideLabel(for: segment.speaker) }
         return label(forOther: number)
     }
 
@@ -26,19 +26,23 @@ public struct SpeakerNames: Equatable, Sendable {
         return name
     }
 
-    public func label(for speaker: Speaker) -> String {
+    public func sideLabel(for speaker: Speaker) -> String {
         let name = speaker == .me ? me : others
         guard let name = name?.trimmingCharacters(in: .whitespaces), !name.isEmpty else { return speaker.label }
         return name
     }
 
     /// Your name, and the other person's when there is exactly one: the name set for this meeting, else the
-    /// only invitee besides you, else the title of an ad-hoc call without invitees (Teams names a 1:1 call after the other person).
-    public static func forMeeting(_ metadata: RecordingMetadata, myName: String?) -> SpeakerNames {
+    /// only invitee besides you, else the Teams window title of an ad-hoc call without invitees (Teams names a 1:1 call
+    /// after the other person). No name is suggested when the transcript recognized several other speakers:
+    /// then "Anderen" is not one person.
+    public static func forMeeting(_ metadata: RecordingMetadata, myName: String?, transcript: Transcript? = nil) -> SpeakerNames {
+        let severalOthers = (transcript?.otherSpeakerNumbers.count ?? 0) > 1
+        let suggestion = severalOthers ? nil : suggestedOthersName(metadata, myName: myName)
         let numbered = Dictionary(uniqueKeysWithValues: (metadata.speakerNames ?? [:]).compactMap { key, name in
             Int(key).map { ($0, name) }
         })
-        return SpeakerNames(me: myName, others: metadata.othersName ?? suggestedOthersName(metadata, myName: myName), numbered: numbered)
+        return SpeakerNames(me: myName, others: metadata.othersName ?? suggestion, numbered: numbered)
     }
 
     /// Who was in the call as far as known without a transcript: you, and the other person when there is one.
@@ -49,7 +53,7 @@ public struct SpeakerNames: Equatable, Sendable {
     static func suggestedOthersName(_ metadata: RecordingMetadata, myName: String?) -> String? {
         let others = metadata.participants.filter { $0.name.caseInsensitiveCompare(myName ?? "") != .orderedSame }
         if others.count == 1 { return others[0].name }
-        if others.isEmpty && metadata.isAdHoc { return metadata.title }
+        if others.isEmpty && metadata.isAdHoc { return metadata.callTitle }
         return nil
     }
 }

@@ -59,13 +59,14 @@ final class TranscriptionService: ObservableObject {
     func refreshNames(of recording: Recording) {
         guard let saved = store.list().first(where: { $0.id == recording.id }),
               let transcript = store.loadTranscript(for: saved) else { return }
-        try? store.saveTranscript(transcript, for: saved, names: speakerNames(for: saved))
+        try? store.saveTranscript(transcript, for: saved, names: speakerNames(for: saved, transcript: transcript))
         revision += 1
     }
 
     /// Your name and, when known, the other person's, instead of "Ik" and "Anderen".
-    func speakerNames(for recording: Recording) -> SpeakerNames {
-        SpeakerNames.forMeeting(recording.metadata, myName: settings.myName)
+    /// - Parameter transcript: the transcript the names are for; nil loads the saved one.
+    func speakerNames(for recording: Recording, transcript: Transcript? = nil) -> SpeakerNames {
+        SpeakerNames.forMeeting(recording.metadata, myName: settings.myName, transcript: transcript ?? self.transcript(for: recording))
     }
 
     /// Whether other participants are told apart, so the merge threshold matters.
@@ -122,7 +123,7 @@ final class TranscriptionService: ObservableObject {
                 language: language.rawValue,
                 createdAt: Date()
             )
-            try store.saveTranscript(transcript, for: recording, names: speakerNames(for: recording))
+            try store.saveTranscript(transcript, for: recording, names: speakerNames(for: recording, transcript: transcript))
             status[recording.id] = nil
             revision += 1
             logger.info("Transcript saved with \(transcript.segments.count) segments")

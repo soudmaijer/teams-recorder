@@ -74,7 +74,7 @@ final class SummaryService: ObservableObject {
         let engine = EngineChoices.label(for: choice, providers: settings.providers)
 
         status[recording.id] = .running(SummaryProgress())
-        let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName)
+        let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName, transcript: transcript)
         let request = SummaryRequest(
             recording: recording, names: names, transcriptLines: transcript.compactLines(names: names), instructions: configuration.instructions,
             model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey

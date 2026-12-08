@@ -14,6 +14,8 @@ public struct RecordingMetadata: Codable, Equatable {
     public var startedAt: Date
     public var endedAt: Date?
     public var title: String?
+    /// The Teams window title of an ad-hoc call, as captured while recording. Unlike `title`, renaming does not change it.
+    public var callTitle: String?
     public var organizer: Participant?
     public var invitees: [Participant]
     /// True when no calendar meeting matched the call, for example a "Meet now" call.
@@ -49,6 +51,8 @@ public struct RecordingMetadata: Codable, Equatable {
         isAdHoc = try container.decodeIfPresent(Bool.self, forKey: .isAdHoc) ?? false
         // Older versions stored a Teams screen such as "Deelnemen aan vergadering" as the title of an ad-hoc call.
         title = isAdHoc && storedTitle.map(TeamsWindowTitle.isGeneric) == true ? nil : storedTitle
+        // Older versions kept only `title`; it was the captured window title unless renamed since.
+        callTitle = try container.decodeIfPresent(String.self, forKey: .callTitle) ?? (isAdHoc ? title : nil)
         othersName = try container.decodeIfPresent(String.self, forKey: .othersName)
         speakerNames = try container.decodeIfPresent([String: String].self, forKey: .speakerNames)
     }

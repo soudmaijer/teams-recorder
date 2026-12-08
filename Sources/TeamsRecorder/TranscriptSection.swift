@@ -37,7 +37,7 @@ struct TranscriptSection: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
                             ForEach(Array(transcript.segments.enumerated()), id: \.offset) { _, segment in
-                                SegmentRow(segment: segment, label: names.label(for: segment.speaker))
+                                SegmentRow(segment: segment, label: names.label(for: segment))
                             }
                         }
                         .padding(.trailing, 12)
@@ -197,7 +197,7 @@ final class SpeakerNamesEditor: ObservableObject {
     @Published var numbered: [Int: String]
 
     init(names: SpeakerNames, otherSpeakers: [Int]) {
-        myName = names.label(for: .me)
+        myName = names.sideLabel(for: .me)
         others = names.others ?? ""
         numbered = names.numbered
     }
