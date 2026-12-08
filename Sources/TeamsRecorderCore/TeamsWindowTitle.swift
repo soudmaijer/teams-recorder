@@ -5,6 +5,7 @@ public enum TeamsWindowTitle {
     static let genericTitles: Set<String> = [
         "", "microsoft teams", "teams", "chat", "activiteit", "activity", "agenda", "calendar",
         "oproepen", "calls", "bestanden", "files", "apps", "meldingen", "notifications",
+        "deelnemen aan vergadering", "join meeting",
     ]
 
     /// The meeting title among the titles of the open Teams windows, if any.

@@ -14,4 +14,9 @@ struct TeamsWindowTitleTests {
     @Test func keepsTitleWithoutSuffix() {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Klantoverleg Acme"]) == "Klantoverleg Acme")
     }
+
+    @Test func skipsJoinScreen() {
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Deelnemen aan vergadering | Microsoft Teams"]) == nil)
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Join meeting | Microsoft Teams", "Klantoverleg"]) == "Klantoverleg")
+    }
 }
