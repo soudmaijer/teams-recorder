@@ -47,6 +47,17 @@ struct RecordingsView: View {
                 Text("De audio, het transcript en de samenvatting gaan naar de Prullenmand.")
             }
             .navigationSplitViewColumnWidth(min: 260, ideal: 300)
+            .safeAreaInset(edge: .top) {
+                if controller.isCallWithoutRecording {
+                    // You stopped the recording, but the call goes on: record the rest after all.
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Call loopt, opname gestopt").font(.callout.bold())
+                        Button("Deze call toch opnemen") { controller.recordCurrentCall() }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(12)
+                }
+            }
             .safeAreaInset(edge: .bottom) {
                 HStack {
                     SettingsLink {

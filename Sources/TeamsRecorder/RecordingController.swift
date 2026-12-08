@@ -11,6 +11,8 @@ final class RecordingController: ObservableObject {
     @Published private(set) var activeRecording: Recording?
     @Published private(set) var recordings: [Recording] = []
     @Published private(set) var lastError: String?
+    /// A Teams call runs, but you stopped its recording by hand: it is not recorded until you say so.
+    @Published private(set) var isCallWithoutRecording = false
 
     let store: RecordingStore
     /// Device and loudness of the Teams audio and the microphone while a call is recorded.
@@ -98,6 +100,8 @@ final class RecordingController: ObservableObject {
         case .callEnded: stopRecording()
         case nil: fillTitleFromTeamsWindow()
         }
+        isCallWithoutRecording = stateMachine.isInCall && activeRecording == nil
+        logWindowTitleChange()
     }
 
     private func startRecording() {
@@ -140,6 +144,17 @@ final class RecordingController: ObservableObject {
         logger.info("Matched calendar meeting '\(meeting.title, privacy: .public)' with \(meeting.invitees.count) invitees")
     }
 
+    private var lastLoggedWindowTitles: [String] = []
+
+    /// Logs the Teams window titles when they change during a call: the data to recognize back-to-back calls.
+    private func logWindowTitleChange() {
+        guard stateMachine.isInCall else { lastLoggedWindowTitles = []; return }
+        let titles = TeamsWindowReader.windowTitles()
+        guard titles != lastLoggedWindowTitles else { return }
+        lastLoggedWindowTitles = titles
+        logger.notice("Teams windows during call: \(titles, privacy: .public)")
+    }
+
     /// Ad-hoc calls have no calendar meeting: take the title from the Teams meeting window instead.
     private func fillTitleFromTeamsWindow() {
         guard var recording = activeRecording, recording.metadata.title == nil else { return }
@@ -179,6 +194,15 @@ final class RecordingController: ObservableObject {
     func stopRecordingByHand() {
         logger.notice("Recording stopped by hand")
         stopRecording()
+        isCallWithoutRecording = stateMachine.isInCall
+    }
+
+    /// Records the running call after all, after you stopped its recording by hand. Starts a new recording.
+    func recordCurrentCall() {
+        guard stateMachine.isInCall, activeRecording == nil else { return }
+        logger.notice("Recording the current call again by hand")
+        startRecording()
+        isCallWithoutRecording = activeRecording == nil
     }
 
     /// Stops recording the current call and moves what was recorded so far to the Trash.
@@ -189,6 +213,7 @@ final class RecordingController: ObservableObject {
         do {
             try store.delete(recording)
             logger.notice("Recording discarded by hand")
+            isCallWithoutRecording = stateMachine.isInCall
             Notifier.show(String(localized: "Opname verwijderd"), recording.metadata.displayTitle)
         } catch {
             report(String(localized: "Verwijderen van de opname mislukt: \(error.localizedDescription)"))

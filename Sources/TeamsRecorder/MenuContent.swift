@@ -10,23 +10,31 @@ struct MenuContent: View {
     var body: some View {
         if let recording = controller.activeRecording {
             Text("Opname loopt sinds \(recording.metadata.startedAt.formatted(date: .omitted, time: .shortened))")
+        } else if controller.isCallWithoutRecording {
+            Text("Call loopt, opname gestopt")
         } else {
             Text("Wacht op een Teams-call")
-        }
-        if controller.activeRecording != nil {
-            Button("Opname stoppen") { controller.stopRecordingByHand() }
-            Button("Opname stoppen en verwijderen") { controller.discardRecording() }
         }
         if let error = controller.lastError {
             Text(error)
         }
         Divider()
+        // Always first, whether or not a call is recorded: you find them without looking.
         Button("Opnames tonen") {
             WindowFront.bring(identifierContaining: "recordings") { openWindow(id: "recordings") }
         }
         Button("Opnamemap openen") {
             try? FileManager.default.createDirectory(at: controller.store.root, withIntermediateDirectories: true)
             NSWorkspace.shared.open(controller.store.root)
+        }
+        // The buttons for the running call in a block of their own, away from Opnames tonen.
+        if controller.activeRecording != nil {
+            Divider()
+            Button("Opname stoppen") { controller.stopRecordingByHand() }
+            Button("Opname stoppen en verwijderen") { controller.discardRecording() }
+        } else if controller.isCallWithoutRecording {
+            Divider()
+            Button("Deze call toch opnemen") { controller.recordCurrentCall() }
         }
         Divider()
         Button("Instellingen…") {
