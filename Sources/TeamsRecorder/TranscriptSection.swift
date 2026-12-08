@@ -25,7 +25,9 @@ struct TranscriptSection: View {
 
         DetailSection(title: "Transcript") {
             VStack(alignment: .leading, spacing: 12) {
-                controls(hasTranscript: transcript != nil)
+                if transcript == nil {
+                    controls(hasTranscript: false)
+                }
                 if let transcript {
                     SpeakerNamesRow(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
                     if transcript.segments.isEmpty {
@@ -48,6 +50,8 @@ struct TranscriptSection: View {
                         CopyButton { transcript.markdown(names: names) }.padding(8)
                     }
                     GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile)
+                    // Under the transcript: once there is one, transcribing again is the exception.
+                    controls(hasTranscript: true)
                 }
             }
         }
@@ -55,22 +59,7 @@ struct TranscriptSection: View {
 
     @ViewBuilder
     private func controls(hasTranscript: Bool) -> some View {
-        engineRow(hasTranscript: hasTranscript)
-        if service.detectsSpeakers {
-            // Only for this meeting; the default is in Settings.
-            SpeakerThresholdSlider(threshold: $options.speakerThreshold)
-                .frame(maxWidth: 560)
-        }
-    }
-
-    @ViewBuilder
-    private func engineRow(hasTranscript: Bool) -> some View {
         HStack {
-            EngineChoicePicker(groups: service.choices, selection: $options.choice)
-            Picker("Taal", selection: $options.language) {
-                ForEach(TranscriptionLanguage.allCases) { Text($0.label).tag($0) }
-            }
-            .fixedSize()
             switch service.status[recording.id] {
             case .running(let progress):
                 RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
@@ -81,15 +70,39 @@ struct TranscriptSection: View {
                 transcribeButton(hasTranscript: hasTranscript)
             }
         }
+        .sheet(isPresented: $options.isShowingDialog) {
+            StartDialog(
+                title: String(localized: "Transcriberen"),
+                startTitle: String(localized: "Begin met transcriberen"),
+                canStart: options.choice != nil,
+                onStart: start
+            ) {
+                EngineChoicePicker(groups: service.choices, selection: $options.choice, fillsRow: true)
+                Picker("Taal", selection: $options.language) {
+                    ForEach(TranscriptionLanguage.allCases) { Text($0.label).tag($0) }
+                }
+                if service.detectsSpeakers {
+                    SpeakerThresholdSlider(threshold: $options.speakerThreshold)
+                    Text("Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Geldt alleen voor deze meeting; de standaard staat in Instellingen.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 
     private func transcribeButton(hasTranscript: Bool) -> some View {
-        Button(hasTranscript ? String(localized: "Opnieuw transcriberen") : String(localized: "Transcriberen")) {
-            if let choice = options.choice {
-                service.enqueue(recording, language: options.language, using: choice, speakerThreshold: options.speakerThreshold)
-            }
+        Button(hasTranscript ? String(localized: "Opnieuw transcriberen…") : String(localized: "Transcriberen…")) {
+            options.isShowingDialog = true
         }
-        .disabled(options.choice == nil || !hasAudio)
+        .disabled(!hasAudio)
+    }
+
+    private func start() {
+        if let choice = options.choice {
+            service.enqueue(recording, language: options.language, using: choice, speakerThreshold: options.speakerThreshold)
+        }
     }
 }
 
@@ -98,6 +111,7 @@ final class TranscriptOptions: ObservableObject {
     @Published var choice: EngineChoice?
     /// Starts at the setting; a change only applies to this meeting.
     @Published var speakerThreshold: Double
+    @Published var isShowingDialog = false
 
     init(choice: EngineChoice?, speakerThreshold: Double) {
         self.choice = choice

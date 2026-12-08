@@ -31,7 +31,8 @@ enum ScreenshotRenderer {
                 try render(
                     RecordingsView(controller: controller, transcription: transcription, summaries: summaries),
                     size: CGSize(width: 1180, height: 820),
-                    to: outputDirectory.appendingPathComponent(file)
+                    to: outputDirectory.appendingPathComponent(file),
+                    withToolbar: true
                 )
             }
             UserDefaults.standard.set(previousTab, forKey: "detailTab")
@@ -48,6 +49,23 @@ enum ScreenshotRenderer {
                 size: CGSize(width: 600, height: 220),
                 to: outputDirectory.appendingPathComponent("channels.png")
             )
+            if ProcessInfo.processInfo.environment["SCREENSHOTS_DIALOGS"] == "1" {
+                // Only to review the dialogs; not in the README.
+                let options = TranscriptOptions(choice: transcription.defaultChoice, speakerThreshold: transcription.defaultSpeakerThreshold)
+                try render(
+                    StartDialog(title: String(localized: "Transcriberen"), startTitle: String(localized: "Begin met transcriberen"), canStart: true, onStart: {}) {
+                        EngineChoicePicker(groups: transcription.choices, selection: .constant(options.choice), fillsRow: true)
+                        Picker("Taal", selection: .constant(TranscriptionLanguage.automatic)) {
+                            ForEach(TranscriptionLanguage.allCases) { Text($0.label).tag($0) }
+                        }
+                        SpeakerThresholdSlider(threshold: .constant(options.speakerThreshold))
+                        Text("Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Geldt alleen voor deze meeting; de standaard staat in Instellingen.")
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    },
+                    size: CGSize(width: 600, height: 330),
+                    to: outputDirectory.appendingPathComponent("transcribe-dialog.png")
+                )
+            }
             try render(MenuMockup(), size: CGSize(width: 600, height: 320), to: outputDirectory.appendingPathComponent("menu.png"))
             try? FileManager.default.removeItem(at: root)
             print("Screenshots written to \(outputDirectory.path)")
@@ -58,26 +76,37 @@ enum ScreenshotRenderer {
         }
     }
 
-    private static func render<Content: View>(_ view: Content, size: CGSize, to file: URL) throws {
+    /// - Parameter withToolbar: draws the window's title bar and toolbar too (tabs, search), like the
+    ///   app window. The other pictures show only content.
+    private static func render<Content: View>(_ view: Content, size: CGSize, to file: URL, withToolbar: Bool = false) throws {
         let window = NSWindow(
             contentRect: CGRect(origin: CGPoint(x: -10_000, y: -10_000), size: size),
-            styleMask: [.titled, .fullSizeContentView],
+            styleMask: withToolbar ? [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView] : [.titled, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
         window.titlebarAppearsTransparent = true
         // Always light and opaque: the README must look the same whatever the appearance of this Mac,
         // and a transparent detail pane is unreadable on GitHub's dark theme.
-        window.appearance = NSAppearance(named: .aqua)
-        window.contentView = NSHostingView(rootView: view
+        // SCREENSHOTS_DARK=1 renders a dark preview to review a design; the README stays light.
+        let dark = ProcessInfo.processInfo.environment["SCREENSHOTS_DARK"] == "1"
+        window.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        let hosting = NSHostingView(rootView: view
             .frame(width: size.width, height: size.height)
             .background(Color(nsColor: .windowBackgroundColor))
-            .environment(\.colorScheme, .light))
+            .environment(\.colorScheme, dark ? .dark : .light))
+        if withToolbar {
+            // Lets SwiftUI's .toolbar and .searchable build the window toolbar, as in the app.
+            hosting.sceneBridgingOptions = .all
+            window.toolbarStyle = .unified
+        }
+        window.contentView = hosting
         window.orderFrontRegardless()
         // Let SwiftUI lay out, load lists and run onAppear before drawing.
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
 
-        guard let content = window.contentView,
+        // The frame view holds the title bar and toolbar; the content view only the content.
+        guard let content = withToolbar ? window.contentView?.superview : window.contentView,
               let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds)
         else { throw CocoaError(.fileWriteUnknown) }
         content.cacheDisplay(in: content.bounds, to: bitmap)

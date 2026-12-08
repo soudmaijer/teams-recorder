@@ -31,6 +31,7 @@ struct SettingsView: View {
                     Text(error).foregroundStyle(.red)
                 }
                 LanguageRow()
+                ThemeRow()
             }
             Section("Opnemen") {
                 MicrophonePicker()
@@ -68,7 +69,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                 SpeakerThresholdSlider(threshold: $settings.transcription.speakerMergeThreshold)
                     .disabled(!hardware.isAppleSilicon || !settings.transcription.detectsSpeakers)
-                Text("Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Per meeting kun je dit aanpassen op het tabblad Transcript.")
+                Text("Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Per meeting kun je dit aanpassen bij Transcriberen.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

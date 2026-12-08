@@ -22,18 +22,8 @@ struct SummarySection: View {
 
         DetailSection(title: "Samenvatting") {
             VStack(alignment: .leading, spacing: 12) {
-                HStack {
-                    EngineChoicePicker(groups: service.choices, selection: $options.choice)
-                    switch service.status[recording.id] {
-                    case .running(let progress):
-                        RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
-                    case .failed(let message):
-                        summarizeButton(hasSummary: summary != nil)
-                        Text(message).foregroundStyle(.red).lineLimit(3)
-                    case nil:
-                        summarizeButton(hasSummary: summary != nil)
-                            .disabled(!hasTranscript)
-                    }
+                if summary == nil {
+                    controls(hasSummary: false, hasTranscript: hasTranscript)
                 }
                 if service.status[recording.id] == nil && !hasTranscript {
                     Text("Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken.")
@@ -54,21 +44,48 @@ struct SummarySection: View {
                         CopyButton { summary.markdown }.padding(8)
                     }
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
+                    // Under the summary: once there is one, summarizing again is the exception.
+                    controls(hasSummary: true, hasTranscript: hasTranscript)
                 }
             }
         }
     }
 
-    private func summarizeButton(hasSummary: Bool) -> some View {
-        Button(hasSummary ? String(localized: "Opnieuw samenvatten") : String(localized: "Samenvatten")) {
-            if let choice = options.choice { service.summarize(recording, using: choice) }
+    private func controls(hasSummary: Bool, hasTranscript: Bool) -> some View {
+        HStack {
+            switch service.status[recording.id] {
+            case .running(let progress):
+                RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+            case .failed(let message):
+                summarizeButton(hasSummary: hasSummary)
+                Text(message).foregroundStyle(.red).lineLimit(3)
+            case nil:
+                summarizeButton(hasSummary: hasSummary)
+                    .disabled(!hasTranscript)
+            }
         }
-        .disabled(options.choice == nil)
+    }
+
+    private func summarizeButton(hasSummary: Bool) -> some View {
+        Button(hasSummary ? String(localized: "Opnieuw samenvatten…") : String(localized: "Samenvatten…")) {
+            options.isShowingDialog = true
+        }
+        .sheet(isPresented: $options.isShowingDialog) {
+            StartDialog(
+                title: String(localized: "Samenvatten"),
+                startTitle: String(localized: "Begin met samenvatten"),
+                canStart: options.choice != nil,
+                onStart: { if let choice = options.choice { service.summarize(recording, using: choice) } }
+            ) {
+                EngineChoicePicker(groups: service.choices, selection: $options.choice, fillsRow: true)
+            }
+        }
     }
 }
 
 final class SummaryOptions: ObservableObject {
     @Published var choice: EngineChoice?
+    @Published var isShowingDialog = false
 
     init(choice: EngineChoice?) {
         self.choice = choice

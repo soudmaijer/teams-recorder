@@ -2,9 +2,17 @@ import AppKit
 import SwiftUI
 import TeamsRecorderCore
 
+/// Stops the recording that runs now, from the meeting window.
+struct ActiveRecordingControls {
+    let stop: () -> Void
+    let discard: () -> Void
+}
+
 struct RecordingDetailView: View {
     let recording: Recording
-    let isActive: Bool
+    /// Set while this meeting is being recorded.
+    let activeControls: ActiveRecordingControls?
+    private var isActive: Bool { activeControls != nil }
     let channels: LiveChannels
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
@@ -16,9 +24,9 @@ struct RecordingDetailView: View {
     /// The tab stays the same when you open another meeting.
     @AppStorage("detailTab") private var selectedTab = DetailTab.details
 
-    init(recording: Recording, isActive: Bool, channels: LiveChannels, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming) {
+    init(recording: Recording, activeControls: ActiveRecordingControls?, channels: LiveChannels, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming) {
         self.recording = recording
-        self.isActive = isActive
+        self.activeControls = activeControls
         self.channels = channels
         self.transcription = transcription
         self.summaries = summaries
@@ -35,8 +43,14 @@ struct RecordingDetailView: View {
             VStack(alignment: .leading, spacing: 24) {
                 header
                 if isActive {
-                    Label("Deze meeting wordt nu opgenomen", systemImage: "record.circle.fill")
-                        .foregroundStyle(.red)
+                    HStack(spacing: 16) {
+                        Label("Deze meeting wordt nu opgenomen", systemImage: "record.circle.fill")
+                            .foregroundStyle(.red)
+                        if let activeControls {
+                            Button("Opname stoppen", action: activeControls.stop)
+                            Button("Opname stoppen en verwijderen", role: .destructive, action: activeControls.discard)
+                        }
+                    }
                     LiveChannelsSection(channels: channels)
                     participants
                 } else {
@@ -62,10 +76,11 @@ struct RecordingDetailView: View {
                     // A new player per meeting: switching meetings stops the audio of the previous one.
                     AudioPlayerView(recording: recording)
                         .id(recording.id)
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 16)
                 }
-                .background(.bar)
+                // One shade lighter than the window, in light and dark mode.
+                .background(Color.white.opacity(0.06))
             }
         }
         .toolbar {

@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import SwiftUI
 import TeamsRecorderCore
@@ -28,15 +29,19 @@ struct AudioPlayerView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            .controlSize(.large)
             .fixedSize()
 
             if player.isLoaded {
                 Button {
                     player.togglePlayback()
                 } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").frame(width: 20)
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.title3)
+                        .frame(width: 28, height: 22)
                 }
-                .help(player.isPlaying ? String(localized: "Pauzeren") : String(localized: "Afspelen"))
+                .controlSize(.large)
+                .help(player.isPlaying ? String(localized: "Pauzeren (spatie)") : String(localized: "Afspelen (spatie)"))
                 Slider(value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }), in: 0...max(player.duration, 1))
                 Text("\(format(player.currentTime)) / \(format(player.duration))")
                     .monospacedDigit()
@@ -46,9 +51,26 @@ struct AudioPlayerView: View {
                 Spacer()
             }
         }
-        .onAppear { load() }
+        .onAppear {
+            load()
+            watchSpaceBar()
+        }
         .onChange(of: player.track) { load() }
-        .onDisappear { player.stop() }
+        .onDisappear {
+            player.stop()
+            player.stopWatchingSpaceBar()
+        }
+    }
+
+    /// The space bar plays and pauses, unless you are typing, for example a speaker name or a search.
+    private func watchSpaceBar() {
+        let player = self.player
+        player.watchSpaceBar { NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let isPlainSpace = event.keyCode == 49 && event.modifierFlags.intersection(.deviceIndependentFlagsMask).isEmpty
+            guard isPlainSpace, player.isLoaded, !(event.window?.firstResponder is NSText) else { return event }
+            player.togglePlayback()
+            return nil
+        } }
     }
 
     private func load() {
@@ -74,6 +96,17 @@ final class AudioPlayer: ObservableObject {
     @Published var track: AudioPlayerView.Track = .both
 
     private var players: [AVAudioPlayer] = []
+    private var spaceMonitor: Any?
+
+    func watchSpaceBar(_ makeMonitor: () -> Any?) {
+        guard spaceMonitor == nil else { return }
+        spaceMonitor = makeMonitor()
+    }
+
+    func stopWatchingSpaceBar() {
+        if let spaceMonitor { NSEvent.removeMonitor(spaceMonitor) }
+        spaceMonitor = nil
+    }
     private var timer: Timer?
 
     func load(_ urls: [URL]) {

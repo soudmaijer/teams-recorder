@@ -66,7 +66,9 @@ struct RecordingsView: View {
             if let recording = selectedRecording {
                 RecordingDetailView(
                     recording: recording,
-                    isActive: recording.id == controller.activeRecording?.id,
+                    activeControls: recording.id == controller.activeRecording?.id
+                        ? ActiveRecordingControls(stop: controller.stopRecordingByHand, discard: controller.discardRecording)
+                        : nil,
                     channels: controller.channels,
                     store: controller.store,
                     transcription: transcription,
