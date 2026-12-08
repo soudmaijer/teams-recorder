@@ -105,6 +105,12 @@ enum ScreenshotRenderer {
         // Let SwiftUI lay out, load lists and run onAppear before drawing.
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
 
+        // Liquid Glass (sidebar, selected tab) is drawn by the window server, not by the views:
+        // cacheDisplay leaves it out. A window capture by the window server includes it.
+        if withToolbar, captureWindow(window, to: file) {
+            window.close()
+            return
+        }
         // The frame view holds the title bar and toolbar; the content view only the content.
         guard let content = withToolbar ? window.contentView?.superview : window.contentView,
               let bitmap = content.bitmapImageRepForCachingDisplay(in: content.bounds)
@@ -113,6 +119,17 @@ enum ScreenshotRenderer {
         guard let png = bitmap.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         try png.write(to: file)
         window.close()
+    }
+
+    /// Captures one window with `screencapture`, without its shadow. False when that fails,
+    /// for example without the Screen Recording permission.
+    private static func captureWindow(_ window: NSWindow, to file: URL) -> Bool {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        process.arguments = ["-x", "-o", "-l", String(window.windowNumber), file.path]
+        guard (try? process.run()) != nil else { return false }
+        process.waitUntilExit()
+        return process.terminationStatus == 0 && FileManager.default.fileExists(atPath: file.path)
     }
 }
 
