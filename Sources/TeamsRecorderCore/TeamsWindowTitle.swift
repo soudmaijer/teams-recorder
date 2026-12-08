@@ -16,6 +16,11 @@ public enum TeamsWindowTitle {
             .first { !genericTitles.contains($0.lowercased()) }
     }
 
+    /// Whether a title is a Teams screen rather than a meeting.
+    static func isGeneric(_ title: String) -> Bool {
+        genericTitles.contains(title.trimmingCharacters(in: .whitespaces).lowercased())
+    }
+
     static func clean(_ title: String) -> String {
         let parts = title.components(separatedBy: " | ")
             .map { $0.trimmingCharacters(in: .whitespaces) }

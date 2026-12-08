@@ -43,10 +43,12 @@ public struct RecordingMetadata: Codable, Equatable {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         startedAt = try container.decode(Date.self, forKey: .startedAt)
         endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
-        title = try container.decodeIfPresent(String.self, forKey: .title)
+        let storedTitle = try container.decodeIfPresent(String.self, forKey: .title)
         organizer = try container.decodeIfPresent(Participant.self, forKey: .organizer)
         invitees = try container.decodeIfPresent([Participant].self, forKey: .invitees) ?? []
         isAdHoc = try container.decodeIfPresent(Bool.self, forKey: .isAdHoc) ?? false
+        // Older versions stored a Teams screen such as "Deelnemen aan vergadering" as the title of an ad-hoc call.
+        title = isAdHoc && storedTitle.map(TeamsWindowTitle.isGeneric) == true ? nil : storedTitle
         othersName = try container.decodeIfPresent(String.self, forKey: .othersName)
         speakerNames = try container.decodeIfPresent([String: String].self, forKey: .speakerNames)
     }

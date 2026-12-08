@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TeamsRecorderCore
 
@@ -18,5 +19,12 @@ struct TeamsWindowTitleTests {
     @Test func skipsJoinScreen() {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Deelnemen aan vergadering | Microsoft Teams"]) == nil)
         #expect(TeamsWindowTitle.meetingTitle(from: ["Join meeting | Microsoft Teams", "Klantoverleg"]) == "Klantoverleg")
+    }
+
+    @Test func oldAdHocRecordingDropsJoinScreenTitle() throws {
+        let json = #"{"startedAt":0,"title":"Deelnemen aan vergadering","isAdHoc":true}"#
+        let metadata = try JSONDecoder().decode(RecordingMetadata.self, from: Data(json.utf8))
+        #expect(metadata.title == nil)
+        #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == nil)
     }
 }
