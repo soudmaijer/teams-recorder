@@ -66,6 +66,11 @@ struct SettingsView: View {
                 Text("Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                SpeakerThresholdSlider(threshold: $settings.transcription.speakerMergeThreshold)
+                    .disabled(!hardware.isAppleSilicon || !settings.transcription.detectsSpeakers)
+                Text("Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Per meeting kun je dit aanpassen op het tabblad Transcript.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Section("Lokaal (ingebouwd)") {

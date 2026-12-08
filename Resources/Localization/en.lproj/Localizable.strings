@@ -241,3 +241,10 @@
 "Over Teams Recorder" = "About Teams Recorder";
 "Gemaakt door Stephan Oudmaijer" = "Made by Stephan Oudmaijer";
 "Problemen en ideeën melden op GitHub" = "Report problems and ideas on GitHub";
+"Sprekers samenvoegen" = "Merge speakers";
+"Meer sprekers" = "More speakers";
+"Minder sprekers" = "Fewer speakers";
+"Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Per meeting kun je dit aanpassen op het tabblad Transcript." = "If one person shows up as two speakers in the transcript, move towards Fewer speakers. You can change this per meeting on the Transcript tab.";
+"Afspelen kan met de balk onderaan het venster, ook bij het transcript en de samenvatting." = "Play the audio with the bar at the bottom of the window, also next to the transcript and summary.";
+"Pauzeren" = "Pause";
+"Afspelen" = "Play";

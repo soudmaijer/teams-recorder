@@ -15,7 +15,7 @@ struct TranscriptSection: View {
         self.service = service
         self.hasAudio = hasAudio
         self.naming = naming
-        _options = StateObject(wrappedValue: TranscriptOptions(choice: service.defaultChoice))
+        _options = StateObject(wrappedValue: TranscriptOptions(choice: service.defaultChoice, speakerThreshold: service.defaultSpeakerThreshold))
     }
 
     var body: some View {
@@ -55,6 +55,16 @@ struct TranscriptSection: View {
 
     @ViewBuilder
     private func controls(hasTranscript: Bool) -> some View {
+        engineRow(hasTranscript: hasTranscript)
+        if service.detectsSpeakers {
+            // Only for this meeting; the default is in Settings.
+            SpeakerThresholdSlider(threshold: $options.speakerThreshold)
+                .frame(maxWidth: 560)
+        }
+    }
+
+    @ViewBuilder
+    private func engineRow(hasTranscript: Bool) -> some View {
         HStack {
             EngineChoicePicker(groups: service.choices, selection: $options.choice)
             Picker("Taal", selection: $options.language) {
@@ -76,7 +86,7 @@ struct TranscriptSection: View {
     private func transcribeButton(hasTranscript: Bool) -> some View {
         Button(hasTranscript ? String(localized: "Opnieuw transcriberen") : String(localized: "Transcriberen")) {
             if let choice = options.choice {
-                service.enqueue(recording, language: options.language, using: choice)
+                service.enqueue(recording, language: options.language, using: choice, speakerThreshold: options.speakerThreshold)
             }
         }
         .disabled(options.choice == nil || !hasAudio)
@@ -86,9 +96,12 @@ struct TranscriptSection: View {
 final class TranscriptOptions: ObservableObject {
     @Published var language: TranscriptionLanguage = .automatic
     @Published var choice: EngineChoice?
+    /// Starts at the setting; a change only applies to this meeting.
+    @Published var speakerThreshold: Double
 
-    init(choice: EngineChoice?) {
+    init(choice: EngineChoice?, speakerThreshold: Double) {
         self.choice = choice
+        self.speakerThreshold = speakerThreshold
     }
 }
 

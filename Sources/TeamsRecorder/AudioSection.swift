@@ -40,7 +40,8 @@ struct AudioSection: View {
         DetailSection(title: "Opname") {
             if audio.exists {
                 VStack(alignment: .leading, spacing: 12) {
-                    AudioPlayerView(recording: recording)
+                    Text("Afspelen kan met de balk onderaan het venster, ook bij het transcript en de samenvatting.")
+                        .foregroundStyle(.secondary)
                     if hasTranscript {
                         Button("Audio verwijderen (\(ByteCountFormatter.string(fromByteCount: audio.size, countStyle: .file)))", role: .destructive) {
                             audio.isConfirmingDelete = true

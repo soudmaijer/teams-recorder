@@ -19,7 +19,14 @@ final class TranscriptionService: ObservableObject {
     private let settings: SettingsStore
     private let models: ModelLibrary
     let hardware = MacHardware.current
-    private var queue: [(Recording, TranscriptionLanguage, EngineChoice)] = []
+    private var queue: [QueuedTranscription] = []
+
+    private struct QueuedTranscription {
+        let recording: Recording
+        let language: TranscriptionLanguage
+        let choice: EngineChoice
+        let speakerThreshold: Double
+    }
     private var isWorking = false
     private var subscriptions: Set<AnyCancellable> = []
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
@@ -61,14 +68,25 @@ final class TranscriptionService: ObservableObject {
         SpeakerNames.forMeeting(recording.metadata, myName: settings.myName)
     }
 
+    /// Whether other participants are told apart, so the merge threshold matters.
+    var detectsSpeakers: Bool {
+        settings.transcription.detectsSpeakers && hardware.isAppleSilicon
+    }
+
+    var defaultSpeakerThreshold: Double {
+        settings.transcription.speakerMergeThreshold
+    }
+
     var defaultChoice: EngineChoice? {
         EngineChoices.resolve(settings.transcription.defaultChoice, in: choices)
     }
 
-    func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice) {
+    /// - Parameter speakerThreshold: how easily voices merge into one speaker for this meeting; nil uses the setting.
+    func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice, speakerThreshold: Double? = nil) {
         guard status[recording.id].map({ if case .running = $0 { true } else { false } }) != true else { return }
         status[recording.id] = .running(TranscriptionProgress())
-        queue.append((recording, language, choice))
+        queue.append(QueuedTranscription(recording: recording, language: language, choice: choice,
+                                         speakerThreshold: speakerThreshold ?? settings.transcription.speakerMergeThreshold))
         Task { await processQueue() }
     }
 
@@ -76,13 +94,13 @@ final class TranscriptionService: ObservableObject {
         guard !isWorking else { return }
         isWorking = true
         while !queue.isEmpty {
-            let (recording, language, choice) = queue.removeFirst()
-            await transcribe(recording, language: language, choice: choice)
+            let next = queue.removeFirst()
+            await transcribe(next.recording, language: next.language, choice: next.choice, speakerThreshold: next.speakerThreshold)
         }
         isWorking = false
     }
 
-    private func transcribe(_ recording: Recording, language: TranscriptionLanguage, choice: EngineChoice) async {
+    private func transcribe(_ recording: Recording, language: TranscriptionLanguage, choice: EngineChoice, speakerThreshold: Double) async {
         let workDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("TeamsRecorder-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: workDirectory) }
 
@@ -96,7 +114,7 @@ final class TranscriptionService: ObservableObject {
                                                    with: transcriber, language: language, in: workDirectory)
             let me = try await transcribeTrack(recording.microphoneAudioFile, of: recording, speaker: .me, startedAt: startedAt,
                                                with: transcriber, language: language, in: workDirectory)
-            let otherSpeakers = await recognizeSpeakers(others, in: recording, startedAt: startedAt)
+            let otherSpeakers = await recognizeSpeakers(others, in: recording, startedAt: startedAt, threshold: speakerThreshold)
 
             let transcript = Transcript(
                 segments: TranscriptMerger.merge(others: others, me: me, otherSpeakers: otherSpeakers),
@@ -115,12 +133,12 @@ final class TranscriptionService: ObservableObject {
     }
 
     /// Numbers the other participants when there are several. A failure only costs the numbers, not the transcript.
-    private func recognizeSpeakers(_ segments: [RawSegment], in recording: Recording, startedAt: Date) async -> [Int?] {
+    private func recognizeSpeakers(_ segments: [RawSegment], in recording: Recording, startedAt: Date, threshold: Double) async -> [Int?] {
         guard settings.transcription.detectsSpeakers, hardware.isAppleSilicon, !segments.isEmpty,
               FileManager.default.fileExists(atPath: recording.teamsAudioFile.path) else { return [] }
         status[recording.id] = .running(TranscriptionProgress(phase: .recognizingSpeakers, startedAt: startedAt))
         do {
-            let turns = try await SpeakerDiarizer.shared.turns(in: recording.teamsAudioFile)
+            let turns = try await SpeakerDiarizer.shared.turns(in: recording.teamsAudioFile, threshold: threshold)
             let numbers = SpeakerAssignment.numbered(segments, turns: turns)
             logger.notice("Recognized \(Set(numbers.compactMap { $0 }).count) other speakers")
             return numbers

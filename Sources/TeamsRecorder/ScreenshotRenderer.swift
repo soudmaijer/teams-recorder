@@ -48,6 +48,7 @@ enum ScreenshotRenderer {
                 size: CGSize(width: 600, height: 220),
                 to: outputDirectory.appendingPathComponent("channels.png")
             )
+            try render(MenuMockup(), size: CGSize(width: 600, height: 320), to: outputDirectory.appendingPathComponent("menu.png"))
             try? FileManager.default.removeItem(at: root)
             print("Screenshots written to \(outputDirectory.path)")
             exit(0)
@@ -137,8 +138,9 @@ private enum DemoData {
 
     /// A short silent file, so the player shows the real duration control.
     private static func writeSilence(to url: URL, seconds: Double) throws {
-        let format = AVAudioFormat(standardFormatWithSampleRate: 8000, channels: 1)!
-        let file = try AVAudioFile(forWriting: url, settings: format.settings)
+        // The same AAC settings as a real recording: an .aac file cannot hold raw PCM.
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+        let file = try AVAudioFile(forWriting: url, settings: aacSettings(for: format))
         let frames = AVAudioFrameCount(min(seconds, 2) * format.sampleRate)
         let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames)!
         buffer.frameLength = frames

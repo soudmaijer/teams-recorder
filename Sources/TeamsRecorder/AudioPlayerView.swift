@@ -20,29 +20,30 @@ struct AudioPlayerView: View {
     let recording: Recording
     @StateObject private var player = AudioPlayer()
 
+    /// One row: the track, play/pause, position and time. Sits in a bar under the meeting, in every tab.
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        HStack(spacing: 12) {
             Picker("Spoor", selection: $player.track) {
                 ForEach(Track.allCases) { Text($0.label).tag($0) }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(maxWidth: 280)
+            .fixedSize()
 
             if player.isLoaded {
-                HStack {
-                    Button {
-                        player.togglePlayback()
-                    } label: {
-                        Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").frame(width: 20)
-                    }
-                    Slider(value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }), in: 0...max(player.duration, 1))
-                    Text("\(format(player.currentTime)) / \(format(player.duration))")
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
+                Button {
+                    player.togglePlayback()
+                } label: {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").frame(width: 20)
                 }
+                .help(player.isPlaying ? String(localized: "Pauzeren") : String(localized: "Afspelen"))
+                Slider(value: Binding(get: { player.currentTime }, set: { player.seek(to: $0) }), in: 0...max(player.duration, 1))
+                Text("\(format(player.currentTime)) / \(format(player.duration))")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
             } else {
                 Text("Geen audio gevonden voor dit spoor.").foregroundStyle(.secondary)
+                Spacer()
             }
         }
         .onAppear { load() }

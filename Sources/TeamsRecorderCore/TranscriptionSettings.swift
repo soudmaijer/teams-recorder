@@ -46,6 +46,8 @@ public struct TranscriptionSettings: Codable, Equatable {
     public var defaultChoice = EngineChoice.local(LocalWhisperModel.all[0].id)
     /// Tell the other participants apart ("Spreker 1", "Spreker 2") on Apple Silicon.
     public var detectsSpeakers = true
+    /// How easily two voices count as one speaker. See `SpeakerSeparation`.
+    public var speakerMergeThreshold = SpeakerSeparation.defaultThreshold
 
     /// Transcription models on OpenRouter, offered as suggestions; any other model ID can be added.
     public static let remoteModelSuggestions = ["openai/whisper-large-v3", "openai/gpt-4o-mini-transcribe", "openai/whisper-1"]
@@ -58,5 +60,8 @@ public struct TranscriptionSettings: Codable, Equatable {
         providerModels = try container.decodeIfPresent([String: [String]].self, forKey: .providerModels) ?? defaults.providerModels
         defaultChoice = try container.decodeIfPresent(EngineChoice.self, forKey: .defaultChoice) ?? defaults.defaultChoice
         detectsSpeakers = try container.decodeIfPresent(Bool.self, forKey: .detectsSpeakers) ?? defaults.detectsSpeakers
+        speakerMergeThreshold = SpeakerSeparation.clamped(
+            try container.decodeIfPresent(Double.self, forKey: .speakerMergeThreshold) ?? defaults.speakerMergeThreshold
+        )
     }
 }

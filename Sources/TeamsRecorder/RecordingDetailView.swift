@@ -55,6 +55,19 @@ struct RecordingDetailView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if !isActive && audio.exists {
+                VStack(spacing: 0) {
+                    Divider()
+                    // A new player per meeting: switching meetings stops the audio of the previous one.
+                    AudioPlayerView(recording: recording)
+                        .id(recording.id)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 10)
+                }
+                .background(.bar)
+            }
+        }
         .toolbar {
             if !isActive {
                 ToolbarItem(placement: .principal) {

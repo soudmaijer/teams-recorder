@@ -10,8 +10,14 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
 
 ## Features
 
-- **Automatic recording.** The app detects when the Teams desktop app uses the microphone and starts recording. It stops 10 seconds after the call ends.
-- **Two audio tracks per call.** `teams.m4a` holds the other participants (only the audio of Teams, no other system sound). `microphone.m4a` holds your own voice. Transcripts use this split to label who said what.
+- **Automatic recording.** The app detects when the Teams desktop app uses the microphone and starts recording. It stops 10 seconds after the call ends. The menu bar icon turns red while it records.
+
+  <img src="docs/screenshots/menu.png" alt="Menu bar menu during a recording" width="420">
+
+- **Two audio tracks per call.** `teams.aac` holds the other participants (only the audio of Teams, no other system sound). `microphone.aac` holds your own voice. Transcripts use this split to label who said what. Recordings from before version 0.1.34 keep their `.m4a` files.
+- **Follows your microphone.** The recording uses the microphone Teams records from, also when you switch between a headset and the built-in microphone during a call. The old microphone keeps recording until the new one delivers audio, so a switch leaves no gap. In Settings you can pick a fixed microphone instead.
+- **Crash-safe audio.** The tracks are written in a format that stays playable up to the moment of a crash.
+- **Silence trimmed.** After the call, silence at the start and end is cut from both tracks by the same amount, so they stay in step.
 - **Meeting details.** For a scheduled meeting the subject, organizer and invitees come from your calendar. A call without a matching calendar event (for example "Meet now") is marked as ad hoc, and its title comes from the Teams meeting window.
 - **Meeting overview.** All meetings grouped per day, searchable by subject and participant, with a player for the other participants, yourself, or both together.
 - **Transcription.** Local with NVIDIA Parakeet v3 (on the Neural Engine, through [FluidAudio](https://github.com/FluidInference/FluidAudio)) or [whisper.cpp](https://github.com/ggerganov/whisper.cpp), or remote through any OpenAI-compatible `/audio/transcriptions` endpoint (OpenRouter, OpenAI). Language is detected automatically or chosen per meeting (Dutch, English).
@@ -87,7 +93,7 @@ Each meeting is stored in its own folder under `~/Library/Application Support/Te
 | File | Content |
 |---|---|
 | `meta.json` | Start and end time, subject, organizer, invitees, ad hoc flag. |
-| `teams.m4a`, `microphone.m4a` | Audio of the other participants and of you. |
+| `teams.aac`, `microphone.aac` | Audio of the other participants and of you (`.m4a` in recordings from before 0.1.34). |
 | `transcript.json`, `transcript.md` | Transcript with timestamps and speakers. |
 | `summary.json`, `summary.md` | Summary. |
 
