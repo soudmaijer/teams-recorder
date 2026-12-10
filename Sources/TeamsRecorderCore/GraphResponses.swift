@@ -10,6 +10,12 @@ public struct GraphError: Error, Equatable, Sendable {
         self.description = description
     }
 
+    /// Microsoft says the user must sign in again. Network errors and outages never count:
+    /// signing out on those would end a session that fixes itself on the next refresh.
+    public var requiresSignIn: Bool {
+        ["invalid_grant", "interaction_required", "invalid_client"].contains(code)
+    }
+
     /// The AADSTS number in the description, such as "AADSTS65001".
     public var aadstsCode: String? {
         description.range(of: #"AADSTS\d+"#, options: .regularExpression).map { String(description[$0]) }
@@ -143,50 +149,8 @@ public struct GraphProfile: Equatable, Sendable {
     }
 }
 
-public struct GraphEvent: Equatable, Sendable {
-    public let subject: String
-    public let start: Date?
-    public let attendeeCount: Int
-    public let isOnlineMeeting: Bool
-    /// An all-day event: its start is midnight in UTC, not a time of day.
-    public var isAllDay: Bool = false
-
-    public static func parseList(_ data: Data) throws -> [GraphEvent] {
-        let json = try GraphResponse.object(data)
-        guard let values = json["value"] as? [[String: Any]] else {
-            throw GraphError(code: "invalid_response", description: "no value array")
-        }
-        return values.map { event in
-            let start = event["start"] as? [String: Any]
-            return GraphEvent(
-                subject: event["subject"] as? String ?? "",
-                start: (start?["dateTime"] as? String).flatMap(GraphResponse.date),
-                attendeeCount: (event["attendees"] as? [Any])?.count ?? 0,
-                isOnlineMeeting: event["isOnlineMeeting"] as? Bool ?? false,
-                isAllDay: event["isAllDay"] as? Bool ?? false
-            )
-        }
-    }
-}
-
 public enum GraphResponse {
     public static let meURL = URL(string: "https://graph.microsoft.com/v1.0/me?$select=displayName,mail,userPrincipalName")!
-
-    /// Events of the calendar day around `date`, in UTC (the request sends no Prefer time zone header).
-    public static func calendarViewURL(day date: Date, calendar: Calendar = .current) -> URL {
-        let start = calendar.startOfDay(for: date)
-        let end = calendar.date(byAdding: .day, value: 1, to: start)!
-        let format = ISO8601DateFormatter()
-        var components = URLComponents(string: "https://graph.microsoft.com/v1.0/me/calendarView")!
-        components.queryItems = [
-            URLQueryItem(name: "startDateTime", value: format.string(from: start)),
-            URLQueryItem(name: "endDateTime", value: format.string(from: end)),
-            URLQueryItem(name: "$select", value: "subject,start,isAllDay,attendees,isOnlineMeeting"),
-            URLQueryItem(name: "$orderby", value: "start/dateTime"),
-            URLQueryItem(name: "$top", value: "50"),
-        ]
-        return components.url!
-    }
 
     /// A Graph JSON object, or the `GraphError` in its `error` field.
     static func object(_ data: Data) throws -> [String: Any] {

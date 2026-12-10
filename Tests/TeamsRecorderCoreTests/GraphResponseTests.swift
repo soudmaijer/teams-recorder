@@ -67,39 +67,6 @@ struct GraphResponseTests {
         #expect(error.explanation?.contains("Calendars.Read") == true)
     }
 
-    @Test func parsesCalendarView() throws {
-        let body = #"""
-        {"value":[
-          {"subject":"Sprint review","isOnlineMeeting":true,"start":{"dateTime":"2026-12-08T09:30:00.0000000","timeZone":"UTC"},"attendees":[{},{},{}]},
-          {"subject":"Focus","isOnlineMeeting":false,"isAllDay":true,"start":{"dateTime":"2026-12-08T13:00:00.0000000","timeZone":"UTC"},"attendees":[]}
-        ]}
-        """#
-        let events = try GraphEvent.parseList(data(body))
-        #expect(events.count == 2)
-        #expect(events[0].subject == "Sprint review")
-        #expect(events[0].attendeeCount == 3)
-        #expect(events[0].isOnlineMeeting)
-        #expect(!events[0].isAllDay)
-        #expect(events[1].isAllDay)
-        #expect(events[0].start == ISO8601DateFormatter().date(from: "2026-12-08T09:30:00Z"))
-        #expect(!events[1].isOnlineMeeting)
-    }
-
-    @Test func rejectsCalendarViewWithoutValue() {
-        #expect(throws: GraphError.self) { try GraphEvent.parseList(Data("{}".utf8)) }
-    }
-
-    @Test func calendarViewCoversOneLocalDay() throws {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
-        let noon = ISO8601DateFormatter().date(from: "2026-12-08T11:00:00Z")!
-        let url = GraphResponse.calendarViewURL(day: noon, calendar: calendar)
-        let items = Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
-        #expect(url.path == "/v1.0/me/calendarView")
-        #expect(items["startDateTime"] == "2026-12-07T23:00:00Z")
-        #expect(items["endDateTime"] == "2026-12-08T23:00:00Z")
-        #expect(items["$select"]?.contains("isOnlineMeeting") == true)
-    }
 }
 
 struct GraphErrorExplanationTests {

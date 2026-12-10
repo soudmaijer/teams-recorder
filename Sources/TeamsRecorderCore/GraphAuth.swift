@@ -4,7 +4,9 @@ import Foundation
 /// Microsoft Graph access on behalf of the user: a public client (a Microsoft first-party app or the
 /// user's own app registration, no secret), a tenant, and the delegated permissions the app asks for.
 public struct GraphAuthConfig: Equatable, Sendable {
-    public static let scopes = ["offline_access", "User.Read", "Calendars.Read"]
+    public static let explicitScopes = ["offline_access", "User.Read", "Calendars.Read"]
+    /// Microsoft Office is preauthorized for Graph only with `.default`; asking for named scopes gives AADSTS65002.
+    public static let defaultScopes = ["https://graph.microsoft.com/.default", "offline_access"]
     /// The MSAL convention for iOS and macOS apps. ASWebAuthenticationSession catches it without a URL handler.
     public static let redirectURI = "msauth.nl.sourcelabs.teamsrecorder://auth"
     public static let callbackScheme = "msauth.nl.sourcelabs.teamsrecorder"
@@ -37,6 +39,11 @@ public struct GraphAuthConfig: Equatable, Sendable {
 
     static func isGUID(_ text: String) -> Bool { UUID(uuidString: text) != nil }
 
+    /// The scopes this client asks for: `.default` for Microsoft Office, named scopes for the others.
+    public var scopes: [String] {
+        clientID == GraphApp.office.presetClientID ? Self.defaultScopes : Self.explicitScopes
+    }
+
     var baseURL: String { "https://login.microsoftonline.com/\(tenant)/oauth2/v2.0" }
     public var tokenURL: URL { URL(string: "\(baseURL)/token")! }
 
@@ -53,7 +60,7 @@ public struct GraphAuthConfig: Equatable, Sendable {
             URLQueryItem(name: "response_type", value: "code"),
             URLQueryItem(name: "redirect_uri", value: redirectURI),
             URLQueryItem(name: "response_mode", value: "query"),
-            URLQueryItem(name: "scope", value: Self.scopes.joined(separator: " ")),
+            URLQueryItem(name: "scope", value: scopes.joined(separator: " ")),
             URLQueryItem(name: "state", value: state),
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
@@ -68,20 +75,20 @@ public struct GraphAuthConfig: Equatable, Sendable {
         Self.formBody([
             ("client_id", clientID), ("grant_type", "authorization_code"), ("code", code),
             ("redirect_uri", redirectURI), ("code_verifier", verifier),
-            ("scope", Self.scopes.joined(separator: " ")),
+            ("scope", scopes.joined(separator: " ")),
         ])
     }
 
     public func refreshBody(refreshToken: String) -> Data {
         Self.formBody([
             ("client_id", clientID), ("grant_type", "refresh_token"), ("refresh_token", refreshToken),
-            ("scope", Self.scopes.joined(separator: " ")),
+            ("scope", scopes.joined(separator: " ")),
         ])
     }
 
     /// Starts the device code flow (RFC 8628).
     public func deviceCodeBody() -> Data {
-        Self.formBody([("client_id", clientID), ("scope", Self.scopes.joined(separator: " "))])
+        Self.formBody([("client_id", clientID), ("scope", scopes.joined(separator: " "))])
     }
 
     /// One poll of the token endpoint during the device code flow.

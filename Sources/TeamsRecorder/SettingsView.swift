@@ -9,7 +9,7 @@ struct SettingsView: View {
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
     @StateObject private var launchAtLogin = LaunchAtLogin()
-    @StateObject private var graphAccount = GraphAccount()
+    @ObservedObject var graphAccount: GraphAccount
 
     var body: some View {
         TabView {

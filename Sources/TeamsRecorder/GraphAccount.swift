@@ -1,6 +1,7 @@
 import AppKit
 import AuthenticationServices
 import Foundation
+import OSLog
 import TeamsRecorderCore
 
 /// Microsoft Graph sign-in for the tab Outlook / Teams: the choices in UserDefaults,
@@ -8,6 +9,7 @@ import TeamsRecorderCore
 @MainActor
 final class GraphAccount: NSObject, ObservableObject {
     static let refreshTokenAccount = "graph-refresh-token"
+    private static let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "graph")
     /// The client ID and tenant that issued the refresh token: a refresh must use the same.
     private static let tokenClientIDKey = "graphTokenClientID"
     private static let tokenTenantKey = "graphTokenTenant"
@@ -219,9 +221,8 @@ final class GraphAccount: NSObject, ObservableObject {
             let (profile, events) = try await fetchProfileAndEvents(config: config)
             show(status: summary(config: config, profile: profile, events: events))
         } catch {
-            let code = (error as? GraphError)?.code
             // A refresh token the server no longer accepts: the user must sign in again.
-            if code == "invalid_grant" || code == "interaction_required" { signOut() }
+            if (error as? GraphError)?.requiresSignIn == true { signOut() }
             show(error: Self.message(for: error))
         }
     }
@@ -230,14 +231,40 @@ final class GraphAccount: NSObject, ObservableObject {
     private func fetchProfileAndEvents(config: GraphAuthConfig) async throws -> (GraphProfile, [GraphEvent]) {
         do {
             let profile = try GraphProfile.parse(await get(GraphResponse.meURL))
-            let events = try GraphEvent.parseList(await get(GraphResponse.calendarViewURL(day: Date())))
+            let events = try await GraphCalendar.fetchAll(GraphCalendar.calendarViewURL(day: Date()), get: get)
             return (profile, events)
         } catch let error as GraphError where error.code == "InvalidAuthenticationToken" {
             accessToken = nil; accessTokenExpiry = nil
             try await ensureFreshToken(config: config)
             let profile = try GraphProfile.parse(await get(GraphResponse.meURL))
-            let events = try GraphEvent.parseList(await get(GraphResponse.calendarViewURL(day: Date())))
+            let events = try await GraphCalendar.fetchAll(GraphCalendar.calendarViewURL(day: Date()), get: get)
             return (profile, events)
+        }
+    }
+
+    // MARK: Meetings of a call
+
+    /// The Outlook events around the start of a call, or an empty list when not signed in or Graph fails.
+    /// Logs only the error code: Graph error texts can contain request details.
+    func meetingEvents(aroundCallStart start: Date) async -> [GraphEvent] {
+        guard isSignedIn else { return [] }
+        let url = GraphCalendar.calendarViewURL(aroundCallStart: start)
+        do {
+            let config = try tokenConfig()
+            try await ensureFreshToken(config: config)
+            do {
+                return try await GraphCalendar.fetchAll(url, get: get)
+            } catch let error as GraphError where error.code == "InvalidAuthenticationToken" {
+                accessToken = nil; accessTokenExpiry = nil
+                try await ensureFreshToken(config: config)
+                return try await GraphCalendar.fetchAll(url, get: get)
+            }
+        } catch {
+            let code = (error as? GraphError)?.code ?? "network"
+            Self.logger.warning("Outlook calendar not read: \(code, privacy: .public)")
+            // Only Microsoft saying the user must sign in again ends the session; a network error never does.
+            if (error as? GraphError)?.requiresSignIn == true { signOut() }
+            return []
         }
     }
 
@@ -262,6 +289,12 @@ final class GraphAccount: NSObject, ObservableObject {
 
     private func requestTokens(config: GraphAuthConfig, body: Data) async throws {
         store(try GraphTokens.parse(await post(config.tokenURL, body: body)), config: config)
+        // Microsoft Office with `.default` gets no ID token: ask Graph who signed in, so the tab can show the account.
+        if signedInAccount == nil, let profile = try? GraphProfile.parse(await get(GraphResponse.meURL)) {
+            let account = profile.mail.map { "\(profile.displayName) <\($0)>" } ?? profile.displayName
+            signedInAccount = account
+            if persistent { UserDefaults.standard.set(account, forKey: "graphSignedInAccount") }
+        }
     }
 
     private func store(_ tokens: GraphTokens, config: GraphAuthConfig) {
@@ -292,6 +325,8 @@ final class GraphAccount: NSObject, ObservableObject {
     private func get(_ url: URL) async throws -> Data {
         var request = URLRequest(url: url)
         request.setValue("Bearer \(accessToken ?? "")", forHTTPHeaderField: "Authorization")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(GraphCalendar.preferHeader.value, forHTTPHeaderField: GraphCalendar.preferHeader.field)
         return try await URLSession.shared.data(for: request).0
     }
 

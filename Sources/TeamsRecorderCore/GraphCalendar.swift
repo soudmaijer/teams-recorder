@@ -1,0 +1,192 @@
+import Foundation
+
+/// A person on a Graph event.
+public struct GraphAttendee: Equatable, Sendable {
+    public enum Kind: String, Sendable { case required, optional, resource }
+
+    public let name: String
+    public let email: String?
+    public let kind: Kind
+
+    public init(name: String, email: String?, kind: Kind) {
+        self.name = name
+        self.email = email
+        self.kind = kind
+    }
+}
+
+/// A calendar event from Graph's calendarView, with times in UTC.
+public struct GraphEvent: Equatable, Sendable {
+    public let subject: String
+    public let start: Date?
+    public let end: Date?
+    public let isOnlineMeeting: Bool
+    public let isAllDay: Bool
+    public let isCancelled: Bool
+    /// The user said no to this meeting.
+    public let isDeclined: Bool
+    public let organizer: GraphAttendee?
+    public let attendees: [GraphAttendee]
+
+    public init(subject: String, start: Date?, end: Date? = nil, isOnlineMeeting: Bool = false, isAllDay: Bool = false,
+                isCancelled: Bool = false, isDeclined: Bool = false, organizer: GraphAttendee? = nil, attendees: [GraphAttendee] = []) {
+        self.subject = subject
+        self.start = start
+        self.end = end
+        self.isOnlineMeeting = isOnlineMeeting
+        self.isAllDay = isAllDay
+        self.isCancelled = isCancelled
+        self.isDeclined = isDeclined
+        self.organizer = organizer
+        self.attendees = attendees
+    }
+
+    public var attendeeCount: Int { attendees.count }
+
+    /// The people in the meeting: the organizer first, then the attendees, without rooms and without duplicates.
+    /// Graph leaves the organizer out of `attendees` on the organizer's own copy, and in it on the others' copies.
+    public var people: [GraphAttendee] {
+        var seen = Set<String>()
+        return ([organizer].compactMap { $0 } + attendees)
+            .filter { $0.kind != .resource }
+            .filter { seen.insert(($0.email ?? $0.name).lowercased()).inserted }
+    }
+
+    public static func parseList(_ data: Data) throws -> [GraphEvent] {
+        try parsePage(data).events
+    }
+
+    /// One page of a calendarView response, and the link to the next page.
+    public static func parsePage(_ data: Data) throws -> (events: [GraphEvent], nextLink: URL?) {
+        let json = try GraphResponse.object(data)
+        guard let values = json["value"] as? [[String: Any]] else {
+            throw GraphError(code: "invalid_response", description: "no value array")
+        }
+        let next = (json["@odata.nextLink"] as? String).flatMap(URL.init(string:))
+        return (values.map(event), next)
+    }
+
+    private static func event(_ json: [String: Any]) -> GraphEvent {
+        let response = (json["responseStatus"] as? [String: Any])?["response"] as? String
+        return GraphEvent(
+            subject: (json["subject"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines),
+            start: time(json["start"]),
+            end: time(json["end"]),
+            isOnlineMeeting: json["isOnlineMeeting"] as? Bool ?? false,
+            isAllDay: json["isAllDay"] as? Bool ?? false,
+            isCancelled: json["isCancelled"] as? Bool ?? false,
+            isDeclined: response == "declined",
+            organizer: person(json["organizer"], kind: .required),
+            attendees: (json["attendees"] as? [[String: Any]] ?? []).compactMap { attendee in
+                person(attendee, kind: GraphAttendee.Kind(rawValue: attendee["type"] as? String ?? "") ?? .required)
+            }
+        )
+    }
+
+    private static func time(_ value: Any?) -> Date? {
+        ((value as? [String: Any])?["dateTime"] as? String).flatMap(GraphResponse.date)
+    }
+
+    private static func person(_ value: Any?, kind: GraphAttendee.Kind) -> GraphAttendee? {
+        guard let address = (value as? [String: Any])?["emailAddress"] as? [String: Any] else { return nil }
+        let email = (address["address"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let name = (address["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? email
+        guard let name else { return nil }
+        return GraphAttendee(name: name, email: email, kind: kind)
+    }
+}
+
+public enum GraphCalendar {
+    /// A safety stop for `@odata.nextLink`: a busy calendar never needs more for one window.
+    public static let pageLimit = 10
+
+    /// Graph returns all times in UTC with this header, so no Windows time zone names need parsing.
+    public static let preferHeader = (field: "Prefer", value: #"outlook.timezone="UTC""#)
+
+    /// calendarView expands recurring meetings into their occurrences, unlike /me/events.
+    public static func calendarViewURL(from start: Date, to end: Date) -> URL {
+        let format = ISO8601DateFormatter()
+        var components = URLComponents(string: "https://graph.microsoft.com/v1.0/me/calendarView")!
+        components.queryItems = [
+            URLQueryItem(name: "startDateTime", value: format.string(from: start)),
+            URLQueryItem(name: "endDateTime", value: format.string(from: end)),
+            URLQueryItem(name: "$select", value: "subject,start,end,isAllDay,isCancelled,isOnlineMeeting,responseStatus,organizer,attendees"),
+            URLQueryItem(name: "$orderby", value: "start/dateTime"),
+            URLQueryItem(name: "$top", value: "50"),
+        ]
+        return components.url!
+    }
+
+    /// The events of the local calendar day around `date`.
+    public static func calendarViewURL(day date: Date, calendar: Calendar = .current) -> URL {
+        let start = calendar.startOfDay(for: date)
+        return calendarViewURL(from: start, to: calendar.date(byAdding: .day, value: 1, to: start)!)
+    }
+
+    /// The events around the start of a call: those running then, and those starting in the early-join margin.
+    public static func calendarViewURL(aroundCallStart start: Date) -> URL {
+        calendarViewURL(from: start, to: start.addingTimeInterval(GraphMeetingMatcher.earlyJoinMargin + 60))
+    }
+
+    /// All events of a window: follows `@odata.nextLink` up to `pageLimit` pages.
+    public static func fetchAll(_ first: URL, get: (URL) async throws -> Data) async throws -> [GraphEvent] {
+        var events: [GraphEvent] = []
+        var next: URL? = first
+        var pages = 0
+        while let url = next, pages < pageLimit {
+            let page = try GraphEvent.parsePage(try await get(url))
+            events += page.events
+            next = page.nextLink
+            pages += 1
+        }
+        return events
+    }
+}
+
+/// Links a detected Teams call to an Outlook meeting. A live call is a strong signal, so a running meeting may match.
+public enum GraphMeetingMatcher {
+    /// People join up to this long before a meeting starts.
+    public static let earlyJoinMargin: TimeInterval = 15 * 60
+    /// An event without an end counts as this long.
+    public static let defaultLength: TimeInterval = 60 * 60
+    /// Shorter texts only match exactly: "Sync" should not match "Sync met Jarno" by containment.
+    static let minimumContainedLength = 4
+
+    /// The meeting of a call that started at `callStart`, or nil.
+    /// With a Teams title, exactly one candidate with a matching subject; without one, exactly one candidate.
+    public static func match(_ events: [GraphEvent], callStart: Date, teamsTitle: String?) -> CalendarMeeting? {
+        let candidates = events.filter { isCandidate($0, callStart: callStart) }
+        let title = teamsTitle.map(normalized).flatMap { $0.isEmpty ? nil : $0 }
+        let matches = title.map { title in candidates.filter { subjectMatches(normalized($0.subject), title: title) } } ?? candidates
+        guard matches.count == 1, let event = matches.first, let start = event.start else { return nil }
+        let people = event.people.map { Participant(name: $0.name, email: $0.email) }
+        let organizer = event.organizer.map { Participant(name: $0.name, email: $0.email) }
+        return CalendarMeeting(
+            title: event.subject,
+            start: start,
+            end: event.end ?? start.addingTimeInterval(defaultLength),
+            organizer: organizer,
+            invitees: people.filter { $0 != organizer },
+            isTeamsMeeting: event.isOnlineMeeting
+        )
+    }
+
+    /// Running at call start, not cancelled, declined or all-day, and with at least two people besides rooms.
+    static func isCandidate(_ event: GraphEvent, callStart: Date) -> Bool {
+        guard let start = event.start, !event.isCancelled, !event.isDeclined, !event.isAllDay else { return false }
+        let end = event.end ?? start.addingTimeInterval(defaultLength)
+        guard start.addingTimeInterval(-earlyJoinMargin) <= callStart, callStart < end else { return false }
+        return event.people.count >= 2
+    }
+
+    static func subjectMatches(_ subject: String, title: String) -> Bool {
+        if subject == title { return true }
+        guard subject.count >= minimumContainedLength, title.count >= minimumContainedLength else { return false }
+        return subject.contains(title) || title.contains(subject)
+    }
+
+    /// Case and runs of whitespace ignored.
+    static func normalized(_ text: String) -> String {
+        text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+}

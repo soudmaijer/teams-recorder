@@ -10,6 +10,7 @@ struct TeamsRecorderApp: App {
     @StateObject private var transcription: TranscriptionService
     @StateObject private var summaries: SummaryService
     @StateObject private var updater: Updater
+    @StateObject private var graphAccount: GraphAccount
 
     init() {
         if let index = CommandLine.arguments.firstIndex(of: "--screenshots"), index + 1 < CommandLine.arguments.count {
@@ -19,10 +20,13 @@ struct TeamsRecorderApp: App {
         let settings = SettingsStore()
         let models = ModelLibrary()
         let controller = RecordingController(store: store)
+        let graphAccount = GraphAccount()
+        controller.outlookEvents = { [weak graphAccount] start in await graphAccount?.meetingEvents(aroundCallStart: start) ?? [] }
         let updater = Updater(isRecording: { [weak controller] in controller?.activeRecording != nil })
         updater.start()
         _controller = StateObject(wrappedValue: controller)
         _updater = StateObject(wrappedValue: updater)
+        _graphAccount = StateObject(wrappedValue: graphAccount)
         _settings = StateObject(wrappedValue: settings)
         _models = StateObject(wrappedValue: models)
         _transcription = StateObject(wrappedValue: TranscriptionService(store: store, settings: settings, models: models))
@@ -42,7 +46,7 @@ struct TeamsRecorderApp: App {
         }
 
         Settings {
-            SettingsView(settings: settings, updater: updater, models: models, transcription: transcription, summaries: summaries)
+            SettingsView(settings: settings, updater: updater, models: models, transcription: transcription, summaries: summaries, graphAccount: graphAccount)
         }
     }
 }

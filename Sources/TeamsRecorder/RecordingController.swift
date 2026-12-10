@@ -18,6 +18,10 @@ final class RecordingController: ObservableObject {
     /// Device and loudness of the Teams audio and the microphone while a call is recorded.
     let channels = LiveChannels()
     private let calendar = CalendarLookup()
+    /// Reads the Outlook events around a call start through Microsoft Graph. Empty when not signed in.
+    var outlookEvents: ((Date) async -> [GraphEvent])?
+    /// The Outlook events of the ad-hoc call being recorded, kept to match again once the Teams title is known.
+    private var pendingOutlookEvents: [GraphEvent]?
     private var stateMachine = CallStateMachine(endGracePeriod: 10)
     private var pollTimer: Timer?
     private var tapRecorder: TeamsAudioTapRecorder?
@@ -141,6 +145,7 @@ final class RecordingController: ObservableObject {
             logger.info("No calendar meeting found, treating this as an ad-hoc call")
             recording.metadata.isAdHoc = true
             save(recording)
+            fetchOutlookMeeting(for: recording)
             return
         }
         recording.metadata.title = meeting.title
@@ -158,6 +163,8 @@ final class RecordingController: ObservableObject {
         logger.info("Title from Teams window '\(title, privacy: .private)'")
         recording.metadata.title = title
         recording.metadata.callTitle = title
+        activeRecording = recording
+        if matchOutlookMeeting() { return }
         // No calendar match, so take the attendees from the Teams video tiles when the call has others.
         if recording.metadata.invitees.isEmpty {
             let names = TeamsWindowReader.participantNames()
@@ -169,6 +176,39 @@ final class RecordingController: ObservableObject {
         save(recording)
         activeRecording = recording
         refreshRecordings()
+    }
+
+    /// The macOS calendar had no meeting: look in Outlook through Graph. The answer comes after the recording started.
+    private func fetchOutlookMeeting(for recording: Recording) {
+        pendingOutlookEvents = nil
+        guard let outlookEvents else { return }
+        let id = recording.id
+        Task {
+            let events = await outlookEvents(recording.metadata.startedAt)
+            guard activeRecording?.id == id, !events.isEmpty else { return }
+            pendingOutlookEvents = events
+            matchOutlookMeeting()
+        }
+    }
+
+    /// Links the ad-hoc recording to its Outlook meeting: title, organizer and invitees.
+    /// Uses the Teams title when known; never overwrites a title the user typed.
+    @discardableResult
+    private func matchOutlookMeeting() -> Bool {
+        guard var recording = activeRecording, recording.metadata.isAdHoc, let events = pendingOutlookEvents,
+              recording.metadata.title == nil || recording.metadata.title == recording.metadata.callTitle,
+              let meeting = GraphMeetingMatcher.match(events, callStart: recording.metadata.startedAt, teamsTitle: recording.metadata.callTitle)
+        else { return false }
+        pendingOutlookEvents = nil
+        recording.metadata.title = meeting.title
+        recording.metadata.organizer = meeting.organizer
+        recording.metadata.invitees = meeting.invitees
+        recording.metadata.isAdHoc = false
+        save(recording)
+        activeRecording = recording
+        refreshRecordings()
+        logger.info("Matched Outlook meeting with \(meeting.invitees.count, privacy: .public) invitees")
+        return true
     }
 
     private func startMicrophone(outputURL: URL) {
@@ -237,6 +277,7 @@ final class RecordingController: ObservableObject {
 
     /// Also runs when the call ends after a stop by hand: then there is no active recording and nothing happens.
     private func stopRecording() {
+        pendingOutlookEvents = nil
         stopAudio()
 
         guard var recording = activeRecording else { return }
