@@ -32,6 +32,8 @@ paths:
 - More than 5 meetings: show the first 5 and a "Toon alle N" / "Minder tonen" link.
 - A running meeting shows "Nu bezig". Selecting an upcoming meeting shows details and "Deelnemen in Teams" when a join link exists.
 
+- Anything that floats over scrolling content (a toolbar inset, a copy button) has a solid background: `.background(.bar)` for bars, `.bordered` for buttons. Borderless buttons only on a still background.
+
 ## Dialogs
 - Dialogs opened from Settings (for example the update dialog) float above all windows (`window.level = .floating`).
 

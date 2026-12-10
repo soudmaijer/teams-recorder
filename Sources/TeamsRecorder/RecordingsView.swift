@@ -88,6 +88,9 @@ struct RecordingsView: View {
                     Spacer()
                 }
                 .padding(12)
+                // The list scrolls under this bar: without a background the dates show through the button.
+                .background(.bar)
+                .overlay(alignment: .top) { Divider() }
             }
             .overlay {
                 if controller.recordings.isEmpty {

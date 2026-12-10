@@ -28,7 +28,9 @@ struct CopyButton: View {
         } label: {
             Label(feedback.copied ? "Gekopieerd" : "Kopiëren", systemImage: feedback.copied ? "checkmark" : "doc.on.doc")
         }
-        .buttonStyle(.borderless)
+        // Bordered: it floats over scrolling text, which must not show through.
+        .buttonStyle(.bordered)
+        .controlSize(.small)
         .help("Kopieer naar het klembord")
     }
 }
