@@ -159,16 +159,14 @@ public struct TrackTranscription: Codable, Equatable {
         self.model = model
     }
 
-    /// "Engels · parakeet-v3", the language in the language of `locale`.
-    public func label(locale: Locale = .current) -> String {
-        let name = language == TranscriptionLanguage.automatic.rawValue
-            ? String(localized: "taal onbekend")
-            : locale.localizedString(forLanguageCode: language) ?? language
-        return "\(name) · \(model)"
+    /// The detected languages of all tracks, once each, in the language of `locale`. Unknown languages are left out.
+    public static func languages(_ tracks: [TrackTranscription], locale: Locale = .current) -> [String] {
+        unique(tracks.filter { $0.language != TranscriptionLanguage.automatic.rawValue }
+            .map { locale.localizedString(forLanguageCode: $0.language) ?? $0.language })
     }
 
-    /// "Anderen: Engels · parakeet-v3, Ik: Nederlands · large-v3-turbo".
-    public static func line(_ tracks: [TrackTranscription], locale: Locale = .current) -> String {
-        tracks.map { "\($0.speaker.label): \($0.label(locale: locale))" }.joined(separator: ", ")
+    private static func unique(_ values: [String]) -> [String] {
+        var seen = Set<String>()
+        return values.filter { seen.insert($0).inserted }
     }
 }

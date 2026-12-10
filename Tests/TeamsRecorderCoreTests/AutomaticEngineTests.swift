@@ -188,9 +188,12 @@ struct AutomaticEngineTests {
         #expect(AutomaticEngine.label(tracks: [], whisperModel: "small") == "Lokaal: small")
     }
 
-    @Test func describesTheTracks() {
-        #expect(TrackTranscription.line(tracks, locale: Locale(identifier: "nl")) == "Anderen: Engels · parakeet-v3, Ik: Nederlands · large-v3-turbo")
-        #expect(TrackTranscription(speaker: .me, language: "auto", model: "small").label(locale: Locale(identifier: "nl")) == "taal onbekend · small")
+    @Test func listsTheDetectedLanguagesOnce() {
+        let nl = Locale(identifier: "nl")
+        #expect(TrackTranscription.languages(tracks, locale: nl) == ["Engels", "Nederlands"])
+        let same = [TrackTranscription(speaker: .others, language: "nl", model: "large-v3"), TrackTranscription(speaker: .me, language: "nl", model: "large-v3")]
+        #expect(TrackTranscription.languages(same, locale: nl) == ["Nederlands"])
+        #expect(TrackTranscription.languages([TrackTranscription(speaker: .me, language: "auto", model: "small")], locale: nl).isEmpty)
     }
 
     @Test func storesTracksWithTheTranscript() throws {
