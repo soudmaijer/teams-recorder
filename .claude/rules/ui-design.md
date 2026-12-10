@@ -23,7 +23,7 @@ paths:
 
 ## Detail view
 - Metadata lines are one line. Use capsule pills for values (model, detected languages of a transcript, language of a summary), then the date and a "Toon in Finder" link. Secondary detail (where a model ran) goes in a tooltip.
-- Actions on a finished transcript or summary ("Opnieuw" with `arrow.clockwise`, then "Kopiëren") sit at the end of the metadata line, bordered and small. Under the text box only progress, errors and other actions (such as "Sprekers benoemen…"). The first run ("Transcriberen…", "Samenvatten…") stays a regular button while there is no result.
+- Actions on a finished transcript or summary ("Sprekers" with `person.2` on a transcript, "Opnieuw" with `arrow.clockwise`, then "Kopiëren") sit at the end of the metadata line, bordered and small. Under the text box only progress, errors. The first run ("Transcriberen…", "Samenvatten…") stays a regular button while there is no result.
 - Languages are shown once per transcript, not per speaker.
 - The audio player sits below the scroll area in a `VStack(spacing: 0)`, never as an overlay or safe-area inset over content.
 

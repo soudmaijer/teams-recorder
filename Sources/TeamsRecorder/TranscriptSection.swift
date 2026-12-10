@@ -39,7 +39,8 @@ struct TranscriptSection: View {
                     GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile, tracks: transcript.languageTracks,
                                     copyText: { transcript.markdown(names: names) },
                                     redo: { options.isShowingDialog = true },
-                                    canRedo: hasAudio && !isRunning)
+                                    canRedo: hasAudio && !isRunning,
+                                    speakers: { options.isShowingSpeakers = true })
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -56,11 +57,8 @@ struct TranscriptSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    // Under the transcript: naming speakers, and the progress or error of a new run ("Opnieuw" is above).
-                    HStack {
-                        Button("Sprekers benoemen…") { options.isShowingSpeakers = true }
-                        controls(hasTranscript: true)
-                    }
+                    // Under the transcript only the progress or error of a new run; the actions are on the line above.
+                    controls(hasTranscript: true)
                     .sheet(isPresented: $options.isShowingSpeakers) {
                         SpeakerNamesDialog(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
                     }

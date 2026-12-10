@@ -16,6 +16,8 @@ struct GeneratedByLine: View {
     /// "Opnieuw": transcribe or summarize again. Sits next to Kopiëren in the same style.
     var redo: (() -> Void)? = nil
     var canRedo = true
+    /// "Sprekers": names the speakers of a transcript.
+    var speakers: (() -> Void)? = nil
 
     var body: some View {
         let label = EngineLabel(engine)
@@ -27,7 +29,12 @@ struct GeneratedByLine: View {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
             .buttonStyle(.link)
-            if redo != nil || copyText != nil { Spacer() }
+            if speakers != nil || redo != nil || copyText != nil { Spacer() }
+            if let speakers {
+                Button(action: speakers) { Label("Sprekers", systemImage: "person.2") }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
             if let redo {
                 Button(action: redo) { Label("Opnieuw", systemImage: "arrow.clockwise") }
                     .buttonStyle(.bordered)

@@ -59,9 +59,9 @@ struct RecordingDetailView: View {
                 } else {
                     switch selectedTab {
                     case .details:
-                        participants
                         // Reading `revision` updates the delete button once a transcript is saved.
                         AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
+                        participants
                     case .transcript:
                         TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, naming: naming)
                     case .summary:
