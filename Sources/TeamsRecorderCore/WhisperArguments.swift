@@ -8,6 +8,7 @@ public enum WhisperArguments {
     public static let vadModelFileName = "ggml-silero-v5.1.2.bin"
     public static let vadModelURL = URL(string: "https://huggingface.co/ggml-org/whisper-vad/resolve/main/\(vadModelFileName)")!
 
+    /// The whole file in one run, with whisper's own VAD. Only a fallback: `SpeechBlocks` gives the right times.
     /// `vadModel` nil runs without VAD, for example when its download failed.
     public static func transcribe(model: URL, wav: URL, language: String, outputBase: URL, vadModel: URL?) -> [String] {
         var arguments = ["-m", model.path, "-f", wav.path, "-l", language, "-oj", "-of", outputBase.path, "-np", "-pp", "-mc", "0"]

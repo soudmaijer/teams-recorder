@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import OSLog
 import TeamsRecorderCore
@@ -24,9 +25,53 @@ struct WhisperCppTranscriber: Transcriber {
     func transcribe(_ audio: URL, language: String, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
         let wav = workDirectory.appendingPathComponent("input.wav")
         try await converter.convertToWhisperWav(audio, output: wav)
-
-        let outputBase = workDirectory.appendingPathComponent("output")
         let vadModel = await VADModel.ensure(next: model)
+        if let vadModel, let speechTool = try? ExternalTool.find("whisper-vad-speech-segments", brewPackage: "whisper-cpp") {
+            do {
+                return try await transcribeInBlocks(wav, vadModel: vadModel, speechTool: speechTool, language: language,
+                                                    workDirectory: workDirectory, progress: progress)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch {
+                Self.logger.warning("Speech blocks failed, using whisper's own VAD: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+        return try await transcribeWhole(wav, vadModel: vadModel, language: language, workDirectory: workDirectory, progress: progress)
+    }
+
+    private static let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
+
+    /// Finds the speech with Silero, cuts it into blocks and transcribes them in one run, each at its real time.
+    private func transcribeInBlocks(_ wav: URL, vadModel: URL, speechTool: ExternalTool, language: String,
+                                    workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
+        let output = try await speechTool.runCapturingBoth(WhisperArguments.speechSegments(vadModel: vadModel, wav: wav))
+        let audio = try AVAudioFile(forReading: wav)
+        let duration = Double(audio.length) / audio.processingFormat.sampleRate
+        let blocks = SpeechBlocks.blocks(from: SpeechBlocks.speech(inVADOutput: String(decoding: output.standardError, as: UTF8.self)), duration: duration)
+        guard !blocks.isEmpty else { return [] }
+
+        let folder = workDirectory.appendingPathComponent("blocks", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let files = try blocks.enumerated().map { index, block in
+            let file = folder.appendingPathComponent(String(format: "block-%04d.wav", index))
+            try WavSlicer.write(audio, from: block.start, to: block.end, into: file)
+            return file
+        }
+
+        let tracker = BlockProgressTracker(blocks: blocks, report: progress)
+        _ = try await whisper.run(WhisperArguments.transcribe(model: model, blocks: files, language: language)) { line in
+            if let fraction = WhisperProgress.fraction(fromLine: line) { tracker.update(fraction) }
+        }
+        return try zip(blocks, files).flatMap { block, file in
+            let json = URL(fileURLWithPath: file.path + ".json")
+            return SpeechBlocks.placed(try TranscriptionResponseParser.parseWhisperCpp(Data(contentsOf: json)), in: block)
+        }
+    }
+
+    /// The whole file with whisper's own VAD: when the speech tool or the VAD model is missing.
+    private func transcribeWhole(_ wav: URL, vadModel: URL?, language: String, workDirectory: URL,
+                                 progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
+        let outputBase = workDirectory.appendingPathComponent("output")
         let onErrorLine: @Sendable (String) -> Void = { line in
             if let fraction = WhisperProgress.fraction(fromLine: line) { progress(fraction) }
         }
@@ -41,6 +86,40 @@ struct WhisperCppTranscriber: Transcriber {
             ), onErrorLine: onErrorLine)
         }
         return try TranscriptionResponseParser.parseWhisperCpp(Data(contentsOf: outputBase.appendingPathExtension("json")))
+    }
+}
+
+/// Keeps the progress over blocks between stderr lines, which arrive on another thread.
+private final class BlockProgressTracker: @unchecked Sendable {
+    private let lock = NSLock()
+    private var progress: BlockProgress
+    private let report: @Sendable (Double) -> Void
+
+    init(blocks: [SpeechBlocks.Block], report: @escaping @Sendable (Double) -> Void) {
+        progress = BlockProgress(blocks: blocks)
+        self.report = report
+    }
+
+    func update(_ blockFraction: Double) {
+        lock.lock()
+        let fraction = progress.update(blockFraction: blockFraction)
+        lock.unlock()
+        report(fraction)
+    }
+}
+
+/// Writes a stretch of a 16 kHz mono WAV as its own file.
+enum WavSlicer {
+    static func write(_ audio: AVAudioFile, from start: TimeInterval, to end: TimeInterval, into file: URL) throws {
+        let rate = audio.processingFormat.sampleRate
+        let first = AVAudioFramePosition(start * rate)
+        let count = AVAudioFrameCount(max(0, min(audio.length, AVAudioFramePosition(end * rate)) - first))
+        guard let buffer = AVAudioPCMBuffer(pcmFormat: audio.processingFormat, frameCapacity: max(count, 1)) else { return }
+        audio.framePosition = first
+        try audio.read(into: buffer, frameCount: count)
+        let output = try AVAudioFile(forWriting: file, settings: audio.fileFormat.settings,
+                                     commonFormat: audio.processingFormat.commonFormat, interleaved: audio.processingFormat.isInterleaved)
+        try output.write(from: buffer)
     }
 }
 

@@ -8,7 +8,9 @@ paths:
 
 # Transcription and summary
 
-- whisper always runs with `-mc 0` (no previous-text context) and Silero VAD (`--vad -vm ggml-silero-v5.1.2.bin`). Measured on a 30-minute call: the default gave 3459 near-duplicate lines, this gave 1, and it ran twice as fast. If VAD fails, retry once without VAD.
+- whisper always runs with `-mc 0` (no previous-text context). Measured on a 30-minute call: without it, 3459 near-duplicate lines; with it and VAD, 1.
+- Never use whisper's own `--vad` for times: it glues speech together and a line spanning several pieces starts at the first piece (a sentence said at 12:24 showed "0:31"; known whisper.cpp issues #4046, #4211). Instead `whisper-vad-speech-segments` (Silero) finds the speech, `SpeechBlocks` joins it into blocks (gap under 2 s, 0.2 s padding), and one `whisper-cli` run with a `-f` per block transcribes them; each block's segments are shifted by its start. Measured on a 58-minute call: 29 impossible lines → 0, words -0.3%, 20% slower, more short lines (mumbles, "yes").
+- Fallback when the speech tool or VAD model is missing or fails: the whole file with `--vad`, and without VAD if that fails too.
 - The whole file goes to whisper in one run. Do not chunk.
 - Secrets (API keys, the Outlook refresh token) live in the login Keychain. Do not move them to files. macOS asks for the Keychain password once after each update (self-signed app); that is accepted.
 - The summary dialog's language choice: Automatisch (zelfde als transcript, the default), Systeem (app language), Nederlands, Engels. Automatisch uses the language most tracks were detected in (a tie goes to the others' track) and falls back to the app language. `SummaryLanguage.instructions` switches unedited default instructions to that language and names it in the prompt.
