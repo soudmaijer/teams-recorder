@@ -73,8 +73,9 @@ struct RecordingDetailView: View {
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .coordinateSpace(name: TextBoxHeight.space)
         }
-        .environment(\.textBoxMaxHeight, TextBoxHeight.max(forPane: geometry.size.height))
+        .environment(\.paneHeight, geometry.size.height)
         }
             if !isActive && audio.exists {
                 VStack(spacing: 0) {
@@ -232,25 +233,47 @@ enum DetailTab: String, CaseIterable, Identifiable {
     }
 }
 
-/// How high the transcript and summary box may grow: down to just above the player, so a long text
-/// uses the window instead of a fixed 600 points.
+/// The transcript and summary box grows down to just above the player. It measures where its own top is
+/// in the scrolling content, so nothing above it has to be counted by hand.
 enum TextBoxHeight {
-    /// Title, meeting line, section title and the line with the buttons above the box, plus the padding below it.
-    static let spaceAround: CGFloat = 190
+    static let space = "detailContent"
+    /// The padding under the content.
+    static let bottomPadding: CGFloat = 24
     static let minimum: CGFloat = 300
 
-    static func max(forPane height: CGFloat) -> CGFloat {
-        Swift.max(minimum, height - spaceAround)
+    static func max(pane: CGFloat, top: CGFloat) -> CGFloat {
+        Swift.max(minimum, pane - top - bottomPadding)
     }
 }
 
-private struct TextBoxMaxHeightKey: EnvironmentKey {
-    static let defaultValue: CGFloat = 600
+/// Where the box starts, kept between layout passes.
+final class TextBoxTop: ObservableObject {
+    @Published var value: CGFloat = 0
+}
+
+struct FitsPane: ViewModifier {
+    @Environment(\.paneHeight) private var paneHeight
+    @StateObject private var top = TextBoxTop()
+
+    func body(content: Content) -> some View {
+        content
+            .frame(maxHeight: TextBoxHeight.max(pane: paneHeight, top: top.value))
+            .background(GeometryReader { geometry in
+                let minY = geometry.frame(in: .named(TextBoxHeight.space)).minY
+                Color.clear
+                    .onAppear { top.value = minY }
+                    .onChange(of: minY) { _, newValue in top.value = newValue }
+            })
+    }
+}
+
+private struct PaneHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 900
 }
 
 extension EnvironmentValues {
-    var textBoxMaxHeight: CGFloat {
-        get { self[TextBoxMaxHeightKey.self] }
-        set { self[TextBoxMaxHeightKey.self] = newValue }
+    var paneHeight: CGFloat {
+        get { self[PaneHeightKey.self] }
+        set { self[PaneHeightKey.self] = newValue }
     }
 }

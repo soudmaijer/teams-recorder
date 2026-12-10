@@ -4,7 +4,6 @@ import TeamsRecorderCore
 /// Shows the summary of a recording, or lets you make one.
 struct SummarySection: View {
     let recording: Recording
-    @Environment(\.textBoxMaxHeight) private var textBoxMaxHeight
     @ObservedObject var service: SummaryService
     /// Reloads the section when a transcript appears, so the button becomes useful.
     let transcriptRevision: Int
@@ -39,19 +38,20 @@ struct SummarySection: View {
                 if let summary {
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, languages: summary.language.map { [$0] }, copyText: { summary.markdown },
                                     redo: { options.isShowingDialog = true },
-                                    canRedo: hasTranscript && !isTranscribing && !isRunning)
+                                    canRedo: hasTranscript && !isTranscribing && !isRunning,
+                                    progress: runningProgress)
+                    // An error of a new run sits above the box (the box reaches down to the player); the progress is top right.
+                    controls(hasSummary: true, hasTranscript: hasTranscript)
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
                     ScrollView {
                         MarkdownView(markdown: summary.markdown)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.trailing, 12)
                     }
-                    .frame(maxHeight: textBoxMaxHeight)
+                    .modifier(FitsPane())
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    // Under the summary only the progress or error of a new run; the button is "Opnieuw" above.
-                    controls(hasSummary: true, hasTranscript: hasTranscript)
                 }
             }
         }
@@ -61,7 +61,10 @@ struct SummarySection: View {
         HStack {
             switch service.status[recording.id] {
             case .running(let progress):
-                RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+                // With a result, the progress sits top right on the line with the buttons.
+                if !hasSummary {
+                    RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+                }
             case .failed(let message):
                 if !hasSummary { summarizeButton() }
                 Text(message).foregroundStyle(.red).lineLimit(3)
@@ -72,6 +75,11 @@ struct SummarySection: View {
             }
         }
         .sheet(isPresented: $options.isShowingDialog) { startDialog }
+    }
+
+    private var runningProgress: AnyView? {
+        guard case .running(let progress) = service.status[recording.id] else { return nil }
+        return AnyView(RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) })
     }
 
     private var isRunning: Bool {

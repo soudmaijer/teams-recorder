@@ -4,7 +4,6 @@ import TeamsRecorderCore
 /// Shows the transcript of a recording, or lets you start one.
 struct TranscriptSection: View {
     let recording: Recording
-    @Environment(\.textBoxMaxHeight) private var textBoxMaxHeight
     @ObservedObject var service: TranscriptionService
     /// Without audio there is nothing to transcribe again.
     let hasAudio: Bool
@@ -41,7 +40,13 @@ struct TranscriptSection: View {
                                     copyText: { transcript.markdown(names: names) },
                                     redo: { options.isShowingDialog = true },
                                     canRedo: hasAudio && !isRunning,
-                                    speakers: { options.isShowingSpeakers = true })
+                                    speakers: { options.isShowingSpeakers = true },
+                                    progress: runningProgress)
+                    // An error of a new run sits above the box (the box reaches down to the player); the progress is top right.
+                    controls(hasTranscript: true)
+                    .sheet(isPresented: $options.isShowingSpeakers) {
+                        SpeakerNamesDialog(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
+                    }
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -54,15 +59,10 @@ struct TranscriptSection: View {
                         }
                         .padding(.trailing, 12)
                     }
-                    .frame(maxHeight: textBoxMaxHeight)
+                    .modifier(FitsPane())
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    // Under the transcript only the progress or error of a new run; the actions are on the line above.
-                    controls(hasTranscript: true)
-                    .sheet(isPresented: $options.isShowingSpeakers) {
-                        SpeakerNamesDialog(names: names, otherSpeakers: transcript.otherSpeakerNumbers, naming: naming)
-                    }
                 }
             }
         }
@@ -73,7 +73,10 @@ struct TranscriptSection: View {
         HStack {
             switch service.status[recording.id] {
             case .running(let progress):
-                RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+                // With a result, the progress sits top right on the line with the buttons.
+                if !hasTranscript {
+                    RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+                }
             case .failed(let message):
                 if !hasTranscript { transcribeButton() }
                 Text(message).foregroundStyle(.red).lineLimit(3)
@@ -101,6 +104,11 @@ struct TranscriptSection: View {
                 }
             }
         }
+    }
+
+    private var runningProgress: AnyView? {
+        guard case .running(let progress) = service.status[recording.id] else { return nil }
+        return AnyView(RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) })
     }
 
     private var isRunning: Bool {

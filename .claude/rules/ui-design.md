@@ -23,7 +23,7 @@ paths:
 
 ## Detail view
 - Metadata lines are one line. Use capsule pills for values (model, detected languages of a transcript, language of a summary), then the date and a "Toon in Finder" link. Secondary detail (where a model ran) goes in a tooltip.
-- Actions on a finished transcript or summary ("Sprekers" with `person.2` on a transcript, "Opnieuw" with `arrow.clockwise`, then "Kopiëren") sit at the end of the metadata line, bordered and small. Under the text box only progress, errors. The first run ("Transcriberen…", "Samenvatten…") stays a regular button while there is no result.
+- Actions on a finished transcript or summary ("Sprekers" with `person.2` on a transcript, "Opnieuw" with `arrow.clockwise`, then "Kopiëren") sit at the end of the metadata line, bordered and small. Progress and errors of a new run sit between that line and the box, because the box reaches down to the player. The first run ("Transcriberen…", "Samenvatten…") stays a regular button while there is no result.
 - Languages are shown once per transcript, not per speaker.
 - The audio player sits below the scroll area in a `VStack(spacing: 0)`, never as an overlay or safe-area inset over content.
 
@@ -40,4 +40,4 @@ paths:
 
 ## Screenshots
 - `--screenshots` uses made-up demo data only (for example "Sanne de Boer"). Calendar and account reads are off in that mode.
-- The transcript and summary box grows with the window: its maximum height is the pane height minus `TextBoxHeight.spaceAround` (at least 300 pt), passed down as `textBoxMaxHeight`. A short text stays compact.
+- The transcript and summary box grows down to just above the player: `FitsPane` measures the box top in the scrolling content (`TextBoxHeight.space`) and takes the pane height minus that top and the 24 pt bottom padding (at least 300 pt). Never estimate the space above the box by hand. The progress of a new run sits top right on the line with the buttons; an error sits between that line and the box. Nothing goes under the box, else it ends up under the player.

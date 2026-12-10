@@ -18,6 +18,8 @@ struct GeneratedByLine: View {
     var canRedo = true
     /// "Sprekers": names the speakers of a transcript.
     var speakers: (() -> Void)? = nil
+    /// The progress of a new run, top right next to the buttons.
+    var progress: AnyView? = nil
 
     var body: some View {
         let label = EngineLabel(engine)
@@ -29,7 +31,8 @@ struct GeneratedByLine: View {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
             .buttonStyle(.link)
-            if speakers != nil || redo != nil || copyText != nil { Spacer() }
+            if progress != nil || speakers != nil || redo != nil || copyText != nil { Spacer() }
+            if let progress { progress }
             if let speakers {
                 Button(action: speakers) { Label("Sprekers", systemImage: "person.2") }
                     .buttonStyle(.bordered)
