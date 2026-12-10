@@ -12,3 +12,4 @@ paths:
 - The whole file goes to whisper in one run. Do not chunk.
 - Secrets (API keys, the Outlook refresh token) live in the login Keychain. Do not move them to files. macOS asks for the Keychain password once after each update (self-signed app); that is accepted.
 - The summary dialog has a language choice (nl, en, de, fr, es). The default is the language most tracks were detected in (a tie goes to the others' track), else the app language. `SummaryLanguage.instructions` switches unedited default instructions to that language and names it in the prompt.
+- Recordings are raw AAC (ADTS) with no length in the file. Never use AVAudioPlayer or AVPlayer durations or seeking on them: their bit-rate estimate was off by up to 3x (1762 s and 5161 s for a 3046 s call). Use `AVAudioFile.length` and frame-exact scheduling (`AudioPlayer` runs on AVAudioEngine).
