@@ -13,6 +13,9 @@ struct GeneratedByLine: View {
     var languages: [String]? = nil
     /// The copy button sits at the end of this line, above the text box, so it never covers text or the scroll bar.
     var copyText: (() -> String)? = nil
+    /// "Opnieuw": transcribe or summarize again. Sits next to Kopiëren in the same style.
+    var redo: (() -> Void)? = nil
+    var canRedo = true
 
     var body: some View {
         let label = EngineLabel(engine)
@@ -24,10 +27,14 @@ struct GeneratedByLine: View {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
             .buttonStyle(.link)
-            if let copyText {
-                Spacer()
-                CopyButton(text: copyText)
+            if redo != nil || copyText != nil { Spacer() }
+            if let redo {
+                Button(action: redo) { Label("Opnieuw", systemImage: "arrow.clockwise") }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!canRedo)
             }
+            if let copyText { CopyButton(text: copyText) }
         }
         .font(.caption)
     }

@@ -36,7 +36,9 @@ struct SummarySection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let summary {
-                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, languages: summary.language.map { [$0] }, copyText: { summary.markdown })
+                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, languages: summary.language.map { [$0] }, copyText: { summary.markdown },
+                                    redo: { options.isShowingDialog = true },
+                                    canRedo: hasTranscript && !isTranscribing && !isRunning)
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
                     ScrollView {
                         MarkdownView(markdown: summary.markdown)
@@ -47,7 +49,7 @@ struct SummarySection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    // Under the summary: once there is one, summarizing again is the exception.
+                    // Under the summary only the progress or error of a new run; the button is "Opnieuw" above.
                     controls(hasSummary: true, hasTranscript: hasTranscript)
                 }
             }
@@ -60,20 +62,27 @@ struct SummarySection: View {
             case .running(let progress):
                 RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
             case .failed(let message):
-                summarizeButton(hasSummary: hasSummary)
+                if !hasSummary { summarizeButton() }
                 Text(message).foregroundStyle(.red).lineLimit(3)
             case nil:
-                summarizeButton(hasSummary: hasSummary)
-                    .disabled(!hasTranscript || isTranscribing)
+                if !hasSummary {
+                    summarizeButton().disabled(!hasTranscript || isTranscribing)
+                }
             }
         }
+        .sheet(isPresented: $options.isShowingDialog) { startDialog }
     }
 
-    private func summarizeButton(hasSummary: Bool) -> some View {
-        Button(hasSummary ? String(localized: "Opnieuw samenvatten…") : String(localized: "Samenvatten…")) {
-            options.isShowingDialog = true
-        }
-        .sheet(isPresented: $options.isShowingDialog) {
+    private var isRunning: Bool {
+        if case .running = service.status[recording.id] { return true }
+        return false
+    }
+
+    private func summarizeButton() -> some View {
+        Button("Samenvatten…") { options.isShowingDialog = true }
+    }
+
+    private var startDialog: some View {
             StartDialog(
                 title: String(localized: "Samenvatten"),
                 startTitle: String(localized: "Begin met samenvatten"),
@@ -88,7 +97,6 @@ struct SummarySection: View {
                     Text("Engels").tag(SummaryLanguage.Choice.english)
                 }
             }
-        }
     }
 }
 

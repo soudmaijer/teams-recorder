@@ -37,7 +37,9 @@ struct TranscriptSection: View {
                 }
                 if let transcript {
                     GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile, tracks: transcript.languageTracks,
-                                    copyText: { transcript.markdown(names: names) })
+                                    copyText: { transcript.markdown(names: names) },
+                                    redo: { options.isShowingDialog = true },
+                                    canRedo: hasAudio && !isRunning)
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -54,7 +56,7 @@ struct TranscriptSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    // Under the transcript: once there is one, transcribing again is the exception.
+                    // Under the transcript: naming speakers, and the progress or error of a new run ("Opnieuw" is above).
                     HStack {
                         Button("Sprekers benoemen…") { options.isShowingSpeakers = true }
                         controls(hasTranscript: true)
@@ -74,10 +76,10 @@ struct TranscriptSection: View {
             case .running(let progress):
                 RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
             case .failed(let message):
-                transcribeButton(hasTranscript: hasTranscript)
+                if !hasTranscript { transcribeButton() }
                 Text(message).foregroundStyle(.red).lineLimit(3)
             case nil:
-                transcribeButton(hasTranscript: hasTranscript)
+                if !hasTranscript { transcribeButton() }
             }
         }
         .sheet(isPresented: $options.isShowingDialog) {
@@ -102,8 +104,13 @@ struct TranscriptSection: View {
         }
     }
 
-    private func transcribeButton(hasTranscript: Bool) -> some View {
-        Button(hasTranscript ? String(localized: "Opnieuw transcriberen…") : String(localized: "Transcriberen…")) {
+    private var isRunning: Bool {
+        if case .running = service.status[recording.id] { return true }
+        return false
+    }
+
+    private func transcribeButton() -> some View {
+        Button("Transcriberen…") {
             options.isShowingDialog = true
         }
         .disabled(!hasAudio)

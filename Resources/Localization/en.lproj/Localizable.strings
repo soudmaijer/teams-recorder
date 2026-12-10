@@ -246,10 +246,8 @@
 "Terug naar standaard" = "Back to default";
 "Pauzeren (spatie)" = "Pause (space)";
 "Afspelen (spatie)" = "Play (space)";
-"Opnieuw transcriberen…" = "Transcribe again…";
 "Begin met transcriberen" = "Start transcribing";
 "Samenvatten…" = "Summarize…";
-"Opnieuw samenvatten…" = "Summarize again…";
 "Begin met samenvatten" = "Start summarizing";
 "Annuleren" = "Cancel";
 "Komt één persoon als twee sprekers in het transcript, schuif dan naar Minder sprekers. Geldt alleen voor deze meeting; de standaard staat in Instellingen." = "If one person shows up as two speakers, move towards Fewer speakers. Applies to this meeting only; the default is in Settings.";
@@ -377,3 +375,4 @@
 "Voeg een account toe met de keuzes hierboven. Meld je een account opnieuw aan, dan vervangt dat de oude regel." = "Add an account with the choices above. Signing in to an account again replaces its old row.";
 "Account toevoegen" = "Add account";
 "Meld opnieuw aan" = "Sign in again";
+"Opnieuw" = "Redo";
