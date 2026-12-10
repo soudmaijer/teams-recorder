@@ -89,3 +89,16 @@ struct SummaryDetailTests {
         #expect(SummaryPrompt.details(metadata).contains("Duur: 140 minuten"))
     }
 }
+
+struct SummaryStorageTests {
+    @Test func keepsTheLanguageOfTheSummary() throws {
+        let summary = Summary(markdown: "# Notes", engine: "Lokaal: gemma", createdAt: Date(timeIntervalSince1970: 0), language: "en")
+        let decoded = try JSONDecoder().decode(Summary.self, from: JSONEncoder().encode(summary))
+        #expect(decoded.language == "en")
+    }
+
+    @Test func readsSummariesWithoutALanguage() throws {
+        let json = Data(##"{"markdown":"# Notes","engine":"Lokaal: gemma","createdAt":0}"##.utf8)
+        #expect(try JSONDecoder().decode(Summary.self, from: json).language == nil)
+    }
+}

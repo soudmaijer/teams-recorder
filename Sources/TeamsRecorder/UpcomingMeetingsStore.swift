@@ -29,8 +29,8 @@ final class UpcomingMeetingsStore: ObservableObject {
     func startWatching() {
         guard readsCalendars else { return }
         Task { await read() }
-        // A new Outlook sign-in brings today's meetings without waiting for the next 5-minute read.
-        signInWatch = graphAccount.$isSignedIn.removeDuplicates().dropFirst().filter { $0 }
+        // A new or removed Outlook account changes today's meetings without waiting for the next 5-minute read.
+        signInWatch = graphAccount.$sessions.map { $0.map(\.id) }.removeDuplicates().dropFirst()
             .sink { [weak self] _ in Task { @MainActor in await self?.read() } }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in

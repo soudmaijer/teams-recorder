@@ -36,7 +36,7 @@ struct SummarySection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let summary {
-                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, copyText: { summary.markdown })
+                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, languages: summary.language.map { [$0] }, copyText: { summary.markdown })
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
                     ScrollView {
                         MarkdownView(markdown: summary.markdown)

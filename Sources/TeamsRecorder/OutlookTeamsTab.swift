@@ -64,18 +64,23 @@ struct OutlookTeamsTab: View {
                     Text(problem).foregroundStyle(.red)
                 }
             }
-            Section("Account") {
+            Section("Accounts") {
+                if account.sessions.isEmpty {
+                    Text("Nog geen account toegevoegd.").foregroundStyle(.secondary)
+                }
+                ForEach(account.sessions) { session in
+                    GraphAccountRow(session: session, account: account)
+                }
                 HStack {
-                    Text(account.isSignedIn ? account.signedInAccount.map { String(localized: "Aangemeld als \($0)") } ?? String(localized: "Aangemeld") : String(localized: "Niet aangemeld")).foregroundStyle(.secondary)
+                    Text("Voeg een account toe met de keuzes hierboven. Meld je een account opnieuw aan, dan vervangt dat de oude regel.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                     Spacer()
                     if account.isBusy {
                         ProgressView().controlSize(.small)
                         if account.method != .embedded { Button("Annuleren") { account.cancelSignIn() } }
-                    } else if account.isSignedIn {
-                        Button("Testen") { Task { await account.test() } }
-                        Button("Afmelden", role: .destructive) { account.signOut() }
                     } else {
-                        Button("Aanmelden") { account.signIn() }
+                        Button("Account toevoegen") { account.signIn() }
                             .disabled(account.configurationProblem != nil)
                     }
                 }
@@ -84,11 +89,6 @@ struct OutlookTeamsTab: View {
                 }
                 if let status = account.status {
                     Text(status).textSelection(.enabled)
-                }
-                if let details = account.details {
-                    DisclosureGroup("Details") {
-                        Text(details).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
-                    }
                 }
                 if let error = account.error {
                     Text(error).foregroundStyle(.red).textSelection(.enabled)
@@ -107,6 +107,42 @@ struct OutlookTeamsTab: View {
             String(localized: "Een aanmeldvenster in de app. Alleen voor een eigen app-registratie: de apps van Microsoft accepteren de redirect-URI van deze app niet.")
         case .deviceCode:
             String(localized: "Je typt een code in op een webpagina van Microsoft, ook op een ander apparaat. Werkt niet als je organisatie een geregistreerd apparaat eist.")
+        }
+    }
+}
+
+/// One signed-in account with its own test result.
+private struct GraphAccountRow: View {
+    @ObservedObject var session: GraphSession
+    let account: GraphAccount
+
+    var body: some View {
+        HStack {
+            Text(session.title)
+            if session.needsSignIn {
+                Text("Meld opnieuw aan").font(.caption).foregroundStyle(.orange)
+            }
+            Spacer()
+            if session.isBusy {
+                ProgressView().controlSize(.small)
+            } else if session.needsSignIn {
+                Button("Meld opnieuw aan") { account.signIn() }
+                    .disabled(account.isBusy || account.configurationProblem != nil)
+            } else {
+                Button("Testen") { Task { await session.test() } }
+            }
+            Button("Afmelden", role: .destructive) { account.signOut(session) }
+        }
+        if let status = session.status {
+            Text(status).textSelection(.enabled)
+        }
+        if let details = session.details {
+            DisclosureGroup("Details") {
+                Text(details).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+            }
+        }
+        if let error = session.error {
+            Text(error).foregroundStyle(.red).textSelection(.enabled)
         }
     }
 }

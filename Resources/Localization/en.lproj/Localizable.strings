@@ -292,7 +292,6 @@
 "Alleen een beheerder mag toestemming geven voor deze rechten. Vraag een beheerder om admin consent, of kies een andere app." = "Only an administrator can consent to these permissions. Ask an administrator for admin consent, or choose another app.";
 "Browser" = "Browser";
 "Code" = "Code";
-"Combinatie: %@ · %@ · %@" = "Combination: %@ · %@ · %@";
 "Rechten: %@" = "Permissions: %@";
 "De code is verlopen voordat je je aanmeldde. Start het aanmelden opnieuw." = "The code expired before you signed in. Start signing in again.";
 "Device code" = "Device code";
@@ -369,3 +368,12 @@
 "Verversen" = "Refresh";
 "Meetings en agenda nu verversen" = "Refresh meetings and calendar now";
 "Automatisch (zelfde als transcript)" = "Automatic (same as transcript)";
+"Combinatie: %@ · %@" = "Combination: %@ · %@";
+"Account (naam nog onbekend)" = "Account (name not known yet)";
+"De sleutelhanger gaf het token niet vrij. Probeer het opnieuw." = "The Keychain did not release the token. Try again.";
+"Account toegevoegd." = "Account added.";
+"Accounts" = "Accounts";
+"Nog geen account toegevoegd." = "No account added yet.";
+"Voeg een account toe met de keuzes hierboven. Meld je een account opnieuw aan, dan vervangt dat de oude regel." = "Add an account with the choices above. Signing in to an account again replaces its old row.";
+"Account toevoegen" = "Add account";
+"Meld opnieuw aan" = "Sign in again";

@@ -90,7 +90,7 @@ final class SummaryService: ObservableObject {
             do {
                 logger.info("Summarizing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
                 let markdown = try await summarize(request)
-                try store.saveSummary(Summary(markdown: markdown, engine: engine, createdAt: Date()), for: recording)
+                try store.saveSummary(Summary(markdown: markdown, engine: engine, createdAt: Date(), language: language), for: recording)
                 status[recording.id] = nil
                 revision += 1
             } catch {

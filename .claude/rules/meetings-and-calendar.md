@@ -25,7 +25,11 @@ paths:
 - `calendarView` requests send `Prefer: outlook.timezone="UTC"`. This affects transport only; the UI shows local time. Follow `@odata.nextLink`, at most 10 pages.
 - `$select` includes `onlineMeeting` for the join link.
 - Sign out only on `invalid_grant`, `interaction_required` or `invalid_client`. Other errors keep the account.
-- Read the sign-in from the Keychain again when it failed at launch (`reloadSignIn`): after an update the Keychain question can still be open.
+- Several accounts: `GraphAccountList` in UserDefaults (`graphAccounts`, no secrets), one refresh token per account in the Keychain under its own `keychainKey`. Each account stores the client ID and tenant it signed in with, so changing the choices in the tab never signs anyone out.
+- Signing in the same person again (same name, case ignored) replaces the old record and removes its token.
+- Calls and "Aankomend" read all accounts at once and merge with `GraphCalendar.merged` (same subject and start minute counts once).
+- Errors stay per account (`GraphSession`): `requiresSignIn` marks only that account "Meld opnieuw aan"; a 429, network or Keychain error marks nothing. The token is read from the Keychain at use time, so a refused read at launch is retried later.
+- The single sign-in of older versions migrates to the first account and keeps its Keychain entry `graph-refresh-token`.
 - Show the signed-in account. Fetch it from `/me` after every sign-in path.
 
 ## Upcoming meetings

@@ -292,7 +292,6 @@
 "Alleen een beheerder mag toestemming geven voor deze rechten. Vraag een beheerder om admin consent, of kies een andere app." = "Alleen een beheerder mag toestemming geven voor deze rechten. Vraag een beheerder om admin consent, of kies een andere app.";
 "Browser" = "Browser";
 "Code" = "Code";
-"Combinatie: %@ · %@ · %@" = "Combinatie: %@ · %@ · %@";
 "Rechten: %@" = "Rechten: %@";
 "De code is verlopen voordat je je aanmeldde. Start het aanmelden opnieuw." = "De code is verlopen voordat je je aanmeldde. Start het aanmelden opnieuw.";
 "Device code" = "Device code";
@@ -369,3 +368,12 @@
 "Verversen" = "Verversen";
 "Meetings en agenda nu verversen" = "Meetings en agenda nu verversen";
 "Automatisch (zelfde als transcript)" = "Automatisch (zelfde als transcript)";
+"Combinatie: %@ · %@" = "Combinatie: %@ · %@";
+"Account (naam nog onbekend)" = "Account (naam nog onbekend)";
+"De sleutelhanger gaf het token niet vrij. Probeer het opnieuw." = "De sleutelhanger gaf het token niet vrij. Probeer het opnieuw.";
+"Account toegevoegd." = "Account toegevoegd.";
+"Accounts" = "Accounts";
+"Nog geen account toegevoegd." = "Nog geen account toegevoegd.";
+"Voeg een account toe met de keuzes hierboven. Meld je een account opnieuw aan, dan vervangt dat de oude regel." = "Voeg een account toe met de keuzes hierboven. Meld je een account opnieuw aan, dan vervangt dat de oude regel.";
+"Account toevoegen" = "Account toevoegen";
+"Meld opnieuw aan" = "Meld opnieuw aan";

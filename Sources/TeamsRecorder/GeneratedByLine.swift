@@ -9,6 +9,8 @@ struct GeneratedByLine: View {
     let createdAt: Date
     let file: URL
     var tracks: [TrackTranscription]? = nil
+    /// Language codes to show when there are no tracks, such as the language a summary was written in.
+    var languages: [String]? = nil
     /// The copy button sits at the end of this line, above the text box, so it never covers text or the scroll bar.
     var copyText: (() -> String)? = nil
 
@@ -16,7 +18,7 @@ struct GeneratedByLine: View {
         let label = EngineLabel(engine)
         HStack(spacing: 6) {
             Pill(text: label.model).help(String(localized: "Gemaakt \(label.place)"))
-            ForEach(TrackTranscription.languages(tracks ?? []), id: \.self) { Pill(text: $0) }
+            ForEach(languageNames, id: \.self) { Pill(text: $0) }
             Text("· \(createdAt.formatted(date: .abbreviated, time: .shortened)) ·").foregroundStyle(.secondary)
             Button("Toon in Finder") {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
@@ -28,6 +30,11 @@ struct GeneratedByLine: View {
             }
         }
         .font(.caption)
+    }
+
+    private var languageNames: [String] {
+        if let languages { return languages.map { Locale.current.localizedString(forLanguageCode: $0) ?? $0 } }
+        return TrackTranscription.languages(tracks ?? [])
     }
 }
 

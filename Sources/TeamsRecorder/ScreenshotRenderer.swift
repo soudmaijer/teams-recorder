@@ -170,7 +170,7 @@ private enum DemoData {
         try store.save(selected)
 
         try store.saveTranscript(english ? englishTranscript : transcript, for: selected)
-        try store.saveSummary(Summary(markdown: english ? englishSummary : summary, engine: "OpenRouter: anthropic/claude-sonnet-5.5", createdAt: Date()), for: selected)
+        try store.saveSummary(Summary(markdown: english ? englishSummary : summary, engine: "OpenRouter: anthropic/claude-sonnet-5.5", createdAt: Date(), language: english ? "en" : "nl"), for: selected)
     }
 
     @discardableResult

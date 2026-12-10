@@ -25,11 +25,14 @@ public struct Summary: Codable, Equatable {
     public var markdown: String
     public var engine: String
     public var createdAt: Date
+    /// The language code the summary was written in, for example "nl". Nil for summaries of older versions.
+    public var language: String?
 
-    public init(markdown: String, engine: String, createdAt: Date) {
+    public init(markdown: String, engine: String, createdAt: Date, language: String? = nil) {
         self.markdown = markdown
         self.engine = engine
         self.createdAt = createdAt
+        self.language = language
     }
 }
 
