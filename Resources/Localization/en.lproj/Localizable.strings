@@ -363,3 +363,7 @@
 "Automatisch (aanbevolen)" = "Automatic (recommended)";
 "Uit Microsoft Office" = "From Microsoft Office";
 "Je meldt je aan bij de organisatie van je account. Dit werkt bijna altijd. Kies alleen iets anders als je IT-afdeling je een tenant-ID heeft gegeven." = "You sign in to the organization of your account. This almost always works. Only pick something else if your IT department gave you a tenant ID.";
+"Microsoft vraagt even te wachten. Probeer het over een minuut opnieuw." = "Microsoft asks to wait a moment. Try again in a minute.";
+"Minder tonen" = "Show less";
+"Toon alle %lld" = "Show all %lld";
+"Agenda nu verversen" = "Refresh calendar now";

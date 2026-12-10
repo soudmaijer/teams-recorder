@@ -7,6 +7,7 @@ import TeamsRecorderCore
 @MainActor
 final class UpcomingMeetingsStore: ObservableObject {
     @Published private(set) var meetings: [CalendarMeeting] = []
+    @Published private(set) var isReading = false
 
     private let graphAccount: GraphAccount
     private let calendar = CalendarLookup()
@@ -55,7 +56,15 @@ final class UpcomingMeetingsStore: ObservableObject {
         }
     }
 
+    /// The refresh button: reads the calendars now.
+    func refresh() {
+        guard readsCalendars, !isReading else { return }
+        Task { await read() }
+    }
+
     private func read() async {
+        isReading = true
+        defer { isReading = false }
         lastRead = Date()
         macCalendar = MeetingMatcher.candidates(fromMacCalendar: calendar.meetings(around: Date()))
         outlook = GraphMeetingMatcher.meetings(from: await graphAccount.todayEvents())

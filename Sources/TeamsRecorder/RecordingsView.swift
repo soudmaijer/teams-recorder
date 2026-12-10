@@ -8,6 +8,7 @@ struct RecordingsView: View {
     @ObservedObject var summaries: SummaryService
     @ObservedObject var upcoming: UpcomingMeetingsStore
     @StateObject private var viewState = RecordingsViewState()
+    static let upcomingLimit = 5
 
     private var sections: [RecordingSection] {
         RecordingSections.group(RecordingSections.filter(controller.recordings, query: viewState.searchText))
@@ -21,9 +22,28 @@ struct RecordingsView: View {
         NavigationSplitView {
             List(selection: $viewState.selectedID) {
                 if !upcoming.meetings.isEmpty && viewState.searchText.isEmpty {
-                    Section("Aankomend") {
-                        ForEach(upcoming.meetings, id: \.id) { meeting in
+                    Section {
+                        let shown = viewState.showsAllUpcoming ? upcoming.meetings : Array(upcoming.meetings.prefix(Self.upcomingLimit))
+                        ForEach(shown, id: \.id) { meeting in
                             UpcomingMeetingRow(meeting: meeting).tag(meeting.id)
+                        }
+                        if upcoming.meetings.count > Self.upcomingLimit {
+                            Button(viewState.showsAllUpcoming
+                                   ? String(localized: "Minder tonen")
+                                   : String(localized: "Toon alle \(upcoming.meetings.count)")) {
+                                viewState.showsAllUpcoming.toggle()
+                            }
+                            .buttonStyle(.link)
+                            .font(.caption)
+                        }
+                    } header: {
+                        HStack {
+                            Text("Aankomend")
+                            Spacer()
+                            Button { upcoming.refresh() } label: { Image(systemName: "arrow.clockwise") }
+                                .buttonStyle(.borderless)
+                                .disabled(upcoming.isReading)
+                                .help("Agenda nu verversen")
                         }
                     }
                 }
@@ -129,6 +149,8 @@ struct RecordingsView: View {
 
 /// View state lives in an ObservableObject: the Command Line Tools lack the SwiftUI macro plugin that `@State` needs.
 final class RecordingsViewState: ObservableObject {
+    /// More than `RecordingsView.upcomingLimit` meetings today: the rest stays folded until asked.
+    @Published var showsAllUpcoming = false
     @Published var selectedID: String?
     @Published var searchText = ""
     @Published var recordingToDelete: Recording?

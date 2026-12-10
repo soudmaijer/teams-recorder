@@ -71,6 +71,8 @@ public struct GraphError: Error, Equatable, Sendable {
             return String(localized: "Het antwoord van Microsoft hoort niet bij deze aanmelding. Probeer het opnieuw.")
         case "ErrorAccessDenied", "Authorization_RequestDenied":
             return String(localized: "Graph weigert de toegang. Controleer of User.Read en Calendars.Read zijn toegekend.")
+        case "TooManyRequests", "activityLimitReached", "ApplicationThrottled":
+            return String(localized: "Microsoft vraagt even te wachten. Probeer het over een minuut opnieuw.")
         case "InvalidAuthenticationToken":
             return String(localized: "Het toegangstoken is ongeldig. Meld opnieuw aan.")
         default:

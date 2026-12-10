@@ -70,6 +70,10 @@ struct GraphResponseTests {
 }
 
 struct GraphErrorExplanationTests {
+    @Test func explainsThrottling() {
+        #expect(GraphError(code: "TooManyRequests", description: "Too many requests").explanation?.contains("even te wachten") == true)
+    }
+
     @Test func explainsSignInOptionErrors() {
         let cases = [
             "AADSTS53003": "geregistreerd apparaat",

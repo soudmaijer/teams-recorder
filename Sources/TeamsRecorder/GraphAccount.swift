@@ -375,7 +375,15 @@ final class GraphAccount: NSObject, ObservableObject {
         request.setValue("Bearer \(accessToken ?? "")", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(GraphCalendar.preferHeader.value, forHTTPHeaderField: GraphCalendar.preferHeader.field)
-        return try await URLSession.shared.data(for: request).0
+        let (data, response) = try await URLSession.shared.data(for: request)
+        // Throttled: wait as long as Graph asks (at most 10 s) and try once more.
+        if let http = response as? HTTPURLResponse, http.statusCode == 429 {
+            let wait = min(Double(http.value(forHTTPHeaderField: "Retry-After") ?? "") ?? 3, 10)
+            Self.logger.warning("Graph throttled, retrying after \(wait, privacy: .public) s")
+            try await Task.sleep(for: .seconds(wait))
+            return try await URLSession.shared.data(for: request).0
+        }
+        return data
     }
 
     /// The technical details behind a successful test, shown only on request.
