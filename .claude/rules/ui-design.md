@@ -28,7 +28,7 @@ paths:
 
 ## Sidebar
 - "Aankomend" (today's meetings that have not ended) sits above the recordings and hides while searching.
-- Read on window open, after an Outlook sign-in, every 5 minutes, and via a small refresh button in the section header.
+- Read on window open, after an Outlook sign-in, every 5 minutes, and via the refresh button in the window toolbar (it also reloads the recordings).
 - More than 5 meetings: show the first 5 and a "Toon alle N" / "Minder tonen" link.
 - A running meeting shows "Nu bezig". Selecting an upcoming meeting shows details and "Deelnemen in Teams" when a join link exists.
 

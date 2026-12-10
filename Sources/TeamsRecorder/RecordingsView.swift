@@ -37,14 +37,7 @@ struct RecordingsView: View {
                             .font(.caption)
                         }
                     } header: {
-                        HStack {
-                            Text("Aankomend")
-                            Spacer()
-                            Button { upcoming.refresh() } label: { Image(systemName: "arrow.clockwise") }
-                                .buttonStyle(.borderless)
-                                .disabled(upcoming.isReading)
-                                .help("Agenda nu verversen")
-                        }
+                        Text("Aankomend")
                     }
                 }
                 ForEach(sections) { section in
@@ -129,6 +122,18 @@ struct RecordingsView: View {
                 .id(recording.id)
             } else {
                 ContentUnavailableView("Kies een meeting", systemImage: "list.bullet.rectangle")
+            }
+        }
+        .toolbar {
+            ToolbarItem(placement: .navigation) {
+                Button {
+                    controller.refreshRecordings()
+                    upcoming.refresh()
+                } label: {
+                    Label("Verversen", systemImage: "arrow.clockwise")
+                }
+                .disabled(upcoming.isReading)
+                .help("Meetings en agenda nu verversen")
             }
         }
         .navigationTitle("Meetings")
