@@ -279,7 +279,6 @@
 "Aangemeld. Klik op Testen om de verbinding te controleren." = "Signed in. Click Test to check the connection.";
 "Afgemeld. Het token is uit de sleutelhanger verwijderd." = "Signed out. The token was removed from the Keychain.";
 "Meld eerst aan." = "Sign in first.";
-"Vandaag: %lld afspraken" = "Today: %lld events";
 "%lld deelnemers" = "%lld attendees";
 "Redirect-URI" = "Redirect URI";
 "Account" = "Account";
@@ -311,12 +310,10 @@
 "Er is nog geen toestemming voor de rechten van deze app. Geef zelf toestemming in het aanmeldvenster als je organisatie dat toestaat, of vraag een beheerder om toestemming (admin consent)." = "There is no consent yet for this app's permissions. Consent yourself in the sign-in window if your organization allows it, or ask an administrator for consent (admin consent).";
 "Er kwam binnen 5 minuten geen antwoord uit de browser. Probeer het opnieuw." = "No answer came from the browser within 5 minutes. Try again.";
 "Gevonden in Office" = "Found in Office";
-"Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Graph Command Line Tools is Microsoft's own app: you consent once to calendar access, if your organization allows it. If your organization blocks it, try Microsoft Office (fallback): the app then signs in as Office, with Device code only. With your own app registration (public client, permissions User.Read and Calendars.Read) your organization controls access itself.";
 "Je organisatie eist een geregistreerd apparaat (Conditional Access). Kies Browser als aanmeldmethode op een Mac die je organisatie beheert." = "Your organization requires a registered device (Conditional Access). Choose Browser as the sign-in method on a Mac your organization manages.";
 "Je typt een code in op een webpagina van Microsoft, ook op een ander apparaat. Werkt niet als je organisatie een geregistreerd apparaat eist." = "You type a code on a Microsoft web page, on any device. Does not work if your organization requires a registered device.";
 "Klaar, je kunt dit tabblad sluiten." = "Done, you can close this tab.";
 "Meld je aan in de browser. Dit wacht maximaal 5 minuten." = "Sign in in the browser. This waits at most 5 minutes.";
-"Met Microsoft Graph kan de app later meer details van je Teams-meetings uit Outlook lezen. Je meldt je aan met je werkaccount; een app-registratie is meestal niet nodig." = "With Microsoft Graph the app can later read more details of your Teams meetings from Outlook. You sign in with your work account; an app registration is usually not needed.";
 "Methode" = "Method";
 "Microsoft vraagt een extra bevestiging die hier niet lukte. Probeer het opnieuw of kies Browser als aanmeldmethode." = "Microsoft asks for an extra confirmation that did not succeed here. Try again or choose Browser as the sign-in method.";
 "Open de webpagina, vul de code in en meld je aan. De app wacht tot dat gelukt is." = "Open the web page, enter the code and sign in. The app waits until that has succeeded.";
@@ -336,9 +333,7 @@
 "Automatisch: Parakeet voor Engels, Whisper voor andere talen" = "Automatic: Parakeet for English, Whisper for other languages";
 "taal onbekend" = "language unknown";
 "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen." = "Automatic needs Parakeet and a Whisper model. Download them in Settings.";
-"Microsoft Office (fallback)" = "Microsoft Office (fallback)";
 "Microsoft Office werkt alleen met Device code. Die methode is gekozen." = "Microsoft Office signs in only with Device code. That method is selected.";
-"Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app." = "Your organization allows this app only for assigned users. Try Microsoft Office (fallback), or ask IT for access to this app.";
 
 "Toestemmingen" = "Permissions";
 "Toegankelijkheid" = "Accessibility";
@@ -348,3 +343,10 @@
 "Herstellen" = "Repair";
 "Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit." = "The meeting title and participants cannot be read from Teams: Accessibility is off.";
 "Toon in Dock" = "Show in Dock";
+
+"Microsoft Office" = "Microsoft Office";
+"Microsoft Office werkt in de meeste organisaties zonder extra toestemming, met Device code. Lukt dat niet, probeer dan Graph Command Line Tools: daar geef je eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Microsoft Office works in most organizations without extra consent, with Device code. If it does not, try Graph Command Line Tools: you consent once to your calendar, if your organization allows it. With your own app registration (public client, permissions User.Read and Calendars.Read) your organization decides on access.";
+"Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office, of vraag IT om toegang tot deze app." = "Your organization allows this app only for assigned users. Try Microsoft Office, or ask IT for access to this app.";
+"Gelukt: %@ · %lld afspraken vandaag" = "Success: %@ · %lld meetings today";
+
+"Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting." = "Connect your Outlook calendar, and recordings get the title and participants of the meeting.";

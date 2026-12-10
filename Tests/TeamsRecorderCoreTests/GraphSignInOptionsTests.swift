@@ -36,13 +36,14 @@ struct GraphSignInOptionsTests {
         #expect(!GraphApp.allCases.contains { $0.presetClientID?.hasPrefix("1fec8e78") == true })
     }
 
-    @Test func defaultsAreGraphCommandLineToolsAutomaticTenantAndBrowser() throws {
+    @Test func defaultsAreOfficeAutomaticTenantAndDeviceCode() throws {
         let setup = GraphSignInSetup()
-        #expect(setup.app == .graphCommandLineTools)
+        #expect(setup.app == .office)
+        #expect(GraphApp.allCases.first == .office)
         #expect(setup.tenantMode == .automatic)
-        #expect(setup.method == .browser)
+        #expect(setup.method == .deviceCode)
         let config = try #require(setup.config)
-        #expect(config.clientID == "14d82eec-204b-4c2f-b7e8-296a70dab67e")
+        #expect(config.clientID == "d3590ed6-52b3-4102-aeff-aad2292ab01c")
         #expect(config.tenant == "organizations")
     }
 

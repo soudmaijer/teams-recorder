@@ -279,7 +279,6 @@
 "Aangemeld. Klik op Testen om de verbinding te controleren." = "Aangemeld. Klik op Testen om de verbinding te controleren.";
 "Afgemeld. Het token is uit de sleutelhanger verwijderd." = "Afgemeld. Het token is uit de sleutelhanger verwijderd.";
 "Meld eerst aan." = "Meld eerst aan.";
-"Vandaag: %lld afspraken" = "Vandaag: %lld afspraken";
 "%lld deelnemers" = "%lld deelnemers";
 "Redirect-URI" = "Redirect-URI";
 "Account" = "Account";
@@ -315,7 +314,6 @@
 "Je typt een code in op een webpagina van Microsoft, ook op een ander apparaat. Werkt niet als je organisatie een geregistreerd apparaat eist." = "Je typt een code in op een webpagina van Microsoft, ook op een ander apparaat. Werkt niet als je organisatie een geregistreerd apparaat eist.";
 "Klaar, je kunt dit tabblad sluiten." = "Klaar, je kunt dit tabblad sluiten.";
 "Meld je aan in de browser. Dit wacht maximaal 5 minuten." = "Meld je aan in de browser. Dit wacht maximaal 5 minuten.";
-"Met Microsoft Graph kan de app later meer details van je Teams-meetings uit Outlook lezen. Je meldt je aan met je werkaccount; een app-registratie is meestal niet nodig." = "Met Microsoft Graph kan de app later meer details van je Teams-meetings uit Outlook lezen. Je meldt je aan met je werkaccount; een app-registratie is meestal niet nodig.";
 "Methode" = "Methode";
 "Microsoft vraagt een extra bevestiging die hier niet lukte. Probeer het opnieuw of kies Browser als aanmeldmethode." = "Microsoft vraagt een extra bevestiging die hier niet lukte. Probeer het opnieuw of kies Browser als aanmeldmethode.";
 "Open de webpagina, vul de code in en meld je aan. De app wacht tot dat gelukt is." = "Open de webpagina, vul de code in en meld je aan. De app wacht tot dat gelukt is.";
@@ -335,10 +333,7 @@
 "Automatisch: Parakeet voor Engels, Whisper voor andere talen" = "Automatisch: Parakeet voor Engels, Whisper voor andere talen";
 "taal onbekend" = "taal onbekend";
 "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen." = "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen.";
-"Microsoft Office (fallback)" = "Microsoft Office (fallback)";
 "Microsoft Office werkt alleen met Device code. Die methode is gekozen." = "Microsoft Office werkt alleen met Device code. Die methode is gekozen.";
-"Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app." = "Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office (fallback), of vraag IT om toegang tot deze app.";
-"Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.";
 
 "Toestemmingen" = "Toestemmingen";
 "Toegankelijkheid" = "Toegankelijkheid";
@@ -348,3 +343,10 @@
 "Herstellen" = "Herstellen";
 "Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit." = "Meeting-titel en deelnemers kunnen niet uit Teams gelezen worden: Toegankelijkheid staat uit.";
 "Toon in Dock" = "Toon in Dock";
+
+"Microsoft Office" = "Microsoft Office";
+"Microsoft Office werkt in de meeste organisaties zonder extra toestemming, met Device code. Lukt dat niet, probeer dan Graph Command Line Tools: daar geef je eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang." = "Microsoft Office werkt in de meeste organisaties zonder extra toestemming, met Device code. Lukt dat niet, probeer dan Graph Command Line Tools: daar geef je eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.";
+"Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office, of vraag IT om toegang tot deze app." = "Je organisatie staat deze app alleen toe voor toegewezen gebruikers. Probeer Microsoft Office, of vraag IT om toegang tot deze app.";
+"Gelukt: %@ · %lld afspraken vandaag" = "Gelukt: %@ · %lld afspraken vandaag";
+
+"Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting." = "Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting.";

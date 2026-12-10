@@ -8,9 +8,8 @@ struct OutlookTeamsTab: View {
 
     var body: some View {
         Form {
-            Section("Microsoft Graph") {
-                Text("Met Microsoft Graph kan de app later meer details van je Teams-meetings uit Outlook lezen. Je meldt je aan met je werkaccount; een app-registratie is meestal niet nodig.")
-                    .font(.caption)
+            Section {
+                Text("Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting.")
                     .foregroundStyle(.secondary)
             }
             Section("Aanmelden met") {
@@ -26,7 +25,7 @@ struct OutlookTeamsTab: View {
                         }
                     }
                 }
-                Text("Graph Command Line Tools is een app van Microsoft zelf: je geeft eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Blokkeert je organisatie die app, probeer dan Microsoft Office (fallback): dan meldt de app zich aan als Office, alleen met Device code. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.")
+                Text("Microsoft Office werkt in de meeste organisaties zonder extra toestemming, met Device code. Lukt dat niet, probeer dan Graph Command Line Tools: daar geef je eenmalig toestemming voor je agenda, als je organisatie dat toestaat. Met een eigen app-registratie (public client, rechten User.Read en Calendars.Read) bepaalt je organisatie zelf de toegang.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
@@ -80,6 +79,11 @@ struct OutlookTeamsTab: View {
                 }
                 if let status = account.status {
                     Text(status).textSelection(.enabled)
+                }
+                if let details = account.details {
+                    DisclosureGroup("Details") {
+                        Text(details).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+                    }
                 }
                 if let error = account.error {
                     Text(error).foregroundStyle(.red).textSelection(.enabled)

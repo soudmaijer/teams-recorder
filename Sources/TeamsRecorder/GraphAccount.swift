@@ -41,6 +41,8 @@ final class GraphAccount: NSObject, ObservableObject {
     @Published private(set) var isBusy = false
     @Published private(set) var status: String?
     @Published private(set) var error: String?
+    /// Technical details of the last test, behind a Details button.
+    @Published private(set) var details: String?
     /// Shown while the device code flow waits for the user.
     @Published private(set) var deviceCode: GraphDeviceCode?
 
@@ -56,12 +58,13 @@ final class GraphAccount: NSObject, ObservableObject {
         self.persistent = persistent
         let defaults = UserDefaults.standard
         let read = { (key: String) in persistent ? defaults.string(forKey: key) : nil }
-        app = read("graphApp").flatMap(GraphApp.init(rawValue:)) ?? .graphCommandLineTools
+        let storedApp = read("graphApp").flatMap(GraphApp.init(rawValue:)) ?? .office
+        app = storedApp
         customClientID = read("graphClientID") ?? ""
         tenantMode = read("graphTenantMode").flatMap(GraphTenantMode.init(rawValue:)) ?? .automatic
         let storedTenant = read("graphTenant") ?? ""
         customTenant = storedTenant == "organizations" ? "" : storedTenant
-        method = read("graphMethod").flatMap(GraphSignInMethod.init(rawValue:)) ?? .browser
+        method = read("graphMethod").flatMap(GraphSignInMethod.init(rawValue:)) ?? GraphSignInSetup.defaultMethod(for: storedApp)
         let signedIn = persistent && KeychainStore.read(Self.refreshTokenAccount)?.isEmpty == false && read(Self.tokenClientIDKey) != nil
         isSignedIn = signedIn
         signedInAccount = signedIn ? read("graphSignedInAccount") : nil
@@ -179,6 +182,7 @@ final class GraphAccount: NSObject, ObservableObject {
                 switch poll {
                 case .signedIn(let tokens):
                     store(tokens, config: config)
+                    await fillAccountIfMissing()
                     return show(status: String(localized: "Aangemeld. Klik op Testen om de verbinding te controleren."))
                 case .pending, .slowDown:
                     interval = poll.nextInterval(after: interval)
@@ -219,7 +223,10 @@ final class GraphAccount: NSObject, ObservableObject {
             let config = try tokenConfig()
             try await ensureFreshToken(config: config)
             let (profile, events) = try await fetchProfileAndEvents(config: config)
-            show(status: summary(config: config, profile: profile, events: events))
+            remember(account: profile)
+            let name = profile.mail.map { "\(profile.displayName) <\($0)>" } ?? profile.displayName
+            show(status: String(localized: "Gelukt: \(name) · \(events.count) afspraken vandaag"))
+            details = details(config: config, events: events)
         } catch {
             // A refresh token the server no longer accepts: the user must sign in again.
             if (error as? GraphError)?.requiresSignIn == true { signOut() }
@@ -289,12 +296,19 @@ final class GraphAccount: NSObject, ObservableObject {
 
     private func requestTokens(config: GraphAuthConfig, body: Data) async throws {
         store(try GraphTokens.parse(await post(config.tokenURL, body: body)), config: config)
-        // Microsoft Office with `.default` gets no ID token: ask Graph who signed in, so the tab can show the account.
-        if signedInAccount == nil, let profile = try? GraphProfile.parse(await get(GraphResponse.meURL)) {
-            let account = profile.mail.map { "\(profile.displayName) <\($0)>" } ?? profile.displayName
-            signedInAccount = account
-            if persistent { UserDefaults.standard.set(account, forKey: "graphSignedInAccount") }
-        }
+        await fillAccountIfMissing()
+    }
+
+    /// Microsoft Office with `.default` gets no ID token: ask Graph who signed in, so the tab can show the account.
+    private func fillAccountIfMissing() async {
+        guard signedInAccount == nil, let profile = try? GraphProfile.parse(await get(GraphResponse.meURL)) else { return }
+        remember(account: profile)
+    }
+
+    private func remember(account profile: GraphProfile) {
+        let account = profile.mail.map { "\(profile.displayName) <\($0)>" } ?? profile.displayName
+        signedInAccount = account
+        if persistent { UserDefaults.standard.set(account, forKey: "graphSignedInAccount") }
     }
 
     private func store(_ tokens: GraphTokens, config: GraphAuthConfig) {
@@ -330,12 +344,11 @@ final class GraphAccount: NSObject, ObservableObject {
         return try await URLSession.shared.data(for: request).0
     }
 
-    private func summary(config: GraphAuthConfig, profile: GraphProfile, events: [GraphEvent]) -> String {
+    /// The technical details behind a successful test, shown only on request.
+    private func details(config: GraphAuthConfig, events: [GraphEvent]) -> String {
         var lines = [
             String(localized: "Combinatie: \(Self.title(app)) · \(config.tenant) · \(Self.title(method))"),
             String(localized: "Rechten: \(grantedScopes ?? "?")"),
-            "\(profile.displayName)\(profile.mail.map { " <\($0)>" } ?? "")",
-            String(localized: "Vandaag: \(events.count) afspraken"),
         ]
         let time = Date.FormatStyle(date: .omitted, time: .shortened)
         for event in events.prefix(8) {
@@ -349,7 +362,7 @@ final class GraphAccount: NSObject, ObservableObject {
     static func title(_ app: GraphApp) -> String {
         switch app {
         case .graphCommandLineTools: "Graph Command Line Tools"
-        case .office: String(localized: "Microsoft Office (fallback)")
+        case .office: String(localized: "Microsoft Office")
         case .custom: String(localized: "Eigen app-registratie")
         }
     }
@@ -369,6 +382,7 @@ final class GraphAccount: NSObject, ObservableObject {
     private func show(status: String? = nil, error: String? = nil) {
         self.status = status
         self.error = error
+        details = nil
     }
 }
 

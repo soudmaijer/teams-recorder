@@ -3,10 +3,10 @@ import Foundation
 /// The public client that signs in. Microsoft's first-party clients need no app registration,
 /// but accept only a `http://localhost` redirect or the device code flow.
 public enum GraphApp: String, CaseIterable, Sendable {
-    case graphCommandLineTools
-    /// A fallback for organizations that block Graph Command Line Tools: the app signs in as Office.
+    /// The default: Microsoft Office is preauthorized for Graph in most organizations.
     /// Only the device code flow works; Office has no loopback or msauth redirect.
     case office
+    case graphCommandLineTools
     case custom
 
     /// Nil for `custom`: the user enters the client ID.
@@ -46,8 +46,8 @@ public struct GraphSignInSetup: Equatable, Sendable {
     public var customTenant: String
     public var method: GraphSignInMethod
 
-    public init(app: GraphApp = .graphCommandLineTools, customClientID: String = "", tenantMode: GraphTenantMode = .automatic,
-                officeTenant: String? = nil, customTenant: String = "", method: GraphSignInMethod = .browser) {
+    public init(app: GraphApp = .office, customClientID: String = "", tenantMode: GraphTenantMode = .automatic,
+                officeTenant: String? = nil, customTenant: String = "", method: GraphSignInMethod = .deviceCode) {
         self.app = app
         self.customClientID = customClientID
         self.tenantMode = tenantMode
