@@ -96,7 +96,7 @@ struct OutlookTeamsTab: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { account.reloadSignIn() }
+        .task { await account.refreshOnAppear() }
     }
 
     private var methodCaption: String {

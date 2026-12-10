@@ -317,9 +317,26 @@ final class GraphAccount: NSObject, ObservableObject {
     }
 
     /// Microsoft Office with `.default` gets no ID token: ask Graph who signed in, so the tab can show the account.
+    /// Failures are logged by code only and tried again the next time the tab opens.
     private func fillAccountIfMissing() async {
-        guard signedInAccount == nil, let profile = try? GraphProfile.parse(await get(GraphResponse.meURL)) else { return }
-        remember(account: profile)
+        guard signedInAccount == nil else { return }
+        do {
+            remember(account: try GraphProfile.parse(await get(GraphResponse.meURL)))
+        } catch {
+            Self.logger.warning("Account name not read: \((error as? GraphError)?.code ?? "network", privacy: .public)")
+        }
+    }
+
+    /// When the tab opens: picks up a sign-in the Keychain refused at launch, and an account name that is still missing.
+    func refreshOnAppear() async {
+        reloadSignIn()
+        guard isSignedIn, signedInAccount == nil, !isBusy, let config = try? tokenConfig() else { return }
+        do {
+            try await ensureFreshToken(config: config)
+            await fillAccountIfMissing()
+        } catch {
+            Self.logger.warning("Token not refreshed: \((error as? GraphError)?.code ?? "network", privacy: .public)")
+        }
     }
 
     private func remember(account profile: GraphProfile) {
