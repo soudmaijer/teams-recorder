@@ -4,6 +4,7 @@ import TeamsRecorderCore
 /// Shows the summary of a recording, or lets you make one.
 struct SummarySection: View {
     let recording: Recording
+    @Environment(\.textBoxMaxHeight) private var textBoxMaxHeight
     @ObservedObject var service: SummaryService
     /// Reloads the section when a transcript appears, so the button becomes useful.
     let transcriptRevision: Int
@@ -45,7 +46,7 @@ struct SummarySection: View {
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding(.trailing, 12)
                     }
-                    .frame(maxHeight: 600)
+                    .frame(maxHeight: textBoxMaxHeight)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()

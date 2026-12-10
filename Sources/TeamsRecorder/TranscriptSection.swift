@@ -4,6 +4,7 @@ import TeamsRecorderCore
 /// Shows the transcript of a recording, or lets you start one.
 struct TranscriptSection: View {
     let recording: Recording
+    @Environment(\.textBoxMaxHeight) private var textBoxMaxHeight
     @ObservedObject var service: TranscriptionService
     /// Without audio there is nothing to transcribe again.
     let hasAudio: Bool
@@ -48,12 +49,12 @@ struct TranscriptSection: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
                             ForEach(Array(transcript.readableSegments.enumerated()), id: \.offset) { _, segment in
-                                SegmentRow(segment: segment, label: names.label(for: segment))
+                                SegmentRow(segment: segment, label: names.label(for: segment), numbered: names.hasNumberedSpeakers)
                             }
                         }
                         .padding(.trailing, 12)
                     }
-                    .frame(maxHeight: 600)
+                    .frame(maxHeight: textBoxMaxHeight)
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
@@ -138,6 +139,7 @@ final class TranscriptOptions: ObservableObject {
 private struct SegmentRow: View {
     let segment: TranscriptSegment
     let label: String
+    let numbered: Bool
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -147,7 +149,7 @@ private struct SegmentRow: View {
                 .frame(width: 56, alignment: .leading)
             Text(label)
                 .font(.caption.bold())
-                .foregroundStyle(SpeakerColor.color(for: segment))
+                .foregroundStyle(SpeakerColor.color(for: segment, numbered: numbered))
                 .frame(width: 110, alignment: .leading)
                 .lineLimit(1)
             Text(segment.text)
@@ -161,9 +163,12 @@ private struct SegmentRow: View {
 enum SpeakerColor {
     private static let others: [Color] = [.orange, .green, .purple, .pink, .teal, .brown, .indigo, .mint]
 
-    static func color(for segment: TranscriptSegment) -> Color {
-        guard let index = SpeakerPalette.index(for: segment) else { return .accentColor }
-        return others[index % others.count]
+    static func color(for segment: TranscriptSegment, numbered: Bool) -> Color {
+        switch SpeakerPalette.choice(for: segment, numbered: numbered) {
+        case .me: .accentColor
+        case .unknown: .secondary
+        case .other(let index): others[index % others.count]
+        }
     }
 }
 

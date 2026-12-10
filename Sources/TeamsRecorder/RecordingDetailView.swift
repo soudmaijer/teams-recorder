@@ -41,6 +41,7 @@ struct RecordingDetailView: View {
     var body: some View {
         // The player sits under the scrolling content, not over it, so no button can end up behind it.
         VStack(spacing: 0) {
+        GeometryReader { geometry in
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 header
@@ -72,6 +73,8 @@ struct RecordingDetailView: View {
             }
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .environment(\.textBoxMaxHeight, TextBoxHeight.max(forPane: geometry.size.height))
         }
             if !isActive && audio.exists {
                 VStack(spacing: 0) {
@@ -226,5 +229,28 @@ enum DetailTab: String, CaseIterable, Identifiable {
         case .transcript: "Transcript"
         case .summary: "Samenvatting"
         }
+    }
+}
+
+/// How high the transcript and summary box may grow: down to just above the player, so a long text
+/// uses the window instead of a fixed 600 points.
+enum TextBoxHeight {
+    /// Title, meeting line, section title and the line with the buttons above the box, plus the padding below it.
+    static let spaceAround: CGFloat = 190
+    static let minimum: CGFloat = 300
+
+    static func max(forPane height: CGFloat) -> CGFloat {
+        Swift.max(minimum, height - spaceAround)
+    }
+}
+
+private struct TextBoxMaxHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 600
+}
+
+extension EnvironmentValues {
+    var textBoxMaxHeight: CGFloat {
+        get { self[TextBoxMaxHeightKey.self] }
+        set { self[TextBoxMaxHeightKey.self] = newValue }
     }
 }

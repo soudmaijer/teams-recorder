@@ -33,10 +33,17 @@ struct SentenceJoiningTests {
     }
 
     @Test func eachSpeakerGetsItsOwnColor() {
-        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, .me)) == nil)
-        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1)) == 0)
-        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, other: 1)) == 0)
-        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, other: 3)) == 2)
+        #expect(SpeakerPalette.choice(for: segment("Hoi.", 0, 1, .me), numbered: true) == .me)
+        #expect(SpeakerPalette.choice(for: segment("Hoi.", 0, 1), numbered: false) == .other(0))
+        #expect(SpeakerPalette.choice(for: segment("Hoi.", 0, 1, other: 1), numbered: true) == .other(0))
+        #expect(SpeakerPalette.choice(for: segment("Hoi.", 0, 1, other: 3), numbered: true) == .other(2))
+    }
+
+    @Test func aLineWithoutASpeakerAmongNumberedSpeakersIsUnknown() {
+        let unnumbered = segment("Ja.", 0, 1)
+        #expect(SpeakerPalette.choice(for: unnumbered, numbered: true) == .unknown)
+        #expect(SpeakerNames(hasNumberedSpeakers: true).label(for: unnumbered) == "Onbekend")
+        #expect(SpeakerNames(others: "Mark Jansen").label(for: unnumbered) == "Mark Jansen")
     }
 }
 

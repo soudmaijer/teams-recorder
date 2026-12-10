@@ -60,9 +60,12 @@ public enum SentenceJoining {
 
 /// Which color of the palette a speaker gets: nil for you, then one per other speaker.
 public enum SpeakerPalette {
-    public static func index(for segment: TranscriptSegment) -> Int? {
-        guard segment.speaker == .others else { return nil }
-        // "Anderen" without numbers is speaker 1.
-        return (segment.otherSpeaker ?? 1) - 1
+    public enum Choice: Equatable { case me, unknown, other(Int) }
+
+    /// `numbered`: several other speakers were recognized, so a line without a number is unknown.
+    public static func choice(for segment: TranscriptSegment, numbered: Bool) -> Choice {
+        guard segment.speaker == .others else { return .me }
+        guard let number = segment.otherSpeaker else { return numbered ? .unknown : .other(0) }
+        return .other(number - 1)
     }
 }

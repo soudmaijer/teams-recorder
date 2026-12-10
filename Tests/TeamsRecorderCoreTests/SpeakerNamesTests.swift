@@ -46,7 +46,7 @@ struct SpeakerNamesTests {
         ], engine: "test", language: "nl", createdAt: start)
         let names = SpeakerNames.forMeeting(metadata, myName: "Stephan", transcript: transcript)
         #expect(names.others == nil)
-        #expect(names.label(for: transcript.segments[2]) == "Anderen")
+        #expect(names.label(for: transcript.segments[2]) == "Onbekend")
         metadata.othersName = "Team"
         #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan", transcript: transcript).others == "Team")
     }

@@ -40,3 +40,4 @@ paths:
 
 ## Screenshots
 - `--screenshots` uses made-up demo data only (for example "Sanne de Boer"). Calendar and account reads are off in that mode.
+- The transcript and summary box grows with the window: its maximum height is the pane height minus `TextBoxHeight.spaceAround` (at least 300 pt), passed down as `textBoxMaxHeight`. A short text stays compact.

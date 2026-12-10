@@ -6,16 +6,23 @@ public struct SpeakerNames: Equatable, Sendable {
     public var others: String?
     /// Names of the recognized other participants, by number.
     public var numbered: [Int: String]
+    /// Several other speakers were recognized. A line of the others without a number is then "Onbekend":
+    /// speaker recognition skips short bits like "Ja.", and guessing who said them is often wrong.
+    public var hasNumberedSpeakers: Bool
 
-    public init(me: String? = nil, others: String? = nil, numbered: [Int: String] = [:]) {
+    public init(me: String? = nil, others: String? = nil, numbered: [Int: String] = [:], hasNumberedSpeakers: Bool = false) {
         self.me = me
         self.others = others
         self.numbered = numbered
+        self.hasNumberedSpeakers = hasNumberedSpeakers
     }
 
     /// "Spreker 2" or the name given to that speaker, else the name of the speaker's side.
     public func label(for segment: TranscriptSegment) -> String {
-        guard segment.speaker == .others, let number = segment.otherSpeaker else { return sideLabel(for: segment.speaker) }
+        guard segment.speaker == .others else { return sideLabel(for: segment.speaker) }
+        guard let number = segment.otherSpeaker else {
+            return hasNumberedSpeakers ? String(localized: "Onbekend") : sideLabel(for: .others)
+        }
         return label(forOther: number)
     }
 
@@ -42,7 +49,7 @@ public struct SpeakerNames: Equatable, Sendable {
         let numbered = Dictionary(uniqueKeysWithValues: (metadata.speakerNames ?? [:]).compactMap { key, name in
             Int(key).map { ($0, name) }
         })
-        return SpeakerNames(me: myName, others: metadata.othersName ?? suggestion, numbered: numbered)
+        return SpeakerNames(me: myName, others: metadata.othersName ?? suggestion, numbered: numbered, hasNumberedSpeakers: severalOthers)
     }
 
     /// Who was in the call as far as known without a transcript: you, and the other person when there is one.
