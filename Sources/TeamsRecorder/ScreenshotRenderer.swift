@@ -29,7 +29,8 @@ enum ScreenshotRenderer {
             for (tab, file) in [(DetailTab.details, "meetings.png"), (.transcript, "transcript.png"), (.summary, "summary.png")] {
                 UserDefaults.standard.set(tab.rawValue, forKey: "detailTab")
                 try render(
-                    RecordingsView(controller: controller, transcription: transcription, summaries: summaries),
+                    RecordingsView(controller: controller, transcription: transcription, summaries: summaries,
+                                   upcoming: UpcomingMeetingsStore(graphAccount: GraphAccount(persistent: false), readsCalendars: false, demoMeetings: demoUpcoming)),
                     size: CGSize(width: 1180, height: 820),
                     to: outputDirectory.appendingPathComponent(file),
                     withToolbar: true
@@ -261,4 +262,16 @@ private enum DemoData {
         ## Open vragen
         - Komt de export naar PDF nog in deze sprint?
         """
+}
+
+/// Made-up meetings later today for the list on the left in the screenshots.
+@MainActor
+private var demoUpcoming: [CalendarMeeting] {
+    let now = Date()
+    let start = Calendar.current.date(byAdding: .hour, value: 1, to: now).map { Calendar.current.dateInterval(of: .hour, for: $0)?.start ?? $0 } ?? now
+    return [
+        CalendarMeeting(title: "Sprint planning", start: start, end: start.addingTimeInterval(45 * 60),
+                        organizer: Participant(name: "Sanne de Boer"), invitees: [Participant(name: "Mark Jansen")],
+                        isTeamsMeeting: true, joinURL: URL(string: "https://teams.microsoft.com/l/meetup-join/demo")),
+    ]
 }

@@ -180,7 +180,7 @@ final class TitleEditor: ObservableObject {
     init(title: String) { self.title = title }
 }
 
-private struct ParticipantRow: View {
+struct ParticipantRow: View {
     let participant: Participant
     let isOrganizer: Bool
     var detail: String?

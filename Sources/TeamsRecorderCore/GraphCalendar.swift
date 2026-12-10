@@ -27,9 +27,12 @@ public struct GraphEvent: Equatable, Sendable {
     public let isDeclined: Bool
     public let organizer: GraphAttendee?
     public let attendees: [GraphAttendee]
+    public var joinURL: URL?
 
     public init(subject: String, start: Date?, end: Date? = nil, isOnlineMeeting: Bool = false, isAllDay: Bool = false,
-                isCancelled: Bool = false, isDeclined: Bool = false, organizer: GraphAttendee? = nil, attendees: [GraphAttendee] = []) {
+                isCancelled: Bool = false, isDeclined: Bool = false, organizer: GraphAttendee? = nil, attendees: [GraphAttendee] = [],
+                joinURL: URL? = nil) {
+        self.joinURL = joinURL
         self.subject = subject
         self.start = start
         self.end = end
@@ -79,7 +82,8 @@ public struct GraphEvent: Equatable, Sendable {
             organizer: person(json["organizer"], kind: .required),
             attendees: (json["attendees"] as? [[String: Any]] ?? []).compactMap { attendee in
                 person(attendee, kind: GraphAttendee.Kind(rawValue: attendee["type"] as? String ?? "") ?? .required)
-            }
+            },
+            joinURL: ((json["onlineMeeting"] as? [String: Any])?["joinUrl"] as? String).flatMap(URL.init(string:))
         )
     }
 
@@ -110,7 +114,7 @@ public enum GraphCalendar {
         components.queryItems = [
             URLQueryItem(name: "startDateTime", value: format.string(from: start)),
             URLQueryItem(name: "endDateTime", value: format.string(from: end)),
-            URLQueryItem(name: "$select", value: "subject,start,end,isAllDay,isCancelled,isOnlineMeeting,responseStatus,organizer,attendees"),
+            URLQueryItem(name: "$select", value: "subject,start,end,isAllDay,isCancelled,isOnlineMeeting,onlineMeeting,responseStatus,organizer,attendees"),
             URLQueryItem(name: "$orderby", value: "start/dateTime"),
             URLQueryItem(name: "$top", value: "50"),
         ]
@@ -160,7 +164,8 @@ public enum GraphMeetingMatcher {
                 end: event.end ?? start.addingTimeInterval(defaultLength),
                 organizer: organizer,
                 invitees: event.people.map { Participant(name: $0.name, email: $0.email) }.filter { $0 != organizer },
-                isTeamsMeeting: event.isOnlineMeeting
+                isTeamsMeeting: event.isOnlineMeeting,
+                joinURL: event.joinURL
             )
         }
     }

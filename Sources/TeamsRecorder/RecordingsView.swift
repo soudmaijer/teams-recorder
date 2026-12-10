@@ -6,6 +6,7 @@ struct RecordingsView: View {
     @ObservedObject var controller: RecordingController
     @ObservedObject var transcription: TranscriptionService
     @ObservedObject var summaries: SummaryService
+    @ObservedObject var upcoming: UpcomingMeetingsStore
     @StateObject private var viewState = RecordingsViewState()
 
     private var sections: [RecordingSection] {
@@ -19,6 +20,13 @@ struct RecordingsView: View {
     var body: some View {
         NavigationSplitView {
             List(selection: $viewState.selectedID) {
+                if !upcoming.meetings.isEmpty && viewState.searchText.isEmpty {
+                    Section("Aankomend") {
+                        ForEach(upcoming.meetings, id: \.id) { meeting in
+                            UpcomingMeetingRow(meeting: meeting).tag(meeting.id)
+                        }
+                    }
+                }
                 ForEach(sections) { section in
                     Section(section.title) {
                         ForEach(section.recordings) { recording in
@@ -74,7 +82,9 @@ struct RecordingsView: View {
                 }
             }
         } detail: {
-            if let recording = selectedRecording {
+            if let meeting = upcoming.meeting(withID: viewState.selectedID) {
+                UpcomingMeetingDetailView(meeting: meeting)
+            } else if let recording = selectedRecording {
                 RecordingDetailView(
                     recording: recording,
                     activeControls: recording.id == controller.activeRecording?.id
@@ -108,7 +118,9 @@ struct RecordingsView: View {
         // The window toolbar has its own background with a hard edge that does not line up
         // with the floating sidebar; without it, the details run to the top of the window.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        .onDisappear { upcoming.stopWatching() }
         .onAppear {
+            upcoming.startWatching()
             controller.refreshRecordings()
             if viewState.selectedID == nil { viewState.selectedID = controller.recordings.first?.id }
         }

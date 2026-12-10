@@ -254,8 +254,16 @@ final class GraphAccount: NSObject, ObservableObject {
     /// The Outlook events around the start of a call, or an empty list when not signed in or Graph fails.
     /// Logs only the error code: Graph error texts can contain request details.
     func meetingEvents(aroundCallStart start: Date) async -> [GraphEvent] {
+        await events(at: GraphCalendar.calendarViewURL(aroundCallStart: start))
+    }
+
+    /// Today's Outlook events, for the list of upcoming meetings.
+    func todayEvents() async -> [GraphEvent] {
+        await events(at: GraphCalendar.calendarViewURL(day: Date()))
+    }
+
+    private func events(at url: URL) async -> [GraphEvent] {
         guard isSignedIn else { return [] }
-        let url = GraphCalendar.calendarViewURL(aroundCallStart: start)
         do {
             let config = try tokenConfig()
             try await ensureFreshToken(config: config)

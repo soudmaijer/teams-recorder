@@ -8,6 +8,11 @@ public struct CalendarMeeting: Equatable {
     public var organizer: Participant?
     public var invitees: [Participant]
     public var isTeamsMeeting: Bool
+    /// The link that opens the meeting in Teams, when the event has one.
+    public var joinURL: URL?
+
+    /// Stable within a day: the same meeting from Outlook and from the macOS calendar gets the same ID.
+    public var id: String { "meeting:\(MeetingMatcher.normalized(title))@\(Int(start.timeIntervalSince1970 / 60))" }
 
     public init(
         title: String,
@@ -15,7 +20,8 @@ public struct CalendarMeeting: Equatable {
         end: Date,
         organizer: Participant? = nil,
         invitees: [Participant] = [],
-        isTeamsMeeting: Bool = false
+        isTeamsMeeting: Bool = false,
+        joinURL: URL? = nil
     ) {
         self.title = title
         self.start = start
@@ -23,6 +29,7 @@ public struct CalendarMeeting: Equatable {
         self.organizer = organizer
         self.invitees = invitees
         self.isTeamsMeeting = isTeamsMeeting
+        self.joinURL = joinURL
     }
 }
 
@@ -97,5 +104,27 @@ public enum MeetingResolver {
             return .meeting(meeting, source: .macCalendar)
         }
         return .adHoc
+    }
+}
+
+/// The Teams link in the text of a calendar event (location, notes or URL).
+public enum TeamsLink {
+    public static func find(in text: String) -> URL? {
+        guard let range = text.range(of: #"https://teams\.microsoft\.com/[^\s<>"'\)\]]+"#, options: .regularExpression) else { return nil }
+        return URL(string: String(text[range]))
+    }
+}
+
+/// The meetings of today that are still to come or running, for the list on the left.
+public enum UpcomingMeetings {
+    /// Outlook first, then the macOS calendar; the same meeting in both counts once, the Outlook one wins.
+    /// Both lists must already be candidates: no cancelled, declined, all-day or personal events.
+    public static func today(outlook: [CalendarMeeting], macCalendar: [CalendarMeeting], now: Date,
+                             calendar: Calendar = .current) -> [CalendarMeeting] {
+        var seen = Set<String>()
+        return (outlook + macCalendar)
+            .filter { $0.end > now && calendar.isDate($0.start, inSameDayAs: now) || ($0.start <= now && now < $0.end) }
+            .filter { seen.insert($0.id).inserted }
+            .sorted { $0.start < $1.start }
     }
 }

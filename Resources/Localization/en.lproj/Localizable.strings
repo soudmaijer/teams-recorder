@@ -42,7 +42,6 @@
 "Geen spraak gevonden." = "No speech found.";
 "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen." = "No access to the microphone. Only the Teams audio is recorded.";
 "Geen vrije poort gevonden" = "No free port found";
-"Gemaakt %@ met" = "Created %@ with";
 "Genodigden: %@" = "Invitees: %@";
 "Geplande meeting" = "Scheduled meeting";
 "Gisteren" = "Yesterday";
@@ -331,7 +330,6 @@
 "Aangemeld als %@" = "Signed in as %@";
 "Taal herkennen…" = "Detecting language…";
 "Automatisch: Parakeet voor Engels, Whisper voor andere talen" = "Automatic: Parakeet for English, Whisper for other languages";
-"taal onbekend" = "language unknown";
 "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen." = "Automatic needs Parakeet and a Whisper model. Download them in Settings.";
 "Microsoft Office werkt alleen met Device code. Die methode is gekozen." = "Microsoft Office signs in only with Device code. That method is selected.";
 
@@ -350,3 +348,11 @@
 "Gelukt: %@ · %lld afspraken vandaag" = "Success: %@ · %lld meetings today";
 
 "Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting." = "Connect your Outlook calendar, and recordings get the title and participants of the meeting.";
+
+"Gemaakt %@" = "Created %@";
+"Aankomend" = "Upcoming";
+"Zonder titel" = "Untitled";
+"Nu bezig" = "Now";
+"Teams-meeting" = "Teams meeting";
+"Deelnemen in Teams" = "Join in Teams";
+"De opname start vanzelf zodra de call loopt." = "Recording starts by itself once the call runs.";

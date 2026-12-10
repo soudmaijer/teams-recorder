@@ -28,7 +28,8 @@ final class CalendarLookup {
             end: event.endDate,
             organizer: event.organizer.map(participant),
             invitees: (event.attendees ?? []).filter { $0.participantType != .room }.map(participant),
-            isTeamsMeeting: text.localizedCaseInsensitiveContains("teams.microsoft.com")
+            isTeamsMeeting: text.localizedCaseInsensitiveContains("teams.microsoft.com"),
+            joinURL: TeamsLink.find(in: text)
         )
     }
 

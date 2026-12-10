@@ -42,7 +42,6 @@
 "Geen spraak gevonden." = "Geen spraak gevonden.";
 "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen." = "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen.";
 "Geen vrije poort gevonden" = "Geen vrije poort gevonden";
-"Gemaakt %@ met" = "Gemaakt %@ met";
 "Genodigden: %@" = "Genodigden: %@";
 "Geplande meeting" = "Geplande meeting";
 "Gisteren" = "Gisteren";
@@ -331,7 +330,6 @@
 "Aangemeld als %@" = "Aangemeld als %@";
 "Taal herkennen…" = "Taal herkennen…";
 "Automatisch: Parakeet voor Engels, Whisper voor andere talen" = "Automatisch: Parakeet voor Engels, Whisper voor andere talen";
-"taal onbekend" = "taal onbekend";
 "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen." = "Automatisch heeft Parakeet en een Whisper-model nodig. Download ze in Instellingen.";
 "Microsoft Office werkt alleen met Device code. Die methode is gekozen." = "Microsoft Office werkt alleen met Device code. Die methode is gekozen.";
 
@@ -350,3 +348,11 @@
 "Gelukt: %@ · %lld afspraken vandaag" = "Gelukt: %@ · %lld afspraken vandaag";
 
 "Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting." = "Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting.";
+
+"Gemaakt %@" = "Gemaakt %@";
+"Aankomend" = "Aankomend";
+"Zonder titel" = "Zonder titel";
+"Nu bezig" = "Nu bezig";
+"Teams-meeting" = "Teams-meeting";
+"Deelnemen in Teams" = "Deelnemen in Teams";
+"De opname start vanzelf zodra de call loopt." = "De opname start vanzelf zodra de call loopt.";
