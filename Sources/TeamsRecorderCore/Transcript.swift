@@ -55,7 +55,7 @@ public struct Transcript: Codable, Equatable {
     }
 
     public func markdown(names: SpeakerNames) -> String {
-        segments.map { "[\(Self.timestamp($0.start))] **\(names.label(for: $0)):** \($0.text)" }
+        readableSegments.map { "[\(Self.timestamp($0.start))] **\(names.label(for: $0)):** \($0.text)" }
             .joined(separator: "\n\n")
     }
 

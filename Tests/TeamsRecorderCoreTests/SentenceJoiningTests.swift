@@ -1,0 +1,41 @@
+import Foundation
+import Testing
+@testable import TeamsRecorderCore
+
+struct SentenceJoiningTests {
+    private func segment(_ text: String, _ start: TimeInterval, _ end: TimeInterval, _ speaker: Speaker = .others, other: Int? = nil) -> TranscriptSegment {
+        TranscriptSegment(speaker: speaker, start: start, end: end, text: text, otherSpeaker: other)
+    }
+
+    @Test func joinsASentenceCutOverTwoSegments() {
+        let joined = SentenceJoining.joined([segment("Dan stel ik voor dat we", 0, 2), segment("dit vrijdag uitrollen.", 2.3, 4)])
+        #expect(joined.map(\.text) == ["Dan stel ik voor dat we dit vrijdag uitrollen."])
+        #expect(joined[0].start == 0 && joined[0].end == 4)
+    }
+
+    @Test func keepsFinishedSentencesApart() {
+        let segments = [segment("Mooi.", 0, 1), segment("Werkt dat ook?", 1.2, 2)]
+        #expect(SentenceJoining.joined(segments).count == 2)
+    }
+
+    @Test func neverJoinsDifferentSpeakers() {
+        #expect(SentenceJoining.joined([segment("Dus we", 0, 1), segment("gaan door.", 1.1, 2, .me)]).count == 2)
+        #expect(SentenceJoining.joined([segment("Dus we", 0, 1, other: 1), segment("gaan door.", 1.1, 2, other: 2)]).count == 2)
+    }
+
+    @Test func keepsSegmentsApartAfterALongSilence() {
+        #expect(SentenceJoining.joined([segment("Dus we", 0, 1), segment("gaan door.", 4, 5)]).count == 2)
+    }
+
+    @Test func stopsAtTheMaximumLength() {
+        let long = String(repeating: "woord ", count: 70)
+        #expect(SentenceJoining.joined([segment(long, 0, 30), segment(long, 30.5, 60)]).count == 2)
+    }
+
+    @Test func eachSpeakerGetsItsOwnColor() {
+        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, .me)) == nil)
+        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1)) == 0)
+        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, other: 1)) == 0)
+        #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, other: 3)) == 2)
+    }
+}

@@ -15,3 +15,5 @@ paths:
 - Recordings are raw AAC (ADTS) with no length in the file. Never use AVAudioPlayer or AVPlayer durations or seeking on them: their bit-rate estimate was off by up to 3x (1762 s and 5161 s for a 3046 s call). Use `AVAudioFile.length` and frame-exact scheduling (`AudioPlayer` runs on AVAudioEngine).
 - Every summary and notes prompt ends with `SummaryLanguage.onlyWhatWasSaid` (nothing invented, unclear means left out), also after instructions the user edited. Long meetings summarized in parts write their notes in the summary language too, or topic titles mix languages.
 - `summary.json` stores the language the summary was written in; the summary line shows it as a pill next to the model. Older summaries have none and show no language pill.
+- Whisper cuts sentences over two segments. `Transcript.readableSegments` joins them for display and copy (same speaker, gap under 1.5 s, no `.?!…` at the end, at most 400 characters). The stored transcript stays as the engine made it.
+- Every speaker has its own color: you in the accent color, others from `SpeakerColor` by speaker number (`SpeakerPalette.index`).

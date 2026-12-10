@@ -46,7 +46,7 @@ struct TranscriptSection: View {
                     // A long meeting has hundreds of segments: they scroll in their own box, so the summary stays in reach.
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
-                            ForEach(Array(transcript.segments.enumerated()), id: \.offset) { _, segment in
+                            ForEach(Array(transcript.readableSegments.enumerated()), id: \.offset) { _, segment in
                                 SegmentRow(segment: segment, label: names.label(for: segment))
                             }
                         }
@@ -149,13 +149,23 @@ private struct SegmentRow: View {
                 .frame(width: 56, alignment: .leading)
             Text(label)
                 .font(.caption.bold())
-                .foregroundStyle(segment.speaker == .me ? Color.accentColor : Color.orange)
+                .foregroundStyle(SpeakerColor.color(for: segment))
                 .frame(width: 110, alignment: .leading)
                 .lineLimit(1)
             Text(segment.text)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+/// Each speaker its own color: you in the accent color, the others from a fixed palette by speaker number.
+enum SpeakerColor {
+    private static let others: [Color] = [.orange, .green, .purple, .pink, .teal, .brown, .indigo, .mint]
+
+    static func color(for segment: TranscriptSegment) -> Color {
+        guard let index = SpeakerPalette.index(for: segment) else { return .accentColor }
+        return others[index % others.count]
     }
 }
 
