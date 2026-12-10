@@ -18,7 +18,7 @@ struct UpdateRow: View {
             } else if let update = updater.available {
                 Button("Installeer \(update.version.description)") { Task { await updater.install() } }
             } else {
-                Button("Nu controleren") { Task { await updater.check() } }
+                Button("Nu controleren") { Task { await UpdateDialog.checkAndAsk(updater) } }
                     .disabled(updater.status == .checking)
             }
         }

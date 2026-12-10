@@ -1,12 +1,15 @@
 import AppKit
 
-/// The answer to "Controleer op updates" from the menu: a dialog, because the menu is closed by then.
+/// The answer to "Controleer op updates" from the menu and to "Nu controleren" in Settings.
 @MainActor
 enum UpdateDialog {
     static func checkAndAsk(_ updater: Updater) async {
         await updater.check()
-        NSApp.activate(ignoringOtherApps: true)
+        NSApp.activate()
         let alert = NSAlert()
+        // Above every window, also the Settings window it may be opened from.
+        alert.layout()
+        alert.window.level = .floating
         if let update = updater.available {
             alert.messageText = String(localized: "Versie \(update.version.description) is beschikbaar")
             alert.informativeText = String(localized: "Je hebt versie \(updater.currentVersion). De app herstart na het installeren. Loopt er een opname, dan wacht de update tot die klaar is.")
