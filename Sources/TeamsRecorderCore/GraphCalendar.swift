@@ -125,7 +125,7 @@ public enum GraphCalendar {
 
     /// The events around the start of a call: those running then, and those starting in the early-join margin.
     public static func calendarViewURL(aroundCallStart start: Date) -> URL {
-        calendarViewURL(from: start, to: start.addingTimeInterval(GraphMeetingMatcher.earlyJoinMargin + 60))
+        calendarViewURL(from: start, to: start.addingTimeInterval(MeetingMatcher.earlyJoinMargin + 60))
     }
 
     /// All events of a window: follows `@odata.nextLink` up to `pageLimit` pages.
@@ -143,50 +143,30 @@ public enum GraphCalendar {
     }
 }
 
-/// Links a detected Teams call to an Outlook meeting. A live call is a strong signal, so a running meeting may match.
+/// Turns Outlook events into the meetings a call can belong to.
 public enum GraphMeetingMatcher {
-    /// People join up to this long before a meeting starts.
-    public static let earlyJoinMargin: TimeInterval = 15 * 60
     /// An event without an end counts as this long.
     public static let defaultLength: TimeInterval = 60 * 60
-    /// Shorter texts only match exactly: "Sync" should not match "Sync met Jarno" by containment.
-    static let minimumContainedLength = 4
 
-    /// The meeting of a call that started at `callStart`, or nil.
-    /// With a Teams title, exactly one candidate with a matching subject; without one, exactly one candidate.
+    /// Events that can be a call: not cancelled, declined or all-day, and with at least two people besides rooms.
+    public static func meetings(from events: [GraphEvent]) -> [CalendarMeeting] {
+        events.compactMap { event in
+            guard let start = event.start, !event.isCancelled, !event.isDeclined, !event.isAllDay, event.people.count >= 2
+            else { return nil }
+            let organizer = event.organizer.map { Participant(name: $0.name, email: $0.email) }
+            return CalendarMeeting(
+                title: event.subject,
+                start: start,
+                end: event.end ?? start.addingTimeInterval(defaultLength),
+                organizer: organizer,
+                invitees: event.people.map { Participant(name: $0.name, email: $0.email) }.filter { $0 != organizer },
+                isTeamsMeeting: event.isOnlineMeeting
+            )
+        }
+    }
+
+    /// The Outlook meeting of a call, by the rules of `MeetingMatcher`.
     public static func match(_ events: [GraphEvent], callStart: Date, teamsTitle: String?) -> CalendarMeeting? {
-        let candidates = events.filter { isCandidate($0, callStart: callStart) }
-        let title = teamsTitle.map(normalized).flatMap { $0.isEmpty ? nil : $0 }
-        let matches = title.map { title in candidates.filter { subjectMatches(normalized($0.subject), title: title) } } ?? candidates
-        guard matches.count == 1, let event = matches.first, let start = event.start else { return nil }
-        let people = event.people.map { Participant(name: $0.name, email: $0.email) }
-        let organizer = event.organizer.map { Participant(name: $0.name, email: $0.email) }
-        return CalendarMeeting(
-            title: event.subject,
-            start: start,
-            end: event.end ?? start.addingTimeInterval(defaultLength),
-            organizer: organizer,
-            invitees: people.filter { $0 != organizer },
-            isTeamsMeeting: event.isOnlineMeeting
-        )
-    }
-
-    /// Running at call start, not cancelled, declined or all-day, and with at least two people besides rooms.
-    static func isCandidate(_ event: GraphEvent, callStart: Date) -> Bool {
-        guard let start = event.start, !event.isCancelled, !event.isDeclined, !event.isAllDay else { return false }
-        let end = event.end ?? start.addingTimeInterval(defaultLength)
-        guard start.addingTimeInterval(-earlyJoinMargin) <= callStart, callStart < end else { return false }
-        return event.people.count >= 2
-    }
-
-    static func subjectMatches(_ subject: String, title: String) -> Bool {
-        if subject == title { return true }
-        guard subject.count >= minimumContainedLength, title.count >= minimumContainedLength else { return false }
-        return subject.contains(title) || title.contains(subject)
-    }
-
-    /// Case and runs of whitespace ignored.
-    static func normalized(_ text: String) -> String {
-        text.lowercased().split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        MeetingMatcher.match(meetings(from: events), callStart: callStart, teamsTitle: teamsTitle)
     }
 }
