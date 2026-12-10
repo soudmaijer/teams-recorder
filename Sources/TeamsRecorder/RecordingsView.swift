@@ -20,6 +20,7 @@ struct RecordingsView: View {
 
     var body: some View {
         NavigationSplitView {
+            VStack(spacing: 0) {
             List(selection: $viewState.selectedID) {
                 if !upcoming.meetings.isEmpty && viewState.searchText.isEmpty {
                     Section {
@@ -67,7 +68,6 @@ struct RecordingsView: View {
             } message: {
                 Text("De audio, het transcript en de samenvatting gaan naar de Prullenmand.")
             }
-            .navigationSplitViewColumnWidth(min: 260, ideal: 300)
             .safeAreaInset(edge: .top) {
                 if controller.isCallWithoutRecording {
                     // You stopped the recording, but the call goes on: record the rest after all.
@@ -79,7 +79,12 @@ struct RecordingsView: View {
                     .padding(12)
                 }
             }
-            .safeAreaInset(edge: .bottom) {
+            .overlay {
+                if controller.recordings.isEmpty {
+                    ContentUnavailableView("Nog geen meetings", systemImage: "waveform", description: Text("Teams-calls worden automatisch opgenomen."))
+                }
+            }
+                // Under the list, not over it: the sidebar's own background shows and nothing scrolls under it.
                 HStack {
                     SettingsLink {
                         Label("Instellingen", systemImage: "gearshape")
@@ -88,15 +93,8 @@ struct RecordingsView: View {
                     Spacer()
                 }
                 .padding(12)
-                // The list scrolls under this bar: without a background the dates show through the button.
-                .background(.bar)
-                .overlay(alignment: .top) { Divider() }
             }
-            .overlay {
-                if controller.recordings.isEmpty {
-                    ContentUnavailableView("Nog geen meetings", systemImage: "waveform", description: Text("Teams-calls worden automatisch opgenomen."))
-                }
-            }
+            .navigationSplitViewColumnWidth(min: 260, ideal: 300)
         } detail: {
             if let meeting = upcoming.meeting(withID: viewState.selectedID) {
                 UpcomingMeetingDetailView(meeting: meeting)

@@ -36,7 +36,7 @@ struct SummarySection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let summary {
-                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
+                    GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, copyText: { summary.markdown })
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.
                     ScrollView {
                         MarkdownView(markdown: summary.markdown)
@@ -47,9 +47,6 @@ struct SummarySection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    .overlay(alignment: .topTrailing) {
-                        CopyButton { summary.markdown }.padding(8)
-                    }
                     // Under the summary: once there is one, summarizing again is the exception.
                     controls(hasSummary: true, hasTranscript: hasTranscript)
                 }
@@ -74,7 +71,6 @@ struct SummarySection: View {
 
     private func summarizeButton(hasSummary: Bool) -> some View {
         Button(hasSummary ? String(localized: "Opnieuw samenvatten…") : String(localized: "Samenvatten…")) {
-            options.language = SummaryLanguage.detected(in: service.transcriptTracks(of: recording), fallback: AppLanguage.current)
             options.isShowingDialog = true
         }
         .sheet(isPresented: $options.isShowingDialog) {
@@ -82,15 +78,15 @@ struct SummarySection: View {
                 title: String(localized: "Samenvatten"),
                 startTitle: String(localized: "Begin met samenvatten"),
                 canStart: options.choice != nil,
-                onStart: { if let choice = options.choice { service.summarize(recording, using: choice, language: options.language) } }
+                onStart: { if let choice = options.choice { service.summarize(recording, using: choice, language: options.language.resolve(tracks: service.transcriptTracks(of: recording), appLanguage: AppLanguage.current)) } }
             ) {
                 EngineChoicePicker(groups: service.choices, selection: $options.choice, fillsRow: true)
                 Picker("Taal", selection: $options.language) {
-                    ForEach(SummaryLanguage.options, id: \.self) { Text(SummaryLanguage.label($0)).tag($0) }
+                    Text("Automatisch (zelfde als transcript)").tag(SummaryLanguage.Choice.automatic)
+                    Text("Systeem").tag(SummaryLanguage.Choice.system)
+                    Text("Nederlands").tag(SummaryLanguage.Choice.dutch)
+                    Text("Engels").tag(SummaryLanguage.Choice.english)
                 }
-                Text("Standaard de taal van het transcript.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -99,7 +95,7 @@ struct SummarySection: View {
 final class SummaryOptions: ObservableObject {
     @Published var choice: EngineChoice?
     @Published var isShowingDialog = false
-    @Published var language = AppLanguage.current
+    @Published var language = SummaryLanguage.Choice.automatic
 
     init(choice: EngineChoice?) {
         self.choice = choice

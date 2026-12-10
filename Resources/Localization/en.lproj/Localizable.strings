@@ -366,6 +366,6 @@
 "Microsoft vraagt even te wachten. Probeer het over een minuut opnieuw." = "Microsoft asks to wait a moment. Try again in a minute.";
 "Minder tonen" = "Show less";
 "Toon alle %lld" = "Show all %lld";
-"Standaard de taal van het transcript." = "By default the language of the transcript.";
 "Verversen" = "Refresh";
 "Meetings en agenda nu verversen" = "Refresh meetings and calendar now";
+"Automatisch (zelfde als transcript)" = "Automatic (same as transcript)";

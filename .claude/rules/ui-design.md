@@ -32,7 +32,7 @@ paths:
 - More than 5 meetings: show the first 5 and a "Toon alle N" / "Minder tonen" link.
 - A running meeting shows "Nu bezig". Selecting an upcoming meeting shows details and "Deelnemen in Teams" when a join link exists.
 
-- Anything that floats over scrolling content (a toolbar inset, a copy button) has a solid background: `.background(.bar)` for bars, `.bordered` for buttons. Borderless buttons only on a still background.
+- Prefer placing fixed controls next to scrolling content (a `VStack` under the list) over floating them on top. The sidebar's Instellingen row sits under the list and shares the sidebar background. The copy button sits at the end of the metadata line above the text box, never over the text. Borderless buttons only on a still background.
 
 ## Dialogs
 - Dialogs opened from Settings (for example the update dialog) float above all windows (`window.level = .floating`).

@@ -9,6 +9,8 @@ struct GeneratedByLine: View {
     let createdAt: Date
     let file: URL
     var tracks: [TrackTranscription]? = nil
+    /// The copy button sits at the end of this line, above the text box, so it never covers text or the scroll bar.
+    var copyText: (() -> String)? = nil
 
     var body: some View {
         let label = EngineLabel(engine)
@@ -20,6 +22,10 @@ struct GeneratedByLine: View {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
             .buttonStyle(.link)
+            if let copyText {
+                Spacer()
+                CopyButton(text: copyText)
+            }
         }
         .font(.caption)
     }

@@ -2,7 +2,23 @@ import Foundation
 
 /// The language a summary is written in. The default is the language detected in the transcript.
 public enum SummaryLanguage {
-    public static let options = ["nl", "en", "de", "fr", "es"]
+    /// The choices in the summary dialog: the transcript's language, the app's language, or a fixed one.
+    public enum Choice: String, CaseIterable, Sendable {
+        case automatic, system, dutch, english
+
+        /// The language code to write the summary in.
+        public func resolve(tracks: [TrackTranscription]?, appLanguage: String) -> String {
+            switch self {
+            case .automatic: SummaryLanguage.detected(in: tracks, fallback: appLanguage)
+            case .system: appLanguage
+            case .dutch: AppLanguage.dutch
+            case .english: AppLanguage.english
+            }
+        }
+    }
+
+    /// Detected languages the summary can follow. Others fall back to the app language.
+    static let options = ["nl", "en", "de", "fr", "es"]
 
     /// The language most tracks were transcribed in, when it is one of the options; otherwise `fallback`.
     public static func detected(in tracks: [TrackTranscription]?, fallback: String) -> String {
@@ -24,7 +40,4 @@ public enum SummaryLanguage {
         return replaced == base ? base + "\n\n" + sentence : replaced
     }
 
-    public static func label(_ language: String, locale: Locale = .current) -> String {
-        (locale.localizedString(forLanguageCode: language) ?? language).capitalized(with: locale)
-    }
 }

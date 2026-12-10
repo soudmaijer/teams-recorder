@@ -34,4 +34,13 @@ struct SummaryLanguageTests {
         let edited = SummaryLanguage.instructions("Vat kort samen.", language: "en")
         #expect(edited == "Vat kort samen.\n\nWrite the whole summary, headings included, in English.")
     }
+
+    @Test func choicesResolveToALanguage() {
+        let english = [TrackTranscription(speaker: .others, language: "en", model: "m")]
+        #expect(SummaryLanguage.Choice.automatic.resolve(tracks: english, appLanguage: "nl") == "en")
+        #expect(SummaryLanguage.Choice.automatic.resolve(tracks: nil, appLanguage: "nl") == "nl")
+        #expect(SummaryLanguage.Choice.system.resolve(tracks: english, appLanguage: "nl") == "nl")
+        #expect(SummaryLanguage.Choice.dutch.resolve(tracks: english, appLanguage: "en") == "nl")
+        #expect(SummaryLanguage.Choice.english.resolve(tracks: nil, appLanguage: "nl") == "en")
+    }
 }

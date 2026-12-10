@@ -36,7 +36,8 @@ struct TranscriptSection: View {
                     controls(hasTranscript: false)
                 }
                 if let transcript {
-                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile, tracks: transcript.tracks)
+                    GeneratedByLine(engine: transcript.engine, createdAt: transcript.createdAt, file: recording.transcriptMarkdownFile, tracks: transcript.languageTracks,
+                                    copyText: { transcript.markdown(names: names) })
                     if transcript.segments.isEmpty {
                         Text("Geen spraak gevonden.").foregroundStyle(.secondary)
                     }
@@ -53,9 +54,6 @@ struct TranscriptSection: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .scrollBounceBehavior(.basedOnSize)
                     .textBlockStyle()
-                    .overlay(alignment: .topTrailing) {
-                        CopyButton { transcript.markdown(names: names) }.padding(8)
-                    }
                     // Under the transcript: once there is one, transcribing again is the exception.
                     HStack {
                         Button("Sprekers benoemen…") { options.isShowingSpeakers = true }

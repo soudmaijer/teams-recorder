@@ -51,7 +51,7 @@ final class SummaryService: ObservableObject {
 
     /// The detected languages per track, to choose the summary language.
     func transcriptTracks(of recording: Recording) -> [TrackTranscription]? {
-        store.loadTranscript(for: recording)?.tracks
+        store.loadTranscript(for: recording)?.languageTracks
     }
 
     var defaultChoice: EngineChoice? {
