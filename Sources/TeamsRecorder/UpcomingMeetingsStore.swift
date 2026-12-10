@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import TeamsRecorderCore
 
@@ -13,6 +14,7 @@ final class UpcomingMeetingsStore: ObservableObject {
     private var macCalendar: [CalendarMeeting] = []
     private var lastRead: Date?
     private var timer: Timer?
+    private var signInWatch: AnyCancellable?
 
     private let readsCalendars: Bool
 
@@ -26,6 +28,9 @@ final class UpcomingMeetingsStore: ObservableObject {
     func startWatching() {
         guard readsCalendars else { return }
         Task { await read() }
+        // A new Outlook sign-in brings today's meetings without waiting for the next 5-minute read.
+        signInWatch = graphAccount.$isSignedIn.removeDuplicates().dropFirst().filter { $0 }
+            .sink { [weak self] _ in Task { @MainActor in await self?.read() } }
         timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.tick() }
@@ -35,6 +40,7 @@ final class UpcomingMeetingsStore: ObservableObject {
     func stopWatching() {
         timer?.invalidate()
         timer = nil
+        signInWatch = nil
     }
 
     func meeting(withID id: String?) -> CalendarMeeting? {
