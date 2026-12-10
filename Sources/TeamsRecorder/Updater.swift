@@ -26,6 +26,8 @@ final class Updater: ObservableObject {
 
     @Published private(set) var status: Status = .idle
     @Published private(set) var available: AvailableUpdate?
+    /// When GitHub last answered a check, kept across launches.
+    @Published private(set) var lastChecked: Date? = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date
     @Published var automaticallyUpdate: Bool {
         didSet {
             preferences.automaticallyUpdate = automaticallyUpdate
@@ -72,6 +74,8 @@ final class Updater: ObservableObject {
             }
             available = UpdateCheck.availableUpdate(redirectedURL: url, currentVersion: currentVersion)
             status = available == nil ? .upToDate : .idle
+            lastChecked = Date()
+            UserDefaults.standard.set(lastChecked, forKey: "lastUpdateCheck")
             if let available, available != previous {
                 logger.notice("Update \(available.version.description, privacy: .public) available")
                 if !automaticallyUpdate {

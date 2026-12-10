@@ -29,11 +29,15 @@ struct UpdateRow: View {
         return false
     }
 
+    private var lastCheckedText: String {
+        guard let date = updater.lastChecked else { return String(localized: "Nog niet gecontroleerd") }
+        return String(localized: "Laatste controle: \(date.formatted(date: .abbreviated, time: .shortened))")
+    }
+
     private var statusText: String {
         switch updater.status {
-        case .idle: updater.available.map { String(localized: "Versie \($0.version.description) is beschikbaar") } ?? String(localized: "Nog niet gecontroleerd")
+        case .idle, .upToDate: updater.available.map { String(localized: "Versie \($0.version.description) is beschikbaar") } ?? lastCheckedText
         case .checking: String(localized: "Controleren…")
-        case .upToDate: String(localized: "Je hebt de nieuwste versie")
         case .downloading(let version): String(localized: "Versie \(version) downloaden…")
         case .waitingForCallToEnd(let version): String(localized: "Versie \(version) wordt geïnstalleerd na de call")
         case .failed(let message): message

@@ -8,7 +8,7 @@ struct OutlookTeamsTab: View {
 
     var body: some View {
         Form {
-            Section {
+            Section("Outlook-agenda") {
                 Text("Koppel je Outlook-agenda, dan krijgen opnames de titel en deelnemers van de meeting.")
                     .foregroundStyle(.secondary)
             }

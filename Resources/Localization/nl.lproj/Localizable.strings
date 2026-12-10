@@ -56,7 +56,6 @@
 "Instellingen…" = "Instellingen…";
 "Instructies voor het model" = "Instructies voor het model";
 "Je gebruikt nu versie %@." = "Je gebruikt nu versie %@.";
-"Je hebt de nieuwste versie" = "Je hebt de nieuwste versie";
 "Kies een meeting" = "Kies een meeting";
 "Lezen van lijst %lld" = "Lezen van lijst %lld";
 "Lezen van property %lld" = "Lezen van property %lld";
@@ -359,3 +358,5 @@
 "Deze meeting heeft geen transcript, en de audio is verwijderd. Zonder audio kan er geen transcript meer gemaakt worden." = "Deze meeting heeft geen transcript, en de audio is verwijderd. Zonder audio kan er geen transcript meer gemaakt worden.";
 "Het transcript wordt gemaakt. Zodra het klaar is, kun je hier een samenvatting maken." = "Het transcript wordt gemaakt. Zodra het klaar is, kun je hier een samenvatting maken.";
 "Deze meeting heeft nog geen samenvatting. Daarvoor is eerst een transcript nodig: maak dat in de tab Transcript." = "Deze meeting heeft nog geen samenvatting. Daarvoor is eerst een transcript nodig: maak dat in de tab Transcript.";
+"Laatste controle: %@" = "Laatste controle: %@";
+"Outlook-agenda" = "Outlook-agenda";

@@ -23,6 +23,10 @@ Native macOS menu bar app that records Teams calls, transcribes and summarizes t
 - Pickers in a Form fill the row (`fillsRow: true`), so they align right.
 - Logs that must persist use `Logger.notice`; `.info` is not kept.
 
+## Rules per area
+
+Rules for one area live in `.claude/rules/` and load when matching files are touched: UI design (`ui-design.md`), meetings, calendar and Outlook (`meetings-and-calendar.md`), transcription and summary (`transcription.md`).
+
 ## Architecture decisions
 
 - **Local is built in, not a provider.** Parakeet (FluidAudio, in-process), whisper (`whisper-cli`) and chat models (a `llama-server` the app starts and stops after 5 minutes idle) are grouped as "Lokaal (ingebouwd)". The provider menu has no llama-server preset for that reason.
