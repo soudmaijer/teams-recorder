@@ -167,25 +167,30 @@ public enum SummaryPrompt {
     }
 
     /// For a long meeting: notes on one part, to be combined later by `combineMessages`.
-    public static func partMessages(metadata: RecordingMetadata, part: String, number: Int, of count: Int, names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
+    /// `language` is the language of the final summary: notes in that language keep its topic titles from mixing.
+    public static func partMessages(metadata: RecordingMetadata, part: String, number: Int, of count: Int, language: String,
+                                    names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
         let system = String(localized: """
             Je krijgt deel \(number) van \(count) van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, \
             per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, \
             bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. \
-            Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets.
-            """)
+            Laat niets belangrijks weg: deze notities zijn later de enige bron. Verzin niets.
+            """) + "\n\nWrite the notes, topic titles included, in \(SummaryLanguage.name(of: language))."
+            + "\n\n" + SummaryLanguage.onlyWhatWasSaid
         let user = details(metadata, names: names) + "\n\n" + String(localized: "Transcript, deel \(number) van \(count):") + "\n\n" + part
         return [ChatMessage(role: "system", content: system), ChatMessage(role: "user", content: user)]
     }
 
     /// The final summary from the notes on all parts, with the configured instructions.
-    public static func combineMessages(instructions: String, metadata: RecordingMetadata, notes: [String], names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
+    public static func combineMessages(instructions: String, metadata: RecordingMetadata, notes: [String], language: String,
+                                       names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
         let numbered = notes.enumerated().map { index, note in
             String(localized: "Notities deel \(index + 1) van \(notes.count):") + "\n\n" + note
         }
         let user = details(metadata, names: names) + "\n\n"
             + String(localized: "De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen.")
             + "\n\n" + numbered.joined(separator: "\n\n---\n\n")
+            + "\n\n" + SummaryLanguage.sentence(for: language)
         return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
     }
 

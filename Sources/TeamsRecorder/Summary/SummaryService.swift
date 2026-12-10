@@ -82,7 +82,7 @@ final class SummaryService: ObservableObject {
         let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName, transcript: transcript)
         let request = SummaryRequest(
             recording: recording, names: names, transcriptLines: transcript.compactLines(names: names),
-            instructions: SummaryLanguage.instructions(configuration.instructions, language: language),
+            instructions: SummaryLanguage.instructions(configuration.instructions, language: language), language: language,
             model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
         )
 
@@ -106,6 +106,8 @@ final class SummaryService: ObservableObject {
         let names: SpeakerNames
         let transcriptLines: [String]
         let instructions: String
+        /// The language code the summary is written in.
+        let language: String
         let model: String
         /// Set for a built-in model: the app runs llama-server for it.
         let managedModel: LocalChatModel?
@@ -170,13 +172,13 @@ final class SummaryService: ObservableObject {
         for (index, part) in parts.enumerated() {
             update(id) { $0.part = (index + 1, parts.count) }
             notes.append(try await complete(
-                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count, names: request.names),
+                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count, language: request.language, names: request.names),
                 with: client, for: id
             ))
         }
         update(id) { $0.part = nil; $0.phase = .combining }
         return try await complete(
-            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes, names: request.names),
+            SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes, language: request.language, names: request.names),
             with: client, for: id, isCombining: true
         )
     }

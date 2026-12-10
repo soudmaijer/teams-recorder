@@ -32,7 +32,12 @@ struct SummaryLanguageTests {
 
     @Test func editedInstructionsStayAndGetTheLanguage() {
         let edited = SummaryLanguage.instructions("Vat kort samen.", language: "en")
-        #expect(edited == "Vat kort samen.\n\nWrite the whole summary, headings included, in English.")
+        #expect(edited == "Vat kort samen.\n\nWrite the whole summary, headings included, in English.\n\n" + SummaryLanguage.onlyWhatWasSaid)
+    }
+
+    @Test func everyPromptForbidsInventing() {
+        #expect(SummaryLanguage.instructions(SummaryPrompt.dutchInstructions, language: "nl").hasSuffix(SummaryLanguage.onlyWhatWasSaid))
+        #expect(SummaryLanguage.instructions("Eigen.", language: "en").hasSuffix(SummaryLanguage.onlyWhatWasSaid))
     }
 
     @Test func choicesResolveToALanguage() {

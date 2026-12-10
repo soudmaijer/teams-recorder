@@ -30,14 +30,30 @@ public enum SummaryLanguage {
 
     /// The instructions for a summary in `language`: unedited defaults switch to the matching default
     /// (English for languages without their own), and the language sentence names the language.
+    /// The prompt sentence that fixes the output language, in English so every model reads it the same way.
+    public static func sentence(for language: String) -> String {
+        "Write the whole summary, headings included, in \(name(of: language))."
+    }
+
+    /// The language's English name, for prompts: "Dutch", "English".
+    public static func name(of language: String) -> String {
+        Locale(identifier: "en").localizedString(forLanguageCode: language) ?? language
+    }
+
     public static func instructions(_ stored: String, language: String) -> String {
         let base = SummaryPrompt.resolved(stored, for: language == AppLanguage.dutch ? AppLanguage.dutch : AppLanguage.english)
-        let name = Locale(identifier: "en").localizedString(forLanguageCode: language) ?? language
-        let sentence = "Write the whole summary, headings included, in \(name)."
+        let sentence = sentence(for: language)
         let replaced = base
             .replacingOccurrences(of: "Schrijf in de taal van het transcript.", with: sentence)
             .replacingOccurrences(of: "Write in the language of the transcript.", with: sentence)
-        return replaced == base ? base + "\n\n" + sentence : replaced
+        return (replaced == base ? base + "\n\n" + sentence : replaced) + "\n\n" + onlyWhatWasSaid
     }
+
+    /// Added to every summary and notes prompt, also to instructions you edited.
+    public static let onlyWhatWasSaid = """
+        Only write what was actually said in the transcript. Do not invent, assume or fill in anything: \
+        no names, numbers, dates, decisions, action items, owners or deadlines that were not said. \
+        If something is unclear or incomplete, leave it out instead of guessing.
+        """
 
 }

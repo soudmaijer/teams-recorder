@@ -85,10 +85,18 @@ struct LongTranscriptTests {
 
     @Test func combineMessagesKeepTheInstructionsAndNumberTheNotes() {
         let messages = SummaryPrompt.combineMessages(
-            instructions: "Vat samen.", metadata: RecordingMetadata(startedAt: Date()), notes: ["Eerste.", "Tweede."]
+            instructions: "Vat samen.", metadata: RecordingMetadata(startedAt: Date()), notes: ["Eerste.", "Tweede."], language: "en"
         )
         #expect(messages[0].content == "Vat samen.")
         #expect(messages[1].content.contains("Notities deel 1 van 2:\n\nEerste."))
         #expect(messages[1].content.contains("Notities deel 2 van 2:\n\nTweede."))
+        #expect(messages[1].content.hasSuffix("in English."))
+    }
+
+    @Test func partNotesAreWrittenInTheSummaryLanguage() {
+        let messages = SummaryPrompt.partMessages(metadata: RecordingMetadata(startedAt: Date()), part: "x", number: 1, of: 2, language: "en")
+        #expect(messages[0].content.contains("Write the notes, topic titles included, in English."))
+        #expect(messages[0].content.hasSuffix(SummaryLanguage.onlyWhatWasSaid))
+        #expect(!messages[0].content.contains("taal van het transcript"))
     }
 }
