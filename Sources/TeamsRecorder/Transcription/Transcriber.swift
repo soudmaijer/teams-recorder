@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import TeamsRecorderCore
 
 /// Turns one audio track into timed text.
@@ -25,11 +26,20 @@ struct WhisperCppTranscriber: Transcriber {
         try await converter.convertToWhisperWav(audio, output: wav)
 
         let outputBase = workDirectory.appendingPathComponent("output")
-        _ = try await whisper.run([
-            "-m", model.path, "-f", wav.path, "-l", language, "-oj", "-of", outputBase.path, "-np", "-pp",
-        ], onErrorLine: { line in
+        let vadModel = await VADModel.ensure(next: model)
+        let onErrorLine: @Sendable (String) -> Void = { line in
             if let fraction = WhisperProgress.fraction(fromLine: line) { progress(fraction) }
-        })
+        }
+        do {
+            _ = try await whisper.run(WhisperArguments.transcribe(
+                model: model, wav: wav, language: language, outputBase: outputBase, vadModel: vadModel
+            ), onErrorLine: onErrorLine)
+        } catch where vadModel != nil {
+            // An older whisper.cpp without VAD stops at --vad: run again without it.
+            _ = try await whisper.run(WhisperArguments.transcribe(
+                model: model, wav: wav, language: language, outputBase: outputBase, vadModel: nil
+            ), onErrorLine: onErrorLine)
+        }
         return try TranscriptionResponseParser.parseWhisperCpp(Data(contentsOf: outputBase.appendingPathExtension("json")))
     }
 }
@@ -92,5 +102,29 @@ enum MultipartBody {
         body.append(try Data(contentsOf: file))
         append("\r\n--\(boundary)--\r\n")
         return body
+    }
+}
+
+/// The Silero VAD model next to the whisper models, downloaded once on first use.
+enum VADModel {
+    private static let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
+
+    /// The model file, or nil when it is missing and cannot be downloaded: whisper then runs without VAD.
+    static func ensure(next whisperModel: URL) async -> URL? {
+        let destination = whisperModel.deletingLastPathComponent().appendingPathComponent(WhisperArguments.vadModelFileName)
+        if FileManager.default.fileExists(atPath: destination.path) { return destination }
+        do {
+            let (temporary, response) = try await URLSession.shared.download(from: WhisperArguments.vadModelURL)
+            guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                logger.warning("VAD model download failed with status \((response as? HTTPURLResponse)?.statusCode ?? 0, privacy: .public)")
+                return nil
+            }
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.moveItem(at: temporary, to: destination)
+            return destination
+        } catch {
+            logger.warning("VAD model download failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 }
