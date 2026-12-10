@@ -22,16 +22,17 @@ struct RecordingsView: View {
         NavigationSplitView {
             VStack(spacing: 0) {
             List(selection: $viewState.selectedID) {
-                if !upcoming.meetings.isEmpty && viewState.searchText.isEmpty {
+                let upcomingMeetings = UpcomingMeetings.notRecorded(upcoming.meetings, recordings: controller.recordings)
+                if !upcomingMeetings.isEmpty && viewState.searchText.isEmpty {
                     Section {
-                        let shown = viewState.showsAllUpcoming ? upcoming.meetings : Array(upcoming.meetings.prefix(Self.upcomingLimit))
+                        let shown = viewState.showsAllUpcoming ? upcomingMeetings : Array(upcomingMeetings.prefix(Self.upcomingLimit))
                         ForEach(shown, id: \.id) { meeting in
                             UpcomingMeetingRow(meeting: meeting).tag(meeting.id)
                         }
-                        if upcoming.meetings.count > Self.upcomingLimit {
+                        if upcomingMeetings.count > Self.upcomingLimit {
                             Button(viewState.showsAllUpcoming
                                    ? String(localized: "Minder tonen")
-                                   : String(localized: "Toon alle \(upcoming.meetings.count)")) {
+                                   : String(localized: "Toon alle \(upcomingMeetings.count)")) {
                                 viewState.showsAllUpcoming.toggle()
                             }
                             .buttonStyle(.link)

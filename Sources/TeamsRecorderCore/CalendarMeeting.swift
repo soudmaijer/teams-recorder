@@ -127,4 +127,17 @@ public enum UpcomingMeetings {
             .filter { seen.insert($0.id).inserted }
             .sorted { $0.start < $1.start }
     }
+
+    /// Leaves out meetings that are already recorded or being recorded: they are under Vandaag.
+    /// A recording belongs to a meeting with the same title that it started in, or up to 15 minutes before.
+    public static func notRecorded(_ meetings: [CalendarMeeting], recordings: [Recording]) -> [CalendarMeeting] {
+        meetings.filter { meeting in
+            let title = MeetingMatcher.normalized(meeting.title)
+            return !recordings.contains { recording in
+                let started = recording.metadata.startedAt
+                let titles = [recording.metadata.title, recording.metadata.callTitle].compactMap { $0 }.map(MeetingMatcher.normalized)
+                return titles.contains(title) && started >= meeting.start.addingTimeInterval(-15 * 60) && started < meeting.end
+            }
+        }
+    }
 }

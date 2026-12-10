@@ -46,4 +46,28 @@ struct UpcomingMeetingsTests {
         let body = #"{"value":[{"subject":"a","onlineMeeting":{"joinUrl":"https://teams.microsoft.com/l/meetup-join/xyz"}}]}"#
         #expect(try GraphEvent.parseList(Data(body.utf8)).first?.joinURL?.absoluteString == "https://teams.microsoft.com/l/meetup-join/xyz")
     }
+
+    private func recording(_ title: String?, startedMinutes: Double, callTitle: String? = nil) -> Recording {
+        var metadata = RecordingMetadata(startedAt: now.addingTimeInterval(startedMinutes * 60), title: title)
+        metadata.callTitle = callTitle
+        return Recording(folder: URL(fileURLWithPath: "/tmp/r"), metadata: metadata)
+    }
+
+    @Test func leavesOutAMeetingThatIsBeingRecorded() {
+        let running = meeting("TA Foundation Legacy", startMinutes: -30, minutes: 60)
+        let later = meeting("Pilot voorbereiding", startMinutes: 30)
+        let shown = UpcomingMeetings.notRecorded([running, later], recordings: [recording("TA Foundation legacy", startedMinutes: -28)])
+        #expect(shown.map(\.title) == ["Pilot voorbereiding"])
+    }
+
+    @Test func matchesTheTeamsTitleAndAnEarlyStart() {
+        let soon = meeting("Sprint planning", startMinutes: 10)
+        #expect(UpcomingMeetings.notRecorded([soon], recordings: [recording(nil, startedMinutes: 0, callTitle: "Sprint planning")]).isEmpty)
+    }
+
+    @Test func keepsAMeetingWhenTheRecordingIsOfAnotherTime() {
+        let afternoon = meeting("Standup", startMinutes: 120)
+        #expect(UpcomingMeetings.notRecorded([afternoon], recordings: [recording("Standup", startedMinutes: -60)]).count == 1)
+        #expect(UpcomingMeetings.notRecorded([afternoon], recordings: [recording("Review", startedMinutes: 120)]).count == 1)
+    }
 }

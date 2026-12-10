@@ -36,6 +36,7 @@ paths:
 - Today's meetings that have not ended, from Outlook and the macOS calendar. The same title plus start minute counts once; Outlook wins.
 - The join link comes from Graph `onlineMeeting.joinUrl` or from a `teams.microsoft.com` link in the event text.
 - Read the calendars when the window opens and every 5 minutes; drop ended meetings every minute.
+- A meeting that is recorded or being recorded leaves Aankomend (`UpcomingMeetings.notRecorded`): same title (matched or Teams title) and the recording started in the meeting or up to 15 minutes before. It shows only under Vandaag.
 
 ## Privacy
 - Never log meeting titles, participant names or email addresses. Log counts and codes only.
