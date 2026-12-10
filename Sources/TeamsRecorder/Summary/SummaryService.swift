@@ -49,11 +49,16 @@ final class SummaryService: ObservableObject {
         )
     }
 
+    /// The detected languages per track, to choose the summary language.
+    func transcriptTracks(of recording: Recording) -> [TrackTranscription]? {
+        store.loadTranscript(for: recording)?.tracks
+    }
+
     var defaultChoice: EngineChoice? {
         EngineChoices.resolve(settings.summary.defaultChoice, in: choices)
     }
 
-    func summarize(_ recording: Recording, using choice: EngineChoice) {
+    func summarize(_ recording: Recording, using choice: EngineChoice, language: String) {
         if case .running = status[recording.id] { return }
         guard let transcript = store.loadTranscript(for: recording) else {
             status[recording.id] = .failed(String(localized: "Maak eerst een transcript."))
@@ -76,7 +81,8 @@ final class SummaryService: ObservableObject {
         status[recording.id] = .running(SummaryProgress())
         let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName, transcript: transcript)
         let request = SummaryRequest(
-            recording: recording, names: names, transcriptLines: transcript.compactLines(names: names), instructions: configuration.instructions,
+            recording: recording, names: names, transcriptLines: transcript.compactLines(names: names),
+            instructions: SummaryLanguage.instructions(configuration.instructions, language: language),
             model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
         )
 

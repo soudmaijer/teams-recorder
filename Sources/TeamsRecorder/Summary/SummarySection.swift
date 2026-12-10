@@ -74,6 +74,7 @@ struct SummarySection: View {
 
     private func summarizeButton(hasSummary: Bool) -> some View {
         Button(hasSummary ? String(localized: "Opnieuw samenvatten…") : String(localized: "Samenvatten…")) {
+            options.language = SummaryLanguage.detected(in: service.transcriptTracks(of: recording), fallback: AppLanguage.current)
             options.isShowingDialog = true
         }
         .sheet(isPresented: $options.isShowingDialog) {
@@ -81,9 +82,15 @@ struct SummarySection: View {
                 title: String(localized: "Samenvatten"),
                 startTitle: String(localized: "Begin met samenvatten"),
                 canStart: options.choice != nil,
-                onStart: { if let choice = options.choice { service.summarize(recording, using: choice) } }
+                onStart: { if let choice = options.choice { service.summarize(recording, using: choice, language: options.language) } }
             ) {
                 EngineChoicePicker(groups: service.choices, selection: $options.choice, fillsRow: true)
+                Picker("Taal", selection: $options.language) {
+                    ForEach(SummaryLanguage.options, id: \.self) { Text(SummaryLanguage.label($0)).tag($0) }
+                }
+                Text("Standaard de taal van het transcript.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -92,6 +99,7 @@ struct SummarySection: View {
 final class SummaryOptions: ObservableObject {
     @Published var choice: EngineChoice?
     @Published var isShowingDialog = false
+    @Published var language = AppLanguage.current
 
     init(choice: EngineChoice?) {
         self.choice = choice

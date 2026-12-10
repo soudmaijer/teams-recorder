@@ -15,6 +15,8 @@ paths:
 - A choice the app can make itself offers "Automatisch (aanbevolen)" as the first option and default, with one caption line saying what it does and when to pick another option.
 - Order options by what most users need. The recommended option comes first, without labels such as "(fallback)".
 
+- Choices with three or more options use a menu picker (dropdown), not a segmented control. Example: Thema (Systeem, Donker, Licht).
+
 ## Empty states and disabled actions
 - A tab without content explains why, and what the user does next (which button, which tab).
 - A button that cannot work now is disabled, and the text says why. Example: Summarize is off while transcribing.

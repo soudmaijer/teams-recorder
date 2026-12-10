@@ -12,7 +12,7 @@ struct ThemeRow: View {
             Text("Donker").tag(AppTheme.dark)
             Text("Licht").tag(AppTheme.light)
         }
-        .pickerStyle(.segmented)
+        .pickerStyle(.menu)
         .onChange(of: theme) { ThemeRow.apply(theme) }
     }
 
