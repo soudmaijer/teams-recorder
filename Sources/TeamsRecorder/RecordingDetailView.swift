@@ -39,6 +39,8 @@ struct RecordingDetailView: View {
     private var metadata: RecordingMetadata { recording.metadata }
 
     var body: some View {
+        // The player sits under the scrolling content, not over it, so no button can end up behind it.
+        VStack(spacing: 0) {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 header
@@ -70,7 +72,6 @@ struct RecordingDetailView: View {
             .padding(24)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
             if !isActive && audio.exists {
                 VStack(spacing: 0) {
                     Divider()
