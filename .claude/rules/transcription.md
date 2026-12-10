@@ -17,3 +17,4 @@ paths:
 - `summary.json` stores the language the summary was written in; the summary line shows it as a pill next to the model. Older summaries have none and show no language pill.
 - Whisper cuts sentences over two segments. `Transcript.readableSegments` joins them for display and copy (same speaker, gap under 1.5 s, no `.?!…` at the end, at most 400 characters). The stored transcript stays as the engine made it.
 - Every speaker has its own color: you in the accent color, others from `SpeakerColor` by speaker number (`SpeakerPalette.index`).
+- Whisper can start a segment at a short noise long before the words (20 words "from 0:31 to 12:35"). `SegmentTiming.corrected` moves a start back to end − words / 2.5 s when the segment lasts longer than 3 × that + 5 s, then sorts again. Part of `readableSegments`, so stored transcripts improve too.

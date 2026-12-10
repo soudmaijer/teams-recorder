@@ -3,7 +3,30 @@ import Foundation
 extension Transcript {
     /// The segments as they are shown and copied. Whisper sometimes cuts one sentence over two segments;
     /// those are joined back into one line. The stored transcript stays as the engine made it.
-    public var readableSegments: [TranscriptSegment] { SentenceJoining.joined(segments) }
+    public var readableSegments: [TranscriptSegment] { SentenceJoining.joined(SegmentTiming.corrected(segments)) }
+}
+
+/// Whisper sometimes starts a segment at a short noise long before the words: 20 words "from 0:31 to 12:35".
+/// The end is right, so such a start is estimated back from the end, and the segments are put in order again.
+public enum SegmentTiming {
+    /// Normal speech is about 2.5 words a second.
+    static let wordsPerSecond = 2.5
+
+    public static func corrected(_ segments: [TranscriptSegment]) -> [TranscriptSegment] {
+        segments.map(corrected).enumerated()
+            .sorted { ($0.element.start, $0.offset) < ($1.element.start, $1.offset) }
+            .map(\.element)
+    }
+
+    static func corrected(_ segment: TranscriptSegment) -> TranscriptSegment {
+        let words = Double(segment.text.split(separator: " ").count)
+        let spoken = max(words / wordsPerSecond, 1)
+        // Three times slower than normal speech plus 5 s of pauses is still believable.
+        guard segment.end - segment.start > 3 * spoken + 5 else { return segment }
+        var fixed = segment
+        fixed.start = segment.end - spoken
+        return fixed
+    }
 }
 
 public enum SentenceJoining {

@@ -39,3 +39,26 @@ struct SentenceJoiningTests {
         #expect(SpeakerPalette.index(for: segment("Hoi.", 0, 1, other: 3)) == 2)
     }
 }
+
+struct SegmentTimingTests {
+    private func segment(_ words: Int, _ start: TimeInterval, _ end: TimeInterval, _ speaker: Speaker = .me) -> TranscriptSegment {
+        TranscriptSegment(speaker: speaker, start: start, end: end, text: Array(repeating: "woord", count: words).joined(separator: " ") + ".")
+    }
+
+    @Test func movesAStartThatBeganAtANoiseLongBefore() {
+        let fixed = SegmentTiming.corrected([segment(20, 31.7, 755.5)])
+        #expect(fixed[0].start == 747.5)
+        #expect(fixed[0].end == 755.5)
+    }
+
+    @Test func keepsBelievableTimings() {
+        let slow = segment(10, 0, 15)
+        #expect(SegmentTiming.corrected([slow]) == [slow])
+    }
+
+    @Test func putsTheMovedSegmentInItsPlace() {
+        let wrong = segment(20, 31.7, 755.5)
+        let others = segment(10, 100, 104, .others)
+        #expect(SegmentTiming.corrected([wrong, others]).map(\.speaker) == [.others, .me])
+    }
+}
