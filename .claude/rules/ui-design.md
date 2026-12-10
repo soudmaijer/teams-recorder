@@ -22,7 +22,7 @@ paths:
 - A button that cannot work now is disabled, and the text says why. Example: Summarize is off while transcribing.
 
 ## Detail view
-- Metadata lines are one line. Use capsule pills for values (model, detected languages), then the date and a "Toon in Finder" link. Secondary detail (where a model ran) goes in a tooltip.
+- Metadata lines are one line. Use capsule pills for values (model, detected languages of a transcript, language of a summary), then the date and a "Toon in Finder" link. Secondary detail (where a model ran) goes in a tooltip.
 - Languages are shown once per transcript, not per speaker.
 - The audio player sits below the scroll area in a `VStack(spacing: 0)`, never as an overlay or safe-area inset over content.
 

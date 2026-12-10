@@ -24,7 +24,7 @@ paths:
 - Default sign-in: the Microsoft Office client (`d3590ed6-52b3-4102-aeff-aad2292ab01c`) with device code and scope `https://graph.microsoft.com/.default offline_access`. Explicit scopes fail with AADSTS65002 for that client.
 - `calendarView` requests send `Prefer: outlook.timezone="UTC"`. This affects transport only; the UI shows local time. Follow `@odata.nextLink`, at most 10 pages.
 - `$select` includes `onlineMeeting` for the join link.
-- Sign out only on `invalid_grant`, `interaction_required` or `invalid_client`. Other errors keep the account.
+- Only `invalid_grant`, `interaction_required` or `invalid_client` mark an account "Meld opnieuw aan". The account stays in the list until the user signs in again or signs it out. Other errors change nothing.
 - Several accounts: `GraphAccountList` in UserDefaults (`graphAccounts`, no secrets), one refresh token per account in the Keychain under its own `keychainKey`. Each account stores the client ID and tenant it signed in with, so changing the choices in the tab never signs anyone out.
 - Signing in the same person again (same name, case ignored) replaces the old record and removes its token.
 - Calls and "Aankomend" read all accounts at once and merge with `GraphCalendar.merged` (same subject and start minute counts once).
