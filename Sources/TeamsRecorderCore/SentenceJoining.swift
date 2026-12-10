@@ -3,7 +3,7 @@ import Foundation
 extension Transcript {
     /// The segments as they are shown and copied. Whisper sometimes cuts one sentence over two segments;
     /// those are joined back into one line. The stored transcript stays as the engine made it.
-    public var readableSegments: [TranscriptSegment] { SentenceJoining.joined(SegmentTiming.corrected(segments)) }
+    public var readableSegments: [TranscriptSegment] { SentenceJoining.joined(EchoFilter.withoutEcho(SegmentTiming.corrected(segments))) }
 }
 
 /// Whisper sometimes starts a segment at a short noise long before the words: 20 words "from 0:31 to 12:35".
