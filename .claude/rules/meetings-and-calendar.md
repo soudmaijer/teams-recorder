@@ -25,6 +25,7 @@ paths:
 - `calendarView` requests send `Prefer: outlook.timezone="UTC"`. This affects transport only; the UI shows local time. Follow `@odata.nextLink`, at most 10 pages.
 - `$select` includes `onlineMeeting` for the join link.
 - Sign out only on `invalid_grant`, `interaction_required` or `invalid_client`. Other errors keep the account.
+- Read the sign-in from the Keychain again when it failed at launch (`reloadSignIn`): after an update the Keychain question can still be open.
 - Show the signed-in account. Fetch it from `/me` after every sign-in path.
 
 ## Upcoming meetings

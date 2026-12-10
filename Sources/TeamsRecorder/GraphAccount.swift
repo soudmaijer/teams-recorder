@@ -65,11 +65,19 @@ final class GraphAccount: NSObject, ObservableObject {
         let storedTenant = read("graphTenant") ?? ""
         customTenant = storedTenant == "organizations" ? "" : storedTenant
         method = read("graphMethod").flatMap(GraphSignInMethod.init(rawValue:)) ?? GraphSignInSetup.defaultMethod(for: storedApp)
-        let signedIn = persistent && KeychainStore.read(Self.refreshTokenAccount)?.isEmpty == false && read(Self.tokenClientIDKey) != nil
-        isSignedIn = signedIn
-        signedInAccount = signedIn ? read("graphSignedInAccount") : nil
+        isSignedIn = false
         super.init()
+        reloadSignIn()
         if persistent { officeTenant = Self.detectOfficeTenant() }
+    }
+
+    /// Reads the sign-in from the Keychain again. After an update macOS asks for the Keychain password;
+    /// a read while that question is open or after "Nee" fails, so a later look must try again.
+    func reloadSignIn() {
+        guard persistent, !isSignedIn, UserDefaults.standard.string(forKey: Self.tokenClientIDKey) != nil,
+              KeychainStore.read(Self.refreshTokenAccount)?.isEmpty == false else { return }
+        isSignedIn = true
+        signedInAccount = UserDefaults.standard.string(forKey: "graphSignedInAccount")
     }
 
     var setup: GraphSignInSetup {
@@ -263,6 +271,7 @@ final class GraphAccount: NSObject, ObservableObject {
     }
 
     private func events(at url: URL) async -> [GraphEvent] {
+        reloadSignIn()
         guard isSignedIn else { return [] }
         do {
             let config = try tokenConfig()

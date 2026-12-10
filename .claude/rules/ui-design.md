@@ -12,6 +12,7 @@ paths:
 - Speak the user's language. No protocol or vendor jargon (no "Microsoft Graph", "device code", "scope") in normal text.
 - Results of a test or check: one short line ("Gelukt", "Mislukt"). Technical output goes behind a collapsed "Details" `DisclosureGroup`.
 - Never claim a state the app has not checked. Example: show "Laatste controle: <datum>", not "Je hebt de nieuwste versie".
+- A choice the app can make itself offers "Automatisch (aanbevolen)" as the first option and default, with one caption line saying what it does and when to pick another option.
 - Order options by what most users need. The recommended option comes first, without labels such as "(fallback)".
 
 ## Empty states and disabled actions

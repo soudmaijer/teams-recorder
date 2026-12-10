@@ -85,7 +85,7 @@ public struct GraphSignInSetup: Equatable, Sendable {
     /// Why sign-in cannot start, or nil.
     public var problem: String? {
         guard let tenant else {
-            return String(localized: "Er is geen tenant gevonden in de instellingen van Microsoft Office. Kies Automatisch via account.")
+            return String(localized: "Er is geen tenant gevonden in de instellingen van Microsoft Office. Kies Automatisch.")
         }
         if !Self.isAvailable(method, for: app) {
             return app == .office

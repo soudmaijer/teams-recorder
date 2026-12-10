@@ -29,16 +29,21 @@ struct OutlookTeamsTab: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Picker("Tenant", selection: $account.tenantMode) {
-                    Text("Automatisch via account").tag(GraphTenantMode.automatic)
-                    Text("Gevonden in Office").tag(GraphTenantMode.office)
+                Picker("Organisatie", selection: $account.tenantMode) {
+                    Text("Automatisch (aanbevolen)").tag(GraphTenantMode.automatic)
+                    Text("Uit Microsoft Office").tag(GraphTenantMode.office)
                     Text("Eigen tenant-ID").tag(GraphTenantMode.custom)
+                }
+                if account.tenantMode == .automatic {
+                    Text("Je meldt je aan bij de organisatie van je account. Dit werkt bijna altijd. Kies alleen iets anders als je IT-afdeling je een tenant-ID heeft gegeven.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 if account.tenantMode == .office {
                     LabeledContent("Tenant-ID") {
                         Text(account.officeTenant ?? String(localized: "niet gevonden")).textSelection(.enabled).font(.body.monospaced())
                     }
-                    Text("Deze ID staat in de instellingen van Microsoft Office. Hij kan van een andere organisatie zijn dan je account; kies dan Automatisch via account.")
+                    Text("Deze ID staat in de instellingen van Microsoft Office. Hij kan van een andere organisatie zijn dan je account; kies dan Automatisch.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -91,6 +96,7 @@ struct OutlookTeamsTab: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear { account.reloadSignIn() }
     }
 
     private var methodCaption: String {
