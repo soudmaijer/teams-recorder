@@ -23,12 +23,9 @@ struct SpeakerNamesTests {
     }
 
     @Test func renamingAnAdHocCallDoesNotRenameTheOthers() throws {
-        var metadata = RecordingMetadata(startedAt: start, title: "Jarno Walgemoed", isAdHoc: true)
-        metadata.callTitle = "Jarno Walgemoed"
+        var metadata = RecordingMetadata(startedAt: start, title: "Jarno Walgemoed", invitees: [Participant(name: "Jarno Walgemoed")], isAdHoc: true)
         metadata.title = "AO Standup 08-12-2026"
         #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == "Jarno Walgemoed")
-        let renamedWithoutCallTitle = RecordingMetadata(startedAt: start, title: "AO Standup", isAdHoc: true)
-        #expect(SpeakerNames.forMeeting(renamedWithoutCallTitle, myName: "Stephan").others == nil)
     }
 
     @Test func oldAdHocMetadataTakesItsTitleAsCallTitle() throws {
@@ -64,10 +61,13 @@ struct SpeakerNamesTests {
         #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == nil)
     }
 
-    @Test func adHocCallWithoutInviteesUsesTheCallTitle() {
-        var metadata = RecordingMetadata(startedAt: start, title: "Jarno Walgemoed", isAdHoc: true)
-        metadata.callTitle = "Jarno Walgemoed"
-        #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == "Jarno Walgemoed")
+    /// The Teams window title can be a meeting name, so it never names a person.
+    @Test func theCallTitleIsNotAPerson() {
+        var metadata = RecordingMetadata(startedAt: start, title: "My meeting", isAdHoc: true)
+        metadata.callTitle = "My meeting"
+        let names = SpeakerNames.forMeeting(metadata, myName: "Stephan")
+        #expect(names.others == nil)
+        #expect(names.knownPeople == ["Stephan"])
     }
 
     @Test func aNameSetByHandWins() {

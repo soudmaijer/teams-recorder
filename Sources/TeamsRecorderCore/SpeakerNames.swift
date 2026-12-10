@@ -53,7 +53,6 @@ public struct SpeakerNames: Equatable, Sendable {
     static func suggestedOthersName(_ metadata: RecordingMetadata, myName: String?) -> String? {
         let others = metadata.participants.filter { $0.name.caseInsensitiveCompare(myName ?? "") != .orderedSame }
         if others.count == 1 { return others[0].name }
-        if others.isEmpty && metadata.isAdHoc { return metadata.callTitle }
         return nil
     }
 }
