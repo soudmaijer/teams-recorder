@@ -26,6 +26,13 @@ struct TranscriptSection: View {
         DetailSection(title: "Transcript") {
             VStack(alignment: .leading, spacing: 12) {
                 if transcript == nil {
+                    if service.status[recording.id] == nil {
+                        Text(hasAudio
+                             ? "Deze meeting heeft nog geen transcript. Klik op Transcriberen om de audio om te zetten naar tekst. Daarna kun je ook een samenvatting maken."
+                             : "Deze meeting heeft geen transcript, en de audio is verwijderd. Zonder audio kan er geen transcript meer gemaakt worden.")
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     controls(hasTranscript: false)
                 }
                 if let transcript {

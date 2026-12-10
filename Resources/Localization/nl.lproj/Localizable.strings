@@ -231,7 +231,6 @@
 "App" = "App";
 "Opnemen" = "Opnemen";
 "Staat in het transcript en de samenvatting in plaats van \"Ik\"." = "Staat in het transcript en de samenvatting in plaats van \"Ik\".";
-"Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken." = "Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken.";
 "Over Teams Recorder" = "Over Teams Recorder";
 "Gemaakt door Stephan Oudmaijer" = "Gemaakt door Stephan Oudmaijer";
 "Problemen en ideeën melden op GitHub" = "Problemen en ideeën melden op GitHub";
@@ -356,3 +355,7 @@
 "Teams-meeting" = "Teams-meeting";
 "Deelnemen in Teams" = "Deelnemen in Teams";
 "De opname start vanzelf zodra de call loopt." = "De opname start vanzelf zodra de call loopt.";
+"Deze meeting heeft nog geen transcript. Klik op Transcriberen om de audio om te zetten naar tekst. Daarna kun je ook een samenvatting maken." = "Deze meeting heeft nog geen transcript. Klik op Transcriberen om de audio om te zetten naar tekst. Daarna kun je ook een samenvatting maken.";
+"Deze meeting heeft geen transcript, en de audio is verwijderd. Zonder audio kan er geen transcript meer gemaakt worden." = "Deze meeting heeft geen transcript, en de audio is verwijderd. Zonder audio kan er geen transcript meer gemaakt worden.";
+"Het transcript wordt gemaakt. Zodra het klaar is, kun je hier een samenvatting maken." = "Het transcript wordt gemaakt. Zodra het klaar is, kun je hier een samenvatting maken.";
+"Deze meeting heeft nog geen samenvatting. Daarvoor is eerst een transcript nodig: maak dat in de tab Transcript." = "Deze meeting heeft nog geen samenvatting. Daarvoor is eerst een transcript nodig: maak dat in de tab Transcript.";

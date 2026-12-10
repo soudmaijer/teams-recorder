@@ -65,7 +65,8 @@ struct RecordingDetailView: View {
                     case .transcript:
                         TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, naming: naming)
                     case .summary:
-                        SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision)
+                        SummarySection(recording: recording, service: summaries, transcriptRevision: transcription.revision,
+                                       isTranscribing: transcription.isRunning(recording))
                     }
                 }
             }

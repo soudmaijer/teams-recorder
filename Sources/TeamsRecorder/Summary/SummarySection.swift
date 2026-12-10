@@ -7,9 +7,12 @@ struct SummarySection: View {
     @ObservedObject var service: SummaryService
     /// Reloads the section when a transcript appears, so the button becomes useful.
     let transcriptRevision: Int
+    /// While the transcript is being made, there is nothing to summarize yet.
+    let isTranscribing: Bool
     @StateObject private var options: SummaryOptions
 
-    init(recording: Recording, service: SummaryService, transcriptRevision: Int) {
+    init(recording: Recording, service: SummaryService, transcriptRevision: Int, isTranscribing: Bool) {
+        self.isTranscribing = isTranscribing
         self.recording = recording
         self.service = service
         self.transcriptRevision = transcriptRevision
@@ -25,9 +28,12 @@ struct SummarySection: View {
                 if summary == nil {
                     controls(hasSummary: false, hasTranscript: hasTranscript)
                 }
-                if service.status[recording.id] == nil && !hasTranscript {
-                    Text("Om een samenvatting te maken is een transcript van de audio nodig. Ga naar de tab Transcript om dat te maken.")
+                if service.status[recording.id] == nil && (isTranscribing || !hasTranscript) {
+                    Text(isTranscribing
+                         ? "Het transcript wordt gemaakt. Zodra het klaar is, kun je hier een samenvatting maken."
+                         : "Deze meeting heeft nog geen samenvatting. Daarvoor is eerst een transcript nodig: maak dat in de tab Transcript.")
                         .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 if let summary {
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile)
@@ -61,7 +67,7 @@ struct SummarySection: View {
                 Text(message).foregroundStyle(.red).lineLimit(3)
             case nil:
                 summarizeButton(hasSummary: hasSummary)
-                    .disabled(!hasTranscript)
+                    .disabled(!hasTranscript || isTranscribing)
             }
         }
     }

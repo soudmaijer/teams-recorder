@@ -6,6 +6,11 @@ import TeamsRecorderCore
 /// Transcribes recordings in the background, one at a time.
 @MainActor
 final class TranscriptionService: ObservableObject {
+    /// True while this recording is waiting for or being transcribed.
+    func isRunning(_ recording: Recording) -> Bool {
+        if case .running = status[recording.id] { true } else { false }
+    }
+
     enum Status: Equatable {
         case running(TranscriptionProgress)
         case failed(String)
