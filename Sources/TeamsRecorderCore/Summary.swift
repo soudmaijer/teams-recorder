@@ -27,12 +27,15 @@ public struct Summary: Codable, Equatable {
     public var createdAt: Date
     /// The language code the summary was written in, for example "nl". Nil for summaries of older versions.
     public var language: String?
+    /// What you asked the summary to focus on; filled in again when you redo it.
+    public var focus: String?
 
-    public init(markdown: String, engine: String, createdAt: Date, language: String? = nil) {
+    public init(markdown: String, engine: String, createdAt: Date, language: String? = nil, focus: String? = nil) {
         self.markdown = markdown
         self.engine = engine
         self.createdAt = createdAt
         self.language = language
+        self.focus = focus
     }
 }
 
@@ -171,18 +174,32 @@ public enum SummaryPrompt {
 
     /// For a long meeting: notes on one part, to be combined later by `combineMessages`.
     /// `language` is the language of the final summary: notes in that language keep its topic titles from mixing.
+    /// `context` carries the focus and the people found in earlier parts.
     public static func partMessages(metadata: RecordingMetadata, part: String, number: Int, of count: Int, language: String,
-                                    names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
+                                    names: SpeakerNames = SpeakerNames(), context: PartContext = PartContext()) -> [ChatMessage] {
         let system = String(localized: """
             Je krijgt deel \(number) van \(count) van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, \
             per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, \
             bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. \
             Laat niets belangrijks weg: deze notities zijn later de enige bron. Verzin niets.
             """) + "\n\nWrite the notes, topic titles included, in \(SummaryLanguage.name(of: language))."
+            + "\n\n" + peopleRule
             + "\n\n" + SummaryLanguage.onlyWhatWasSaid
-        let user = details(metadata, names: names) + "\n\n" + String(localized: "Transcript, deel \(number) van \(count):") + "\n\n" + part
-        return [ChatMessage(role: "system", content: system), ChatMessage(role: "user", content: user)]
+        var user = details(metadata, names: names)
+        if !context.people.isEmpty {
+            user += "\n\n" + "People found in the earlier parts (use the same names and roles):" + "\n"
+                + context.people.map { "- " + $0 }.joined(separator: "\n")
+        }
+        user += "\n\n" + String(localized: "Transcript, deel \(number) van \(count):") + "\n\n" + part
+        return [ChatMessage(role: "system", content: SummaryFocus.instructions(system, focus: context.focus)), ChatMessage(role: "user", content: user)]
     }
+
+    /// Every part starts its notes with the people in it, so the next part keeps their names and roles.
+    static let peopleRule = """
+        Start the notes with the heading "\(PartContext.peopleHeading)" (exactly so, in English) and below it one line per person \
+        who speaks or is discussed in this part: "- Name: role and what this part says about them". \
+        Only names that are said in the transcript or listed in the meeting details. Leave the list empty if there are none.
+        """
 
     /// The final summary from the notes on all parts, with the configured instructions.
     public static func combineMessages(instructions: String, metadata: RecordingMetadata, notes: [String], language: String,

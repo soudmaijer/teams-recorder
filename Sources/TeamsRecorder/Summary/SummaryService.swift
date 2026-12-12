@@ -58,7 +58,20 @@ final class SummaryService: ObservableObject {
         EngineChoices.resolve(settings.summary.defaultChoice, in: choices)
     }
 
-    func summarize(_ recording: Recording, using choice: EngineChoice, language: String) {
+    /// Whether a built-in model will read this meeting in parts. Nil for a provider: that only shows when its context is too small.
+    func readsInParts(_ recording: Recording, using choice: EngineChoice?) -> Bool {
+        guard let choice, choice.isLocal, let transcript = store.loadTranscript(for: recording) else { return false }
+        let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName, transcript: transcript)
+        let plan = ContextPlanner.localPlan(
+            transcriptTokens: ContextPlanner.estimatedTokens(transcript.compactLines(names: names).joined(separator: "\n")),
+            meetingMinutes: (recording.metadata.duration ?? 0) / 60,
+            hardware: hardware
+        )
+        if case .inParts = plan { return true }
+        return false
+    }
+
+    func summarize(_ recording: Recording, using choice: EngineChoice, language: String, focus: String? = nil) {
         if case .running = status[recording.id] { return }
         guard let transcript = store.loadTranscript(for: recording) else {
             status[recording.id] = .failed(String(localized: "Maak eerst een transcript."))
@@ -82,7 +95,8 @@ final class SummaryService: ObservableObject {
         let names = SpeakerNames.forMeeting(recording.metadata, myName: settings.myName, transcript: transcript)
         let request = SummaryRequest(
             recording: recording, names: names, transcriptLines: transcript.compactLines(names: names),
-            instructions: SummaryLanguage.instructions(configuration.instructions, language: language), language: language,
+            instructions: SummaryFocus.instructions(SummaryLanguage.instructions(configuration.instructions, language: language), focus: focus),
+            language: language, focus: SummaryFocus.cleaned(focus),
             model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
         )
 
@@ -90,7 +104,7 @@ final class SummaryService: ObservableObject {
             do {
                 logger.info("Summarizing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
                 let markdown = try await summarize(request)
-                try store.saveSummary(Summary(markdown: markdown, engine: engine, createdAt: Date(), language: language), for: recording)
+                try store.saveSummary(Summary(markdown: markdown, engine: engine, createdAt: Date(), language: language, focus: SummaryFocus.cleaned(focus)), for: recording)
                 status[recording.id] = nil
                 revision += 1
             } catch {
@@ -108,6 +122,7 @@ final class SummaryService: ObservableObject {
         let instructions: String
         /// The language code the summary is written in.
         let language: String
+        let focus: String?
         let model: String
         /// Set for a built-in model: the app runs llama-server for it.
         let managedModel: LocalChatModel?
@@ -169,13 +184,19 @@ final class SummaryService: ObservableObject {
         let id = request.recording.id
         logger.notice("Summarizing \(id, privacy: .public) in \(parts.count) parts")
         var notes: [String] = []
+        // Each part passes on the people it found, so names and roles stay the same in the next part.
+        var context = PartContext(focus: request.focus)
         for (index, part) in parts.enumerated() {
             update(id) { $0.part = (index + 1, parts.count) }
-            notes.append(try await complete(
-                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count, language: request.language, names: request.names),
+            let note = try await complete(
+                SummaryPrompt.partMessages(metadata: request.recording.metadata, part: part, number: index + 1, of: parts.count,
+                                           language: request.language, names: request.names, context: context),
                 with: client, for: id
-            ))
+            )
+            notes.append(note)
+            context = context.adding(notes: note)
         }
+        logger.notice("Parts passed on \(context.people.count, privacy: .public) people")
         update(id) { $0.part = nil; $0.phase = .combining }
         return try await complete(
             SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes, language: request.language, names: request.names),

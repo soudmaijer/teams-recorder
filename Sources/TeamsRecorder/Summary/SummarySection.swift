@@ -16,7 +16,7 @@ struct SummarySection: View {
         self.recording = recording
         self.service = service
         self.transcriptRevision = transcriptRevision
-        _options = StateObject(wrappedValue: SummaryOptions(choice: service.defaultChoice))
+        _options = StateObject(wrappedValue: SummaryOptions(choice: service.defaultChoice, focus: service.summary(for: recording)?.focus ?? ""))
     }
 
     var body: some View {
@@ -97,7 +97,7 @@ struct SummarySection: View {
                 title: String(localized: "Samenvatten"),
                 startTitle: String(localized: "Begin met samenvatten"),
                 canStart: options.choice != nil,
-                onStart: { if let choice = options.choice { service.summarize(recording, using: choice, language: options.language.resolve(tracks: service.transcriptTracks(of: recording), appLanguage: AppLanguage.current)) } }
+                onStart: { if let choice = options.choice { service.summarize(recording, using: choice, language: options.language.resolve(tracks: service.transcriptTracks(of: recording), appLanguage: AppLanguage.current), focus: options.focus) } }
             ) {
                 EngineChoicePicker(groups: service.choices, selection: $options.choice, fillsRow: true)
                 Picker("Taal", selection: $options.language) {
@@ -105,6 +105,17 @@ struct SummarySection: View {
                     Text("Systeem").tag(SummaryLanguage.Choice.system)
                     Text("Nederlands").tag(SummaryLanguage.Choice.dutch)
                     Text("Engels").tag(SummaryLanguage.Choice.english)
+                }
+                TextField("Focus", text: $options.focus, prompt: Text("Bijvoorbeeld: feedback per student"), axis: .vertical)
+                    .lineLimit(1...3)
+                Text("Optioneel: waar de samenvatting vooral op moet letten.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if service.readsInParts(recording, using: options.choice) {
+                    Text("Deze meeting is lang: dit model leest hem in delen, en geeft namen per deel door. Een model van een provider leest hem in één keer, maar dan gaat het transcript naar die provider.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
     }
@@ -114,9 +125,11 @@ final class SummaryOptions: ObservableObject {
     @Published var choice: EngineChoice?
     @Published var isShowingDialog = false
     @Published var language = SummaryLanguage.Choice.automatic
+    @Published var focus: String
 
-    init(choice: EngineChoice?) {
+    init(choice: EngineChoice?, focus: String = "") {
         self.choice = choice
+        self.focus = focus
     }
 }
 
