@@ -73,6 +73,16 @@ enum ScreenshotRenderer {
                     size: CGSize(width: 600, height: 330),
                     to: outputDirectory.appendingPathComponent("transcribe-dialog.png")
                 )
+                try render(
+                    StartDialog(title: String(localized: "Samenvatten"), startTitle: String(localized: "Begin met samenvatten"), canStart: true, onStart: {}) {
+                        Picker("Taal", selection: .constant(SummaryLanguage.Choice.automatic)) {
+                            Text("Automatisch (zelfde als transcript)").tag(SummaryLanguage.Choice.automatic)
+                        }
+                        FocusEditor(text: .constant("Training voor Sanne de Boer. Geef per student de feedback die ze kreeg."))
+                    },
+                    size: CGSize(width: 600, height: 360),
+                    to: outputDirectory.appendingPathComponent("summarize-dialog.png")
+                )
             }
             try render(MenuMockup(), size: CGSize(width: 600, height: 320), to: outputDirectory.appendingPathComponent("menu.png"))
             try? FileManager.default.removeItem(at: root)

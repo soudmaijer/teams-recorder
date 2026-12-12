@@ -106,11 +106,7 @@ struct SummarySection: View {
                     Text("Nederlands").tag(SummaryLanguage.Choice.dutch)
                     Text("Engels").tag(SummaryLanguage.Choice.english)
                 }
-                TextField("Focus", text: $options.focus, prompt: Text("Bijvoorbeeld: feedback per student"), axis: .vertical)
-                    .lineLimit(1...3)
-                Text("Optioneel: waar de samenvatting vooral op moet letten.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                FocusEditor(text: $options.focus)
                 if service.readsInParts(recording, using: options.choice) {
                     Text("Deze meeting is lang: dit model leest hem in delen, en geeft namen per deel door. Een model van een provider leest hem in één keer, maar dan gaat het transcript naar die provider.")
                         .font(.caption)
@@ -118,6 +114,36 @@ struct SummarySection: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
+    }
+}
+
+/// The focus of a summary: a label with its explanation, and a text area below it that takes a few lines.
+struct FocusEditor: View {
+    @Binding var text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Focus")
+            Text("Optioneel: waar de samenvatting vooral op moet letten.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            TextEditor(text: $text)
+                .font(.body)
+                .scrollContentBackground(.hidden)
+                .padding(6)
+                .frame(height: 76)
+                .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.3)))
+                .overlay(alignment: .topLeading) {
+                    if text.isEmpty {
+                        Text("Bijvoorbeeld: feedback per student")
+                            .foregroundStyle(.tertiary)
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 6)
+                            .allowsHitTesting(false)
+                    }
+                }
+        }
     }
 }
 
