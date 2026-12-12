@@ -7,6 +7,8 @@ public enum TeamsWindowTitle {
         "oproepen", "calls", "bestanden", "files", "apps", "meldingen", "notifications",
         "deelnemen aan vergadering", "join meeting",
         "compacte weergave van vergadering", "compact meeting view",
+        // The default subject Teams gives a meeting, also shown as the window title of such a call.
+        "microsoft teams-vergadering", "microsoft teams meeting",
     ]
 
     /// The meeting title among the titles of the open Teams windows, if any.

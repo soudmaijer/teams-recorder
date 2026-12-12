@@ -21,6 +21,20 @@ struct TeamsWindowTitleTests {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Join meeting | Microsoft Teams", "Klantoverleg"]) == "Klantoverleg")
     }
 
+    @Test func skipsDefaultMeetingName() {
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Microsoft Teams-vergadering | Microsoft Teams"]) == nil)
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Microsoft Teams meeting"]) == nil)
+    }
+
+    @Test func defaultMeetingNameStillMatchesTheRunningMeeting() {
+        let start = Date(timeIntervalSince1970: 1_000_000)
+        let intake = CalendarMeeting(title: "Intake oefenen", start: start, end: start.addingTimeInterval(3600),
+                                     organizer: nil, invitees: [], isTeamsMeeting: true, joinURL: nil)
+        let title = TeamsWindowTitle.meetingTitle(from: ["Microsoft Teams-vergadering | Microsoft Teams"])
+        let match = MeetingMatcher.match([intake], callStart: start.addingTimeInterval(240), teamsTitle: title)
+        #expect(match?.title == "Intake oefenen")
+    }
+
     @Test func stripsCompactMeetingViewPrefix() {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Compacte weergave van vergadering | Optie OV"]) == "Optie OV")
         #expect(TeamsWindowTitle.meetingTitle(from: ["Compact meeting view | Sprint review"]) == "Sprint review")

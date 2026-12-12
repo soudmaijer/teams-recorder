@@ -25,15 +25,16 @@ struct SummarySection: View {
 
         DetailSection(title: "Samenvatting") {
             VStack(alignment: .leading, spacing: 12) {
-                if summary == nil {
-                    controls(hasSummary: false, hasTranscript: hasTranscript)
-                }
+                // Like the transcript: the explanation first, the button below it.
                 if service.status[recording.id] == nil && (isTranscribing || !hasTranscript) {
                     Text(isTranscribing
                          ? "Het transcript wordt gemaakt. Zodra het klaar is, kun je hier een samenvatting maken."
                          : "Deze meeting heeft nog geen samenvatting. Daarvoor is eerst een transcript nodig: maak dat in de tab Transcript.")
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                if summary == nil {
+                    controls(hasSummary: false, hasTranscript: hasTranscript)
                 }
                 if let summary {
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, languages: summary.language.map { [$0] }, copyText: { summary.markdown },
