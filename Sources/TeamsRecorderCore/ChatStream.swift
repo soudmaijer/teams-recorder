@@ -47,6 +47,8 @@ public struct SummaryProgress: Equatable, Sendable {
         case reading(fraction: Double?)
         case writing(words: Int)
         case combining
+        /// The combined summary is checked for consistency.
+        case reviewing
     }
 
     public var phase: Phase
@@ -89,6 +91,7 @@ public struct SummaryProgress: Equatable, Sendable {
         case .reading(nil): String(localized: "Transcript lezen…")
         case .writing(let words): String(localized: "Samenvatting schrijven… \(words) woorden")
         case .combining: String(localized: "Delen samenvoegen…")
+        case .reviewing: String(localized: "Samenvatting controleren…")
         }
     }
 

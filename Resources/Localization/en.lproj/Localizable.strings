@@ -380,3 +380,5 @@
 "Bijvoorbeeld: feedback per student" = "For example: feedback per student";
 "Optioneel: waar de samenvatting vooral op moet letten." = "Optional: what the summary should pay most attention to.";
 "Deze meeting is lang: dit model leest hem in delen, en geeft namen per deel door. Een model van een provider leest hem in één keer, maar dan gaat het transcript naar die provider." = "This meeting is long: this model reads it in parts and passes names on from part to part. A provider's model reads it at once, but then the transcript goes to that provider.";
+
+"Samenvatting controleren…" = "Checking the summary…";

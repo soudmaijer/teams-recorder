@@ -198,15 +198,38 @@ final class SummaryService: ObservableObject {
         }
         logger.notice("Parts passed on \(context.people.count, privacy: .public) people")
         update(id) { $0.part = nil; $0.phase = .combining }
-        return try await complete(
+        let combined = try await complete(
             SummaryPrompt.combineMessages(instructions: request.instructions, metadata: request.recording.metadata, notes: notes, language: request.language, names: request.names),
             with: client, for: id, isCombining: true
         )
+        return try await reviewed(combined, context: context, request: request, client: client)
+    }
+
+    /// The parts were written apart, so the combined summary gets one check for consistency.
+    /// A failed or shortened check keeps the combined summary.
+    private func reviewed(_ summary: String, context: PartContext, request: SummaryRequest, client: ChatCompletionClient) async throws -> String {
+        let id = request.recording.id
+        do {
+            let result = try await complete(SummaryReview.messages(summary: summary, context: context, language: request.language),
+                                            with: client, for: id, phase: .reviewing)
+            let accepted = SummaryReview.accepted(original: summary, reviewed: result)
+            logger.notice("Review of \(id, privacy: .public): \(accepted == summary ? "kept original" : "accepted", privacy: .public), words \(SummaryProgress.wordCount(summary), privacy: .public) -> \(SummaryProgress.wordCount(result), privacy: .public)")
+            return accepted
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            logger.error("Review failed, keeping the combined summary: \(error.localizedDescription, privacy: .public)")
+            return summary
+        }
     }
 
     /// One request, with its progress shown: reading the prompt, then writing.
-    private func complete(_ messages: [ChatMessage], with client: ChatCompletionClient, for id: String, isCombining: Bool = false) async throws -> String {
-        update(id) { $0.phase = isCombining ? .combining : .reading(fraction: nil) }
+    /// `phase` replaces the reading and writing steps by one fixed step, such as combining or reviewing.
+    private func complete(_ messages: [ChatMessage], with client: ChatCompletionClient, for id: String, isCombining: Bool = false,
+                          phase fixedPhase: SummaryProgress.Phase? = nil) async throws -> String {
+        let fixedPhase = fixedPhase ?? (isCombining ? .combining : nil)
+        let isCombining = fixedPhase != nil
+        update(id) { $0.phase = fixedPhase ?? .reading(fraction: nil) }
         var written = ""
         return try await client.complete(messages) { event in
             switch event {
