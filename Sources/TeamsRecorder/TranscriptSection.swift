@@ -183,7 +183,8 @@ enum SpeakerColor {
 /// What a meeting does when you name a speaker above its transcript.
 struct SpeakerNaming {
     let setOthersName: (String) -> Void
-    let setSpeakerName: (Int, String) -> Void
+    /// All names at once: saving them one by one from the same recording would keep only the last.
+    let setSpeakerNames: ([Int: String]) -> Void
 }
 
 /// Names the speakers of one meeting; your own name is in Settings.
@@ -219,7 +220,7 @@ private struct SpeakerNamesDialog: View {
         if otherSpeakers.isEmpty {
             naming.setOthersName(editor.others)
         } else {
-            for number in otherSpeakers { naming.setSpeakerName(number, editor.numbered[number] ?? "") }
+            naming.setSpeakerNames(Dictionary(uniqueKeysWithValues: otherSpeakers.map { ($0, editor.numbered[$0] ?? "") }))
         }
     }
 }

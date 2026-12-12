@@ -57,6 +57,16 @@ public struct RecordingMetadata: Codable, Equatable {
         speakerNames = try container.decodeIfPresent([String: String].self, forKey: .speakerNames)
     }
 
+    /// Sets the names of numbered speakers. An empty name goes back to the number; others stay.
+    public mutating func setSpeakerNames(_ names: [Int: String]) {
+        var stored = speakerNames ?? [:]
+        for (number, name) in names {
+            let trimmed = name.trimmingCharacters(in: .whitespaces)
+            stored[String(number)] = trimmed.isEmpty ? nil : trimmed
+        }
+        speakerNames = stored.isEmpty ? nil : stored
+    }
+
     public var duration: TimeInterval? {
         endedAt.map { $0.timeIntervalSince(startedAt) }
     }

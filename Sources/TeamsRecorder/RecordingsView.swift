@@ -115,8 +115,8 @@ struct RecordingsView: View {
                             controller.setOthersName(recording, to: name)
                             transcription.refreshNames(of: recording)
                         },
-                        setSpeakerName: { number, name in
-                            controller.setSpeakerName(recording, number: number, to: name)
+                        setSpeakerNames: { names in
+                            controller.setSpeakerNames(recording, to: names)
                             transcription.refreshNames(of: recording)
                         }
                     )
