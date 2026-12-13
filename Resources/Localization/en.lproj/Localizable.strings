@@ -382,3 +382,21 @@
 "Deze meeting is lang: dit model leest hem in delen, en geeft namen per deel door. Een model van een provider leest hem in één keer, maar dan gaat het transcript naar die provider." = "This meeting is long: this model reads it in parts and passes names on from part to part. A provider's model reads it at once, but then the transcript goes to that provider.";
 
 "Samenvatting controleren…" = "Checking the summary…";
+
+"Koppel aan agenda" = "Link to calendar";
+"Koppelen" = "Link";
+"Geen afspraken gevonden rond deze opname, in Outlook of de agenda van je Mac." = "No meetings found around this recording, in Outlook or your Mac's calendar.";
+"Afspraak" = "Meeting";
+"De opname krijgt de titel en deelnemers van de afspraak. Een titel die je zelf typte, blijft." = "The recording takes the meeting's title and participants. A title you typed yourself stays.";
+"Afspraken zoeken…" = "Looking for meetings…";
+"Zoek en vervang" = "Find and replace";
+"Vervang alles" = "Replace all";
+"Zoek" = "Find";
+"Bijvoorbeeld: Ayn" = "For example: Ayn";
+"Vervang door" = "Replace with";
+"Bijvoorbeeld: Ain-Joonas" = "For example: Ain-Joonas";
+"Alleen hele woorden" = "Whole words only";
+"Hoofdletters maken niet uit." = "Case does not matter.";
+"%lld keer gevonden." = "Found %lld times.";
+"Vervangen" = "Replace";
+"Koppel aan agenda: neem titel en deelnemers over van een afspraak" = "Link to calendar: take the title and participants of a meeting";

@@ -18,13 +18,15 @@ struct RecordingDetailView: View {
     @ObservedObject var summaries: SummaryService
     let onRename: (String) -> Void
     let naming: SpeakerNaming
+    let linking: MeetingLinking
+    @StateObject private var linkSheet = SheetFlag()
 
     @StateObject private var titleEditor: TitleEditor
     @StateObject private var audio: AudioFiles
     /// The tab stays the same when you open another meeting.
     @AppStorage("detailTab") private var selectedTab = DetailTab.details
 
-    init(recording: Recording, activeControls: ActiveRecordingControls?, channels: LiveChannels, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming) {
+    init(recording: Recording, activeControls: ActiveRecordingControls?, channels: LiveChannels, store: RecordingStore, transcription: TranscriptionService, summaries: SummaryService, onRename: @escaping (String) -> Void, naming: SpeakerNaming, linking: MeetingLinking) {
         self.recording = recording
         self.activeControls = activeControls
         self.channels = channels
@@ -32,6 +34,7 @@ struct RecordingDetailView: View {
         self.summaries = summaries
         self.onRename = onRename
         self.naming = naming
+        self.linking = linking
         _titleEditor = StateObject(wrappedValue: TitleEditor(title: recording.metadata.title ?? ""))
         _audio = StateObject(wrappedValue: AudioFiles(recording: recording, store: store))
     }
@@ -103,6 +106,18 @@ struct RecordingDetailView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Button {
+                    linkSheet.isShown = true
+                } label: {
+                    Label("Koppel aan agenda", systemImage: "calendar.badge.plus")
+                }
+                .help("Koppel aan agenda: neem titel en deelnemers over van een afspraak")
+                .disabled(isActive)
+                .sheet(isPresented: $linkSheet.isShown) {
+                    LinkMeetingDialog(metadata: metadata, linking: linking)
+                }
+            }
+            ToolbarItem(placement: .primaryAction) {
+                Button {
                     NSWorkspace.shared.activateFileViewerSelecting([recording.folder])
                 } label: {
                     Label("Toon in Finder", systemImage: "folder")
@@ -118,6 +133,8 @@ struct RecordingDetailView: View {
                 .textFieldStyle(.plain)
                 .font(.largeTitle.bold())
                 .onSubmit { onRename(titleEditor.title) }
+                // Linking a calendar meeting can change the title.
+                .onChange(of: metadata.title) { _, title in titleEditor.title = title ?? "" }
             HStack(spacing: 16) {
                 Label(metadata.startedAt.formatted(date: .complete, time: .omitted), systemImage: "calendar")
                 Label(timeRange, systemImage: "clock")

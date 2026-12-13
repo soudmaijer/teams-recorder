@@ -18,6 +18,8 @@ struct GeneratedByLine: View {
     var canRedo = true
     /// "Sprekers": names the speakers of a transcript.
     var speakers: (() -> Void)? = nil
+    /// "Vervangen": find and replace in a summary.
+    var replace: (() -> Void)? = nil
     /// The progress of a new run, top right next to the buttons.
     var progress: AnyView? = nil
 
@@ -31,10 +33,15 @@ struct GeneratedByLine: View {
                 NSWorkspace.shared.activateFileViewerSelecting([file])
             }
             .buttonStyle(.link)
-            if progress != nil || speakers != nil || redo != nil || copyText != nil { Spacer() }
+            if progress != nil || speakers != nil || replace != nil || redo != nil || copyText != nil { Spacer() }
             if let progress { progress }
             if let speakers {
                 Button(action: speakers) { Label("Sprekers", systemImage: "person.2") }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+            }
+            if let replace {
+                Button(action: replace) { Label("Vervangen", systemImage: "text.magnifyingglass") }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
             }

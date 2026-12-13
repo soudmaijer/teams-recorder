@@ -10,6 +10,7 @@ struct SummarySection: View {
     /// While the transcript is being made, there is nothing to summarize yet.
     let isTranscribing: Bool
     @StateObject private var options: SummaryOptions
+    @StateObject private var replaceSheet = SheetFlag()
 
     init(recording: Recording, service: SummaryService, transcriptRevision: Int, isTranscribing: Bool) {
         self.isTranscribing = isTranscribing
@@ -40,7 +41,13 @@ struct SummarySection: View {
                     GeneratedByLine(engine: summary.engine, createdAt: summary.createdAt, file: recording.summaryMarkdownFile, languages: summary.language.map { [$0] }, copyText: { summary.markdown },
                                     redo: { options.isShowingDialog = true },
                                     canRedo: hasTranscript && !isTranscribing && !isRunning,
+                                    replace: isRunning ? nil : { replaceSheet.isShown = true },
                                     progress: runningProgress)
+                    .sheet(isPresented: $replaceSheet.isShown) {
+                        ReplaceDialog(text: summary.markdown) { find, replacement, wholeWords in
+                            service.replace(find, with: replacement, wholeWords: wholeWords, in: recording)
+                        }
+                    }
                     // An error of a new run sits above the box (the box reaches down to the player); the progress is top right.
                     controls(hasSummary: true, hasTranscript: hasTranscript)
                     // Scrolls in its own box like the transcript, so a long summary does not push the page away.

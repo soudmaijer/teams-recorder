@@ -23,6 +23,7 @@ struct TeamsRecorderApp: App {
         let controller = RecordingController(store: store)
         let graphAccount = GraphAccount()
         controller.outlookEvents = { [weak graphAccount] start in await graphAccount?.meetingEvents(aroundCallStart: start) ?? [] }
+        controller.outlookEventsBetween = { [weak graphAccount] start, end in await graphAccount?.meetingEvents(from: start, to: end) ?? [] }
         let updater = Updater(isRecording: { [weak controller] in controller?.activeRecording != nil })
         updater.start()
         _controller = StateObject(wrappedValue: controller)

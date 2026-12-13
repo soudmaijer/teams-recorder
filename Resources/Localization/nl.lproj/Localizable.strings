@@ -382,3 +382,21 @@
 "Deze meeting is lang: dit model leest hem in delen, en geeft namen per deel door. Een model van een provider leest hem in één keer, maar dan gaat het transcript naar die provider." = "Deze meeting is lang: dit model leest hem in delen, en geeft namen per deel door. Een model van een provider leest hem in één keer, maar dan gaat het transcript naar die provider.";
 
 "Samenvatting controleren…" = "Samenvatting controleren…";
+
+"Koppel aan agenda" = "Koppel aan agenda";
+"Koppelen" = "Koppelen";
+"Geen afspraken gevonden rond deze opname, in Outlook of de agenda van je Mac." = "Geen afspraken gevonden rond deze opname, in Outlook of de agenda van je Mac.";
+"Afspraak" = "Afspraak";
+"De opname krijgt de titel en deelnemers van de afspraak. Een titel die je zelf typte, blijft." = "De opname krijgt de titel en deelnemers van de afspraak. Een titel die je zelf typte, blijft.";
+"Afspraken zoeken…" = "Afspraken zoeken…";
+"Zoek en vervang" = "Zoek en vervang";
+"Vervang alles" = "Vervang alles";
+"Zoek" = "Zoek";
+"Bijvoorbeeld: Ayn" = "Bijvoorbeeld: Ayn";
+"Vervang door" = "Vervang door";
+"Bijvoorbeeld: Ain-Joonas" = "Bijvoorbeeld: Ain-Joonas";
+"Alleen hele woorden" = "Alleen hele woorden";
+"Hoofdletters maken niet uit." = "Hoofdletters maken niet uit.";
+"%lld keer gevonden." = "%lld keer gevonden.";
+"Vervangen" = "Vervangen";
+"Koppel aan agenda: neem titel en deelnemers over van een afspraak" = "Koppel aan agenda: neem titel en deelnemers over van een afspraak";

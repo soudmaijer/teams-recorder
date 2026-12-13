@@ -42,3 +42,4 @@ paths:
 ## Privacy
 - Never log meeting titles, participant names or email addresses. Log counts and codes only.
 - Never log or show Graph error bodies.
+- "Koppel aan agenda" (toolbar of a recording, not while recording): `MeetingLink.candidates` lists Outlook and macOS calendar meetings that overlap the recording (from 15 min before its start), once each. `MeetingLink.suggested` preselects what the matcher picks with a generic Teams title counting as none. `RecordingMetadata.link(to:)` takes organizer and invitees, sets isAdHoc false, and takes the meeting title unless you typed one yourself.

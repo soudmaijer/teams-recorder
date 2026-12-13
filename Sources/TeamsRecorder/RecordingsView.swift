@@ -119,6 +119,13 @@ struct RecordingsView: View {
                             controller.setSpeakerNames(recording, to: names)
                             transcription.refreshNames(of: recording)
                         }
+                    ),
+                    linking: MeetingLinking(
+                        candidates: { await controller.calendarCandidates(for: recording) },
+                        link: { meeting in
+                            controller.link(recording, to: meeting)
+                            transcription.refreshNames(of: recording)
+                        }
                     )
                 )
                 .id(recording.id)

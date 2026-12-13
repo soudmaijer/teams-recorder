@@ -20,6 +20,8 @@ final class RecordingController: ObservableObject {
     private let calendar = CalendarLookup()
     /// Reads the Outlook events around a call start through Microsoft Graph. Empty when not signed in.
     var outlookEvents: ((Date) async -> [GraphEvent])?
+    /// The Outlook events of a window, to link a recording afterwards.
+    var outlookEventsBetween: ((Date, Date) async -> [GraphEvent])?
     /// What is known so far about the meeting of the running recording; nil once decided.
     private var meetingResolution: MeetingResolutionState?
     private var stateMachine = CallStateMachine(endGracePeriod: 10)
@@ -67,6 +69,28 @@ final class RecordingController: ObservableObject {
 
     func refreshRecordings() {
         recordings = store.list()
+    }
+
+    /// The calendar meetings a recording can be linked to afterwards: Outlook first, then the macOS calendar.
+    func calendarCandidates(for recording: Recording) async -> [CalendarMeeting] {
+        let metadata = recording.metadata
+        let from = metadata.startedAt.addingTimeInterval(-MeetingMatcher.earlyJoinMargin)
+        let to = metadata.endedAt ?? metadata.startedAt.addingTimeInterval(60)
+        let outlook = GraphMeetingMatcher.meetings(from: await outlookEventsBetween?(from, to) ?? [])
+        let mac = MeetingMatcher.candidates(fromMacCalendar: calendar.meetings(around: metadata.startedAt))
+        let candidates = MeetingLink.candidates(outlook + mac, for: metadata)
+        logger.info("Found \(candidates.count, privacy: .public) meetings to link")
+        return candidates
+    }
+
+    /// Links a recording to a calendar meeting afterwards.
+    func link(_ recording: Recording, to meeting: CalendarMeeting) {
+        var linked = recording
+        linked.metadata.link(to: meeting)
+        save(linked)
+        if activeRecording?.id == recording.id { activeRecording = linked }
+        refreshRecordings()
+        logger.info("Linked a recording to a meeting with \(meeting.invitees.count, privacy: .public) invitees")
     }
 
     func rename(_ recording: Recording, to title: String) {

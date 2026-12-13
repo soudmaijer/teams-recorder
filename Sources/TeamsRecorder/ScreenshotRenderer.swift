@@ -83,6 +83,25 @@ enum ScreenshotRenderer {
                     size: CGSize(width: 600, height: 360),
                     to: outputDirectory.appendingPathComponent("summarize-dialog.png")
                 )
+                try render(
+                    ReplaceDialog(text: "Sanne de Boer gaf feedback. Sanne presenteerde.") { _, _, _ in },
+                    size: CGSize(width: 600, height: 330),
+                    to: outputDirectory.appendingPathComponent("replace-dialog.png")
+                )
+                let day = Calendar.current.startOfDay(for: Date())
+                let demoMeetings = [
+                    CalendarMeeting(title: "Intake oefenen", start: day.addingTimeInterval(14 * 3600), end: day.addingTimeInterval(15 * 3600),
+                                    organizer: nil, invitees: [Participant(name: "Sanne de Boer")], isTeamsMeeting: true, joinURL: nil),
+                    CalendarMeeting(title: "Presentatie modules", start: day.addingTimeInterval(15.5 * 3600), end: day.addingTimeInterval(16.5 * 3600),
+                                    organizer: nil, invitees: [], isTeamsMeeting: true, joinURL: nil),
+                ]
+                var demoMetadata = RecordingMetadata(startedAt: day.addingTimeInterval(14 * 3600 + 240), endedAt: day.addingTimeInterval(16.8 * 3600), isAdHoc: true)
+                demoMetadata.callTitle = "Microsoft Teams-vergadering"
+                try render(
+                    LinkMeetingDialog(metadata: demoMetadata, linking: MeetingLinking(candidates: { demoMeetings }, link: { _ in })),
+                    size: CGSize(width: 600, height: 300),
+                    to: outputDirectory.appendingPathComponent("link-dialog.png")
+                )
             }
             try render(MenuMockup(), size: CGSize(width: 600, height: 320), to: outputDirectory.appendingPathComponent("menu.png"))
             try? FileManager.default.removeItem(at: root)

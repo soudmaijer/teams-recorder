@@ -247,6 +247,11 @@ final class GraphAccount: NSObject, ObservableObject {
         await events(at: GraphCalendar.calendarViewURL(aroundCallStart: start))
     }
 
+    /// The Outlook events of a time window, from all accounts: to link a recording afterwards.
+    func meetingEvents(from start: Date, to end: Date) async -> [GraphEvent] {
+        await events(at: GraphCalendar.calendarViewURL(from: start, to: end))
+    }
+
     /// Today's Outlook events of all accounts, for the list of upcoming meetings.
     func todayEvents() async -> [GraphEvent] {
         await events(at: GraphCalendar.calendarViewURL(day: Date()))

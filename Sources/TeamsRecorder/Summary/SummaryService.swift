@@ -37,6 +37,21 @@ final class SummaryService: ObservableObject {
         store.loadSummary(for: recording)
     }
 
+    /// Find and replace in the saved summary, for example a misheard name.
+    func replace(_ find: String, with replacement: String, wholeWords: Bool, in recording: Recording) {
+        guard var summary = store.loadSummary(for: recording) else { return }
+        let result = TextReplacement.replace(find, with: replacement, in: summary.markdown, wholeWords: wholeWords)
+        guard result.count > 0 else { return }
+        summary.markdown = result.text
+        do {
+            try store.saveSummary(summary, for: recording)
+            revision += 1
+            logger.info("Replaced \(result.count, privacy: .public) matches in a summary")
+        } catch {
+            status[recording.id] = .failed(error.localizedDescription)
+        }
+    }
+
     /// Chat models this Mac can run, whether downloaded or not.
     var supportedLocalModels: [LocalChatModel] { LocalChatModelAdvisor.supported(on: hardware) }
 
