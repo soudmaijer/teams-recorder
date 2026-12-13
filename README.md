@@ -39,6 +39,8 @@ A native macOS menu bar app that records every Microsoft Teams call automaticall
   brew install ffmpeg whisper-cpp llama.cpp
   ```
 
+  The experimental Qwen4 35B-A3B model needs llama.cpp 1.1.1 or newer (`brew upgrade llama.cpp`) and a Mac with 48 GB of memory.
+
 ## Install
 
 Run this in Terminal:
