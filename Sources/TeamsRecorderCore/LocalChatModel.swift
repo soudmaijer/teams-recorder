@@ -6,25 +6,62 @@ public struct LocalChatModel: Identifiable, Equatable, Sendable {
     public let name: String
     public let description: String
     public let repository: String
-    public let fileName: String
+    /// Paths in the repository. A model in several files (a split GGUF) lists them all; llama-server opens the first.
+    public let repositoryFiles: [String]
     public let sizeInGB: Double
     /// Below this amount of memory the model makes the Mac too slow next to Teams.
     public let minimumMemoryGB: Int
+    /// Reads a long meeting in one request instead of in parts: its memory hardly grows with the context
+    /// and it keeps details over a long text.
+    public let readsLongMeetingsWhole: Bool
+    /// Not measured on real meetings yet: offered, but never the recommended model.
+    public let isExperimental: Bool
 
-    public var downloadURL: URL {
-        URL(string: "https://huggingface.co/\(repository)/resolve/main/\(fileName)")!
+    public init(id: String, name: String, description: String, repository: String, repositoryFiles: [String],
+                sizeInGB: Double, minimumMemoryGB: Int, readsLongMeetingsWhole: Bool = false, isExperimental: Bool = false) {
+        self.isExperimental = isExperimental
+        self.id = id
+        self.name = name
+        self.description = description
+        self.repository = repository
+        self.repositoryFiles = repositoryFiles
+        self.sizeInGB = sizeInGB
+        self.minimumMemoryGB = minimumMemoryGB
+        self.readsLongMeetingsWhole = readsLongMeetingsWhole
+    }
+
+    /// Where each file goes, relative to the models folder: a single file at the top, several files in a folder
+    /// of their own (llama-server finds the other parts next to the first).
+    public var localPaths: [String] {
+        let names = repositoryFiles.map { ($0 as NSString).lastPathComponent }
+        return repositoryFiles.count == 1 ? names : names.map { "\(id)/\($0)" }
+    }
+
+    /// The file llama-server opens.
+    public var localPath: String { localPaths[0] }
+
+    public var downloadURLs: [URL] {
+        repositoryFiles.map { URL(string: "https://huggingface.co/\(repository)/resolve/main/\($0)")! }
     }
 
     public static let all = [
         LocalChatModel(
             id: "gemma-4-12b", name: "Gemma 4 12B", description: String(localized: "Sterk in meerdere talen"),
-            repository: "unsloth/gemma-4-12b-it-GGUF", fileName: "gemma-4-12b-it-Q4_K_M.gguf",
+            repository: "unsloth/gemma-4-12b-it-GGUF", repositoryFiles: ["gemma-4-12b-it-Q4_K_M.gguf"],
             sizeInGB: 7.1, minimumMemoryGB: 32
         ),
         LocalChatModel(
             id: "qwen3.5-9b", name: "Qwen3.5 9B", description: String(localized: "Snel, goed in meerdere talen"),
-            repository: "unsloth/Qwen3.5-9B-GGUF", fileName: "Qwen3.5-9B-Q4_K_M.gguf",
+            repository: "unsloth/Qwen3.5-9B-GGUF", repositoryFiles: ["Qwen3.5-9B-Q4_K_M.gguf"],
             sizeInGB: 5.7, minimumMemoryGB: 24
+        ),
+        // MoE with about 3B active parameters: fast, and its linear attention keeps memory flat up to 128k context.
+        // UD-IQ4_XS scored about the same as BF16 in Unsloth's check. The second file is its lookup table.
+        LocalChatModel(
+            id: "qwen4-35b-a3b", name: "Qwen4 35B-A3B", description: String(localized: "Experimenteel: leest een lange meeting in één keer"),
+            repository: "unsloth/Qwen4-35B-A3B-GGUF",
+            repositoryFiles: ["UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"],
+            sizeInGB: 32, minimumMemoryGB: 48, readsLongMeetingsWhole: true, isExperimental: true
         ),
     ]
 
@@ -69,7 +106,7 @@ public enum LocalChatModelAdvisor {
 
     /// The largest model that fits.
     public static func recommended(on hardware: MacHardware) -> LocalChatModel? {
-        supported(on: hardware).max { $0.minimumMemoryGB < $1.minimumMemoryGB }
+        supported(on: hardware).filter { !$0.isExperimental }.max { $0.minimumMemoryGB < $1.minimumMemoryGB }
     }
 
     /// Why local models are not offered, or nil when they are.

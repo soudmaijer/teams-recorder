@@ -23,13 +23,13 @@ struct LocalChatModelTests {
 
     @Test func recommendsLargestModelWith48GB() {
         let mac = MacHardware(memoryGB: 48, isAppleSilicon: true)
-        #expect(LocalChatModelAdvisor.supported(on: mac).count == 2)
+        #expect(LocalChatModelAdvisor.supported(on: mac).count == 3)
         #expect(LocalChatModelAdvisor.recommended(on: mac)?.id == "gemma-4-12b")
         #expect(LocalChatModelAdvisor.reasonForNoLocalModels(on: mac) == nil)
     }
 
     @Test func buildsHuggingFaceDownloadURL() {
         let model = LocalChatModel.named("qwen3.5-9b")!
-        #expect(model.downloadURL.absoluteString == "https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf")
+        #expect(model.downloadURLs.map(\.absoluteString) == ["https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/main/Qwen3.5-9B-Q4_K_M.gguf"])
     }
 }

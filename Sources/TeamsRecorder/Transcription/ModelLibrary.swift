@@ -24,16 +24,18 @@ final class ModelLibrary: ObservableObject {
         download(id: model.id, from: model.downloadURL, to: file(for: model))
     }
 
+    /// The file llama-server opens; other parts of a split model sit next to it.
     func file(for model: LocalChatModel) -> URL {
-        Self.directory.appendingPathComponent(model.fileName)
+        Self.directory.appendingPathComponent(model.localPath)
     }
 
     func isDownloaded(_ model: LocalChatModel) -> Bool {
-        FileManager.default.fileExists(atPath: file(for: model).path)
+        model.localPaths.allSatisfy { FileManager.default.fileExists(atPath: Self.directory.appendingPathComponent($0).path) }
     }
 
     func download(_ model: LocalChatModel) {
-        download(id: model.id, from: model.downloadURL, to: file(for: model))
+        let files = zip(model.downloadURLs, model.localPaths.map { Self.directory.appendingPathComponent($0) })
+        download(id: model.id, files: Array(files))
     }
 
     var isParakeetDownloaded: Bool { ParakeetEngine.isDownloaded }
@@ -54,18 +56,24 @@ final class ModelLibrary: ObservableObject {
     }
 
     private func download(id: String, from url: URL, to destination: URL) {
+        download(id: id, files: [(url, destination)])
+    }
+
+    /// Downloads the files one after the other; a file that is already there is skipped.
+    private func download(id: String, files: [(URL, URL)]) {
         guard !downloading.contains(id) else { return }
         downloading.insert(id)
         lastError = nil
         Task {
             do {
-                let (temporary, response) = try await URLSession.shared.download(from: url)
-                guard (response as? HTTPURLResponse)?.statusCode == 200 else {
-                    throw URLError(.badServerResponse)
+                for (url, destination) in files where !FileManager.default.fileExists(atPath: destination.path) {
+                    let (temporary, response) = try await URLSession.shared.download(from: url)
+                    guard (response as? HTTPURLResponse)?.statusCode == 200 else {
+                        throw URLError(.badServerResponse)
+                    }
+                    try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                    try FileManager.default.moveItem(at: temporary, to: destination)
                 }
-                try FileManager.default.createDirectory(at: Self.directory, withIntermediateDirectories: true)
-                try? FileManager.default.removeItem(at: destination)
-                try FileManager.default.moveItem(at: temporary, to: destination)
             } catch {
                 lastError = String(localized: "Download van \(id) mislukt: \(error.localizedDescription)")
             }

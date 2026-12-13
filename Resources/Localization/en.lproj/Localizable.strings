@@ -400,3 +400,5 @@
 "%lld keer gevonden." = "Found %lld times.";
 "Vervangen" = "Replace";
 "Koppel aan agenda: neem titel en deelnemers over van een afspraak" = "Link to calendar: take the title and participants of a meeting";
+
+"Experimenteel: leest een lange meeting in één keer" = "Experimental: reads a long meeting at once";

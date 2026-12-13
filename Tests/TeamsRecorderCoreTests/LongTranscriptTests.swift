@@ -100,3 +100,40 @@ struct LongTranscriptTests {
         #expect(!messages[0].content.contains("taal van het transcript"))
     }
 }
+
+struct WholeMeetingModelTests {
+    private let mac48 = MacHardware(memoryGB: 48, isAppleSilicon: true)
+
+    @Test func modelThatReadsLongMeetingsSkipsTheHalfHourParts() {
+        #expect(ContextPlanner.localPlan(transcriptTokens: 60_000, meetingMinutes: 163, hardware: mac48, readsLongMeetingsWhole: true)
+                == .whole(contextSize: 131_072))
+    }
+
+    @Test func otherModelsStillReadLongMeetingsInParts() {
+        if case .inParts = ContextPlanner.localPlan(transcriptTokens: 60_000, meetingMinutes: 163, hardware: mac48) {} else {
+            Issue.record("expected parts")
+        }
+    }
+
+    @Test func tooLongForTheLargestContextStillGoesInParts() {
+        if case .inParts = ContextPlanner.localPlan(transcriptTokens: 200_000, meetingMinutes: 400, hardware: mac48, readsLongMeetingsWhole: true) {} else {
+            Issue.record("expected parts")
+        }
+    }
+
+    @Test func splitModelLivesInItsOwnFolder() throws {
+        let model = try #require(LocalChatModel.named("qwen4-35b-a3b"))
+        #expect(model.localPaths == ["qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+                                     "qwen4-35b-a3b/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"])
+        #expect(model.downloadURLs[1].absoluteString.hasSuffix("/resolve/main/UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"))
+    }
+
+    @Test func singleFileModelStaysAtTheTop() throws {
+        #expect(try #require(LocalChatModel.named("gemma-4-12b")).localPath == "gemma-4-12b-it-Q4_K_M.gguf")
+    }
+
+    @Test func onlyOfferedWithEnoughMemory() {
+        #expect(!LocalChatModelAdvisor.supported(on: MacHardware(memoryGB: 32, isAppleSilicon: true)).contains { $0.id == "qwen4-35b-a3b" })
+        #expect(LocalChatModelAdvisor.supported(on: mac48).contains { $0.id == "qwen4-35b-a3b" })
+    }
+}

@@ -80,7 +80,8 @@ final class SummaryService: ObservableObject {
         let plan = ContextPlanner.localPlan(
             transcriptTokens: ContextPlanner.estimatedTokens(transcript.compactLines(names: names).joined(separator: "\n")),
             meetingMinutes: (recording.metadata.duration ?? 0) / 60,
-            hardware: hardware
+            hardware: hardware,
+            readsLongMeetingsWhole: LocalChatModel.named(choice.model)?.readsLongMeetingsWhole ?? false
         )
         if case .inParts = plan { return true }
         return false
@@ -153,7 +154,8 @@ final class SummaryService: ObservableObject {
             let plan = ContextPlanner.localPlan(
                 transcriptTokens: ContextPlanner.estimatedTokens(transcript),
                 meetingMinutes: (request.recording.metadata.duration ?? 0) / 60,
-                hardware: hardware
+                hardware: hardware,
+                readsLongMeetingsWhole: managedModel.readsLongMeetingsWhole
             )
             logger.notice("Summary plan for \(request.recording.id, privacy: .public): \(String(describing: plan), privacy: .public)")
             switch plan {
