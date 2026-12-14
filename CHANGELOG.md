@@ -1,111 +1,111 @@
 # Changelog
 
-Wat er per versie veranderd is. De nieuwste versie staat bovenaan.
+What changed in each version. The newest version is at the top.
 
 ## 0.8.3 (2026-12-14)
 
-- Verbindingstest bij Anthropic-gateways vraagt één token aan je samenvattingsmodel, zodat gateways die per model controleren niet meer "sleutel geweigerd" geven. Een geweigerde sleutel toont de foutcode.
-- Een basis-URL met "anthropic" erin kiest vanzelf de Anthropic-API. Een slash, `/v1` of `/v1/messages` aan het eind maakt niet meer uit.
+- The connection test for Anthropic gateways asks your summary model for one token, so gateways that check per model no longer report "key rejected". A rejected key shows the error code.
+- A base URL with "anthropic" in it selects the Anthropic API automatically. A trailing slash, `/v1` or `/v1/messages` no longer matters.
 
 ## 0.8.2 (2026-12-14)
 
-- Providers: knop "Verbinding testen" controleert het adres en de API-sleutel.
-- Providers: spaties en enters verdwijnen uit de basis-URL en de sleutel; onder de sleutel staat welke het is en hoe lang.
-- Providers: ondersteuning voor de Anthropic Messages API, voor Anthropic en gateways die het doorgeven.
-- Providers: de sleutel kan ook in een eigen header mee (bijvoorbeeld `api-key`); "Wordt verstuurd" toont welke headers meegaan.
-- Samenvatting: de instructies en alle tekst naar het model zijn Engels; de samenvatting komt in de taal die je kiest.
+- Providers: the "Test connection" button checks the address and the API key.
+- Providers: spaces and line breaks are removed from the base URL and the key; below the key you see which key it is and how long it is.
+- Providers: support for the Anthropic Messages API, for Anthropic and for gateways that pass it through.
+- Providers: the key can also be sent in a header of its own (for example `api-key`); "Sent with each request" shows which headers are sent.
+- Summary: the instructions and all text sent to the model are in English; the summary is written in the language you choose.
 
 ## 0.8.1 (2026-12-14)
 
-- Het venster voor een update toont wat er nieuw is sinds jouw versie.
-- Na een update staat in Instellingen › Algemeen de knop "Wat is er nieuw".
-- Nieuw: CHANGELOG.md met alle versies. De release notes op GitHub verwijzen ernaar.
+- The update window shows what is new since your version.
+- After an update, Settings › General has a "What's new" button.
+- New: CHANGELOG.md with all versions. The release notes on GitHub link to it.
 
 ## 0.8.0 (2026-12-14)
 
-- Deelnemers staan onder Verplicht en Optioneel, met hun antwoord op de uitnodiging: geaccepteerd, voorlopig, afgewezen of geen reactie.
-- De beschrijving van de uitnodiging staat bij de meeting, zonder het Teams-blok. Een opname bewaart hem, en de samenvatting gebruikt hem als context.
+- Participants are listed under Required and Optional, with their reply to the invitation: accepted, tentative, declined or no response.
+- The invitation description is shown with the meeting, without the Teams block. A recording keeps it, and the summary uses it as context.
 
 ## 0.7.1 (2026-12-14)
 
-- Verwijder gedownloade modellen die je niet meer gebruikt, in Instellingen. Het standaardmodel en modellen tijdens een transcript of samenvatting zijn beschermd.
-- Losse bestanden in de modelmap, zoals een afgebroken download, kun je ook verwijderen.
+- Delete downloaded models you no longer use, in Settings. The default model and models in use for a transcript or summary are protected.
+- You can also delete loose files in the model folder, such as an interrupted download.
 
 ## 0.7.0 (2026-12-14)
 
-- Nieuw experimenteel lokaal model: Qwen4 35B-A3B (Macs met 48 GB). Het leest een lange meeting in één keer in plaats van in delen. Op een synthetische training van 2 uur 45 was het vier keer sneller dan Gemma 4 12B, en het vond de feedback van alle vijf studenten.
-- Vereist llama.cpp 1.1.1 of nieuwer: `brew upgrade llama.cpp`.
+- New experimental local model: Qwen4 35B-A3B (Macs with 48 GB). It reads a long meeting in one go instead of in parts. On a synthetic 2 hour 45 minute training it was four times faster than Gemma 4 12B, and it found the feedback for all five students.
+- Requires llama.cpp 1.1.1 or newer: `brew upgrade llama.cpp`.
 
 ## 0.6.0 (2026-12-13)
 
-- Koppel aan agenda: koppel een opname achteraf aan een afspraak uit Outlook of de agenda van je Mac. De opname krijgt de titel en deelnemers.
-- Zoek en vervang in een samenvatting, bijvoorbeeld voor een verkeerd verstane naam.
+- Link to calendar: link a recording afterwards to an appointment from Outlook or your Mac's calendar. The recording gets the title and participants.
+- Find and replace in a summary, for example for a misheard name.
 
 ## 0.5.2 (2026-12-12)
 
-- Een samenvatting die in delen is gemaakt, wordt nog één keer gecontroleerd: namen en rollen gelijk, geen tegenstrijdigheden of dubbele onderwerpen. Een controle die inhoud kwijtraakt, wordt niet gebruikt.
+- A summary made in parts gets one more check: names and roles match, no contradictions or duplicate topics. A check that loses content is not used.
 
 ## 0.5.1 (2026-12-12)
 
-- Het focusveld bij Samenvatten is een tekstvak van een paar regels.
-- Na de vraag van de sleutelhanger komt het venster weer naar voren.
+- The focus field in Summarize is a text box of a few lines.
+- After the Keychain prompt, the window comes to the front again.
 
 ## 0.5.0 (2026-12-12)
 
-- Samenvatten heeft een optioneel veld Focus, bijvoorbeeld "feedback per student". Opnieuw vult het weer in.
-- Lange meetings die in delen gelezen worden, geven namen en rollen door van deel naar deel.
-- Het venster zegt wanneer het gekozen model een meeting in delen leest.
+- Summarize has an optional Focus field, for example "feedback per student". Summarize again fills it in again.
+- Long meetings read in parts pass names and roles on from part to part.
+- The window says when the chosen model reads a meeting in parts.
 
 ## 0.4.10 (2026-12-12)
 
-- Sprekers benoemen bewaart alle namen, ook als een spreker leeg blijft.
+- Naming speakers keeps all names, even if one speaker is left empty.
 
 ## 0.4.9 (2026-12-12)
 
-- Een meeting wordt ook herkend als Teams het venster "Microsoft Teams-vergadering" noemt.
-- Bij Samenvatting staat de uitleg boven de knop Samenvatten.
+- A meeting is also recognized when Teams calls the window "Microsoft Teams-vergadering".
+- In Summary, the explanation is above the Summarize button.
 
 ## 0.4.8 (2026-12-10)
 
-- Het transcript- en samenvattingsvak stopt netjes boven de speler.
-- De voortgang van Opnieuw staat rechtsboven, naast de knoppen.
+- The transcript and summary box stops neatly above the player.
+- The progress of Redo is at the top right, next to the buttons.
 
 ## 0.4.7 (2026-12-10)
 
-- Korte regels zonder herkende spreker heten Onbekend, in grijs.
-- Het transcript- en samenvattingsvak groeit mee met het venster.
+- Short lines without a recognized speaker are called Unknown, in grey.
+- The transcript and summary box grows with the window.
 
 ## 0.4.6 (2026-12-10)
 
-- Zonder headset vangt je microfoon de anderen op. Die dubbele regels laat het transcript nu weg.
+- Without a headset, your microphone picks up the other people. The transcript now leaves out those duplicate lines.
 
 ## 0.4.5 (2026-12-10)
 
-- Een meeting die je opneemt of al hebt opgenomen, staat niet meer ook onder Aankomend.
+- A meeting that you are recording or have already recorded no longer also appears under Upcoming.
 
 ## 0.4.4 (2026-12-10)
 
-- Lokale Whisper zet elke regel op de juiste tijd: de app zoekt zelf de stukken spraak en transcribeert ze apart. Een zin staat niet meer minuten te vroeg door gemompel ervoor.
-- Bestaande transcripten krijgen een geschatte correctie; klik op Opnieuw voor de exacte tijden.
+- Local Whisper puts every line at the right time: the app finds the stretches of speech itself and transcribes them separately. A sentence no longer appears minutes too early because of mumbling before it.
+- Existing transcripts get an estimated correction; click Redo for the exact times.
 
 ## 0.4.3 (2026-12-10)
 
-- De knop Sprekers staat naast Opnieuw en Kopiëren boven het transcript.
-- In Details staat de opname bovenaan.
+- The Speakers button is next to Redo and Copy above the transcript.
+- In Details, the recording is at the top.
 
 ## 0.4.2 (2026-12-10)
 
-- Iedere spreker in het transcript heeft een eigen kleur.
-- Zinnen die Whisper over twee regels verdeelde, staan weer op één regel.
+- Every speaker in the transcript has a color of their own.
+- Sentences that Whisper split over two lines are back on one line.
 
 ## 0.4.1 (2026-12-10)
 
-- De knop Opnieuw staat nu naast Kopiëren, bij het transcript en de samenvatting.
+- The Redo button is now next to Copy, at the transcript and the summary.
 
 ## 0.4.0 (2026-12-10)
 
-- Meerdere Outlook-accounts: voeg accounts toe in Instellingen › Outlook / Teams. Agenda's worden samengevoegd; je huidige aanmelding blijft staan.
-- De samenvatting toont de taal waarin hij is geschreven.
+- Multiple Outlook accounts: add accounts in Settings › Outlook / Teams. Calendars are merged; your current sign-in stays.
+- The summary shows the language it is written in.
 
 ## 0.3.18 (2026-12-10)
 
@@ -173,155 +173,155 @@ Wat er per versie veranderd is. De nieuwste versie staat bovenaan.
 
 ## 0.3.2 (2026-12-08)
 
-- Aanmelden bij Microsoft is betrouwbaarder: een vreemde lokale aanvraag breekt het niet meer af.
-- Token wordt automatisch ververst; duidelijkere foutmeldingen.
-- Lange transcripties verliezen geen tekst meer.
-- Stiltes op het eigen spoor (***) verdwijnen uit het transcript.
-- Een lopende call kan je weer opnemen; geen lege opname meer na ophangen.
+- Signing in to Microsoft is more reliable: a strange local request no longer breaks it.
+- The token is refreshed automatically; clearer error messages.
+- Long transcriptions no longer lose text.
+- Silences on your own track (***) are removed from the transcript.
+- You can record a call that is already running again; no more empty recording after hanging up.
 
 ## 0.3.1 (2026-12-08)
 
-- Outlook / Teams: Microsoft Office als fallback-app, met Device code. Voor organisaties die Graph Command Line Tools blokkeren (fout AADSTS50105).
+- Outlook / Teams: Microsoft Office as a fallback app, with Device code. For organizations that block Graph Command Line Tools (error AADSTS50105).
 
 ## 0.3 (2026-12-08)
 
-- Automatisch model: Parakeet voor Engels, Whisper voor andere talen, met taalherkenning per spoor.
-- Onder het transcript staan per spoor de taal en het model.
+- Automatic model: Parakeet for English, Whisper for other languages, with language detection per track.
+- Below the transcript, the language and model are shown per track.
 
 ## 0.2.3 (2026-12-08)
 
-- Fix: lange transcripties met Whisper bleven hangen.
-- De voortgang toont het percentage over beide sporen.
+- Fix: long transcriptions with Whisper got stuck.
+- The progress shows the percentage across both tracks.
 
 ## 0.2.2 (2026-12-08)
 
-- Outlook / Teams toont met welk account je bent aangemeld.
-- Azure CLI is geen keuze meer.
-- Afspraken voor de hele dag tonen 'Hele dag'.
+- Outlook / Teams shows which account you are signed in with.
+- Azure CLI is no longer an option.
+- All-day appointments show 'All day'.
 
 ## 0.2.1 (2026-12-08)
 
-- Outlook / Teams: kies de app (Graph Command Line Tools, Azure CLI of eigen), de tenant en de inlogmethode (browser, venster of device code).
-- Na een stop met de hand: 'Deze call toch opnemen'.
-- Stopknoppen in het menu in een eigen blok.
+- Outlook / Teams: choose the app (Graph Command Line Tools, Azure CLI or your own), the tenant and the sign-in method (browser, window or device code).
+- After a manual stop: 'Record this call anyway'.
+- Stop buttons in the menu are in a block of their own.
 
 ## 0.2 (2026-12-08)
 
-- Transcript toont de herkende sprekers: Ik, Spreker 1, Spreker 2 enzovoort.
-- Een hernoemde meeting wordt geen sprekernaam meer.
-- Nieuw tabblad Outlook / Teams in Instellingen: inloggen bij Microsoft Graph en testen.
+- The transcript shows the recognized speakers: Me, Speaker 1, Speaker 2 and so on.
+- A renamed meeting no longer becomes a speaker name.
+- New Outlook / Teams tab in Settings: sign in to Microsoft Graph and test.
 
 ## 0.1.47 (2026-12-08)
 
-- De samenvatting begint even hoog als het transcript.
+- The summary starts at the same height as the transcript.
 
 ## 0.1.46 (2026-12-08)
 
-- De app gebruikt nu de Liquid Glass-stijl van macOS.
+- The app now uses the Liquid Glass style of macOS.
 
 ## 0.1.45 (2026-12-08)
 
-- Sprekers benoem je in een eigen venster. 'Gemaakt op …' staat onder de titel van Transcript en Samenvatting.
+- You name speakers in a window of their own. 'Created on …' is below the title of Transcript and Summary.
 
 ## 0.1.44 (2026-12-08)
 
-- Fix: oude ad-hoc opnames tonen niet meer 'Deelnemen aan vergadering' als titel en sprekernaam.
+- Fix: old ad-hoc recordings no longer show 'Join meeting' as title and speaker name.
 
 ## 0.1.43 (2026-12-08)
 
-- Fix: het Teams-deelnemenscherm wordt niet meer als titel en sprekernaam gebruikt.
+- Fix: the Teams join screen is no longer used as title and speaker name.
 
 ## 0.1.42 (2026-12-08)
 
-- Opties voor transcriberen en samenvatten in een venster. Spelerbalk: groter, spatie speelt af en pauzeert. Opname stoppen vanuit het venster. Thema: Systeem, Donker of Licht.
+- Options for transcribing and summarizing in one window. Player bar: bigger, space plays and pauses. Stop recording from the window. Theme: System, Dark or Light.
 
 ## 0.1.41 (2026-12-08)
 
-- Spelerbalk onderaan in elke tab. Instelling om sprekers samen te voegen, ook per meeting.
+- Player bar at the bottom of every tab. Setting to merge speakers, also per meeting.
 
 ## 0.1.40 (2026-12-08)
 
-- Venster Over met link naar het issue board. Duidelijkere uitleg bij de samenvatting. Menuoptie 'Teams Recorder stoppen'.
+- About window with a link to the issue board. Clearer explanation at the summary. Menu option 'Quit Teams Recorder'.
 
 ## 0.1.39 (2026-12-07)
 
-- Stilte aan het begin en eind van een opname wordt na de call weggeknipt.
+- Silence at the start and end of a recording is cut off after the call.
 
 ## 0.1.38 (2026-12-07)
 
-- Naadloos wisselen van microfoon: de oude microfoon neemt op tot de nieuwe audio levert.
+- Seamless switching of microphone: the old microphone keeps recording until the new one delivers audio.
 
 ## 0.1.37 (2026-12-07)
 
-- De opname volgt de microfoon die Teams gebruikt, ook als je tijdens een call wisselt.
+- The recording follows the microphone that Teams uses, even if you switch during a call.
 
 ## 0.1.36 (2026-12-07)
 
-- Wisselen tussen headset en interne microfoon tijdens een call werkt. Teams-audio houdt de juiste lengte bij een wissel.
+- Switching between headset and built-in microphone during a call works. Teams audio keeps the right length after a switch.
 
 ## 0.1.35 (2026-12-07)
 
-- Geen crash meer als de headset van formaat wisselt bij het stoppen van een call.
+- No more crash when the headset changes format while a call stops.
 
 ## 0.1.34 (2026-12-07)
 
-- Opnames blijven bruikbaar na een crash. Geen crash meer bij het stoppen van een call met een Bluetooth-headset.
+- Recordings stay usable after a crash. No more crash when stopping a call with a Bluetooth headset.
 
 ## 0.1.33 (2026-12-07)
 
-- Opname start weer met een Bluetooth-headset in belstand. Audio wordt altijd op 48 kHz opgeslagen.
+- Recording starts again with a Bluetooth headset in call mode. Audio is always saved at 48 kHz.
 
 ## 0.1.32 (2026-12-07)
 
-- Instellingen logischer ingedeeld: App, Opnemen en Updates; je naam staat bij Sprekers.
+- Settings are organized more logically: App, Recording and Updates; your name is under Speakers.
 
 ## 0.1.31 (2026-12-07)
 
-- Geen haperende audio meer tijdens een opname: de microfoon herstartte steeds opnieuw.
+- No more stuttering audio during a recording: the microphone kept restarting.
 
 ## 0.1.30 (2026-12-07)
 
-- Controleer op updates in het menu toont een venster: geen update, of de vraag om de update te installeren.
+- Check for updates in the menu shows a window: no update, or the question to install the update.
 
 ## 0.1.29 (2026-12-07)
 
-- Openen via Spotlight of Finder toont het venster met de opnames.
+- Opening via Spotlight or Finder shows the window with the recordings.
 
 ## 0.1.28 (2026-12-07)
 
-- Geen crash meer als je tijdens een opname een Bluetooth-headset verbindt.
-- Teams-audio via een Bluetooth-headset heeft de juiste lengte (niet meer 2 tot 3 keer te snel).
+- No more crash when you connect a Bluetooth headset during a recording.
+- Teams audio through a Bluetooth headset has the right length (no longer 2 to 3 times too fast).
 
 ## 0.1.27 (2026-12-07)
 
-- De app neemt de microfoon op die Teams gebruikt, zoals een Bluetooth-headset.
-- Kies zelf een microfoon in Instellingen, of tijdens een opname bij Opgenomen kanalen.
+- The app records the microphone that Teams uses, such as a Bluetooth headset.
+- Choose a microphone yourself in Settings, or during a recording under Recorded channels.
 
 ## 0.1.26 (2026-12-07)
 
-- Microfoon die niet start (Bluetooth-headset) wordt opnieuw geprobeerd.
-- Deelnemers van een ad-hoc call staan er al voor het transcript.
+- A microphone that does not start (Bluetooth headset) is tried again.
+- Participants of an ad-hoc call are listed before the transcript.
 
 ## 0.1.25 (2026-12-07)
 
-- Opname loopt door als je tijdens een call naar een headset wisselt. Lukt dat niet, dan krijg je een melding.
+- The recording continues if you switch to a headset during a call. If that fails, you get a notification.
 
 ## 0.1.24 (2026-12-07)
 
-- Controle op updates werkt ook als de GitHub-API-limiet bereikt is.
+- The update check also works when the GitHub API limit is reached.
 
 ## 0.1.23 (2026-12-07)
 
-- Teams-audio speelt niet meer versneld af na een wissel naar een Bluetooth-headset.
-- Tijdens een opname zie je per kanaal het apparaat en een niveaubalk.
-- Werkbalk zoals in Notities: tabbladen in het midden, zoeken rechts.
-- Meeting verwijderen via rechtsklik in de lijst.
-- Controleer op updates vanuit het menu.
-- Samenvatting en transcript hebben dezelfde lettergrootte.
+- Teams audio no longer plays too fast after switching to a Bluetooth headset.
+- During a recording you see the device and a level bar per channel.
+- Toolbar like in Notes: tabs in the middle, search on the right.
+- Delete a meeting with a right-click in the list.
+- Check for updates from the menu.
+- Summary and transcript have the same font size.
 
 ## 0.1.22 (2026-12-07)
 
-- Microfoon blijft opnemen als je tijdens een gesprek van apparaat wisselt (headset, AirPods).
+- The microphone keeps recording if you switch devices during a conversation (headset, AirPods).
 
 ## 0.1.21 (2026-12-07)
 

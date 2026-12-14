@@ -10,4 +10,4 @@ awk -v v="$VERSION" '
   END { if (!found) exit 1 }
 ' CHANGELOG.md || { echo "CHANGELOG.md has no entry for $VERSION" >&2; exit 1; }
 echo
-echo "Alle wijzigingen: [CHANGELOG.md](https://github.com/soudmaijer/teams-recorder/blob/main/CHANGELOG.md)"
+echo "All changes: [CHANGELOG.md](https://github.com/soudmaijer/teams-recorder/blob/main/CHANGELOG.md)"
