@@ -96,6 +96,17 @@ final class SummaryService: ObservableObject {
         return false
     }
 
+    /// Summarizes a recording whose automatic transcript was just saved, when that setting is on.
+    func summarizeAutomatically(_ recording: Recording) {
+        guard AutoProcessing().summarizes else { return }
+        guard let choice = defaultChoice else {
+            status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "Automatisch samenvatten kan niet: kies een standaardmodel."))))
+            return
+        }
+        let language = SummaryLanguage.Choice.automatic.resolve(tracks: transcriptTracks(of: recording), appLanguage: AppLanguage.current)
+        summarize(recording, using: choice, language: language)
+    }
+
     func summarize(_ recording: Recording, using choice: EngineChoice, language: String, focus: String? = nil) {
         if case .running = status[recording.id] { return }
         guard let transcript = store.loadTranscript(for: recording) else {

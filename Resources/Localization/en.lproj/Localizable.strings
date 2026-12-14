@@ -501,3 +501,13 @@
 "Maak ruimte vrij en probeer het opnieuw." = "Free up space and try again.";
 "Geen toegang tot de map of het bestand" = "No access to the folder or file";
 "Controleer de rechten van de map in Finder." = "Check the folder permissions in Finder.";
+"Na de opname" = "After recording";
+"Automatisch transcriberen" = "Transcribe automatically";
+"Automatisch samenvatten" = "Summarize automatically";
+"geen standaardmodel" = "no default model";
+"Transcriberen met %@." = "Transcribes with %@.";
+"Samenvatten met %@, op deze Mac." = "Summarizes with %@, on this Mac.";
+"Samenvatten met %@: de transcripttekst gaat naar deze provider." = "Summarizes with %@: the transcript text goes to this provider.";
+"Kies een standaardmodel voor samenvattingen." = "Choose a default model for summaries.";
+"Automatisch transcriberen kan niet: kies een standaardmodel." = "Cannot transcribe automatically: choose a default model.";
+"Automatisch samenvatten kan niet: kies een standaardmodel." = "Cannot summarize automatically: choose a default model.";

@@ -35,7 +35,10 @@ final class TranscriptionService: ObservableObject {
         let language: TranscriptionLanguage
         let choice: EngineChoice
         let speakerThreshold: Double
+        let automatic: Bool
     }
+    /// Called after a transcript that was started automatically is saved.
+    var onAutomaticTranscript: ((Recording) -> Void)?
     private var isWorking = false
     private var subscriptions: Set<AnyCancellable> = []
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
@@ -90,12 +93,23 @@ final class TranscriptionService: ObservableObject {
         EngineChoices.resolve(settings.transcription.defaultChoice, in: choices)
     }
 
+    /// Transcribes a just-saved recording with the default model, when that setting is on.
+    func transcribeAutomatically(_ recording: Recording) {
+        guard AutoProcessing().transcribes else { return }
+        guard let choice = defaultChoice else {
+            status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .transcription, title: String(localized: "Automatisch transcriberen kan niet: kies een standaardmodel."))))
+            return
+        }
+        enqueue(recording, language: .automatic, using: choice, automatic: true)
+    }
+
     /// - Parameter speakerThreshold: how easily voices merge into one speaker for this meeting; nil uses the setting.
-    func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice, speakerThreshold: Double? = nil) {
+    /// - Parameter automatic: started without a click, after the recording was saved.
+    func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice, speakerThreshold: Double? = nil, automatic: Bool = false) {
         guard status[recording.id].map({ if case .running = $0 { true } else { false } }) != true else { return }
         status[recording.id] = .running(TranscriptionProgress())
         queue.append(QueuedTranscription(recording: recording, language: language, choice: choice,
-                                         speakerThreshold: speakerThreshold ?? settings.transcription.speakerMergeThreshold))
+                                         speakerThreshold: speakerThreshold ?? settings.transcription.speakerMergeThreshold, automatic: automatic))
         Task { await processQueue() }
     }
 
@@ -104,12 +118,14 @@ final class TranscriptionService: ObservableObject {
         isWorking = true
         while !queue.isEmpty {
             let next = queue.removeFirst()
-            await transcribe(next.recording, language: next.language, choice: next.choice, speakerThreshold: next.speakerThreshold)
+            let saved = await transcribe(next.recording, language: next.language, choice: next.choice, speakerThreshold: next.speakerThreshold)
+            if saved && next.automatic { onAutomaticTranscript?(next.recording) }
         }
         isWorking = false
     }
 
-    private func transcribe(_ recording: Recording, language: TranscriptionLanguage, choice: EngineChoice, speakerThreshold: Double) async {
+    /// - Returns: whether the transcript was saved.
+    private func transcribe(_ recording: Recording, language: TranscriptionLanguage, choice: EngineChoice, speakerThreshold: Double) async -> Bool {
         let workDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("TeamsRecorder-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: workDirectory) }
 
@@ -156,9 +172,11 @@ final class TranscriptionService: ObservableObject {
             status[recording.id] = nil
             revision += 1
             logger.info("Transcript saved with \(transcript.segments.count) segments")
+            return true
         } catch {
             logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
             status[recording.id] = .failed(ErrorLog.shared.record(error, area: .transcription))
+            return false
         }
     }
 

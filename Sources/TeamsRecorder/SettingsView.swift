@@ -11,6 +11,8 @@ struct SettingsView: View {
     @StateObject private var launchAtLogin = LaunchAtLogin()
     @ObservedObject var graphAccount: GraphAccount
     @AppStorage(MicrophonePreference.echoCancellationKey) private var echoCancellation = true
+    @AppStorage(AutoProcessing.transcribeKey) private var autoTranscribe = false
+    @AppStorage(AutoProcessing.summarizeKey) private var autoSummarize = false
 
     var body: some View {
         TabView {
@@ -45,6 +47,14 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            Section("Na de opname") {
+                Toggle("Automatisch transcriberen", isOn: $autoTranscribe)
+                Toggle("Automatisch samenvatten", isOn: $autoSummarize)
+                    .disabled(!autoTranscribe)
+                Text(autoProcessingNote)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             PermissionsSection()
             Section("Updates") {
                 Toggle("Automatisch bijwerken", isOn: $updater.automaticallyUpdate)
@@ -52,6 +62,21 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    /// Which default models run, and where the transcript goes for a summary with a provider.
+    private var autoProcessingNote: String {
+        let transcriptionModel = transcription.defaultChoice.map { EngineChoices.label(for: $0, providers: settings.providers) } ?? String(localized: "geen standaardmodel")
+        var note = String(localized: "Transcriberen met \(transcriptionModel).")
+        if autoTranscribe && autoSummarize, let choice = summaries.defaultChoice {
+            let model = EngineChoices.label(for: choice, providers: settings.providers)
+            note += " " + (choice.isLocal
+                ? String(localized: "Samenvatten met \(model), op deze Mac.")
+                : String(localized: "Samenvatten met \(model): de transcripttekst gaat naar deze provider."))
+        } else if autoTranscribe && autoSummarize {
+            note += " " + String(localized: "Kies een standaardmodel voor samenvattingen.")
+        }
+        return note
     }
 
     /// Internal so the README screenshot can show this tab: off screen the tab bar is not drawn.

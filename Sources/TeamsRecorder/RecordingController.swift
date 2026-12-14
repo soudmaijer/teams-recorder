@@ -297,6 +297,9 @@ final class RecordingController: ObservableObject {
         refreshRecordings()
     }
 
+    /// Called once the audio of a finished recording is trimmed and ready to transcribe.
+    var onRecordingSaved: ((Recording) -> Void)?
+
     private func stopAudio() {
         tapRecorder?.stop()
         muteWatcher?.stop()
@@ -316,7 +319,11 @@ final class RecordingController: ObservableObject {
         save(recording)
         logger.info("Call ended, saved \(recording.id)")
         let audioFiles = recording.audioFiles
-        Task.detached(priority: .utility) { AudioTrimmer.trim(audioFiles) }
+        let onSaved = onRecordingSaved
+        Task.detached(priority: .utility) {
+            AudioTrimmer.trim(audioFiles)
+            await MainActor.run { onSaved?(recording) }
+        }
         Notifier.show(String(localized: "Opname opgeslagen"), "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
         activeRecording = nil
         refreshRecordings()

@@ -32,8 +32,12 @@ struct TeamsRecorderApp: App {
         _upcoming = StateObject(wrappedValue: UpcomingMeetingsStore(graphAccount: graphAccount))
         _settings = StateObject(wrappedValue: settings)
         _models = StateObject(wrappedValue: models)
-        _transcription = StateObject(wrappedValue: TranscriptionService(store: store, settings: settings, models: models))
-        _summaries = StateObject(wrappedValue: SummaryService(store: store, settings: settings, models: models))
+        let transcription = TranscriptionService(store: store, settings: settings, models: models)
+        let summaries = SummaryService(store: store, settings: settings, models: models)
+        controller.onRecordingSaved = { [weak transcription] in transcription?.transcribeAutomatically($0) }
+        transcription.onAutomaticTranscript = { [weak summaries] in summaries?.summarizeAutomatically($0) }
+        _transcription = StateObject(wrappedValue: transcription)
+        _summaries = StateObject(wrappedValue: summaries)
     }
 
     var body: some Scene {

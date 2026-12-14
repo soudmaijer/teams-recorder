@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.4 (2026-12-14)
+
+- Automatic transcript and summary after a recording (Settings › General › After recording). Both are off by default and use the default models.
+
 ## 0.9.3 (2026-12-14)
 
 - Errors in recording, updates, the calendar, the connection test, launch at login, audio settings and model downloads now show a short, clear message with a fix, and go to the Foutlog.

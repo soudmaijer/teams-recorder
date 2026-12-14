@@ -501,3 +501,13 @@
 "Maak ruimte vrij en probeer het opnieuw." = "Maak ruimte vrij en probeer het opnieuw.";
 "Geen toegang tot de map of het bestand" = "Geen toegang tot de map of het bestand";
 "Controleer de rechten van de map in Finder." = "Controleer de rechten van de map in Finder.";
+"Na de opname" = "Na de opname";
+"Automatisch transcriberen" = "Automatisch transcriberen";
+"Automatisch samenvatten" = "Automatisch samenvatten";
+"geen standaardmodel" = "geen standaardmodel";
+"Transcriberen met %@." = "Transcriberen met %@.";
+"Samenvatten met %@, op deze Mac." = "Samenvatten met %@, op deze Mac.";
+"Samenvatten met %@: de transcripttekst gaat naar deze provider." = "Samenvatten met %@: de transcripttekst gaat naar deze provider.";
+"Kies een standaardmodel voor samenvattingen." = "Kies een standaardmodel voor samenvattingen.";
+"Automatisch transcriberen kan niet: kies een standaardmodel." = "Automatisch transcriberen kan niet: kies een standaardmodel.";
+"Automatisch samenvatten kan niet: kies een standaardmodel." = "Automatisch samenvatten kan niet: kies een standaardmodel.";
