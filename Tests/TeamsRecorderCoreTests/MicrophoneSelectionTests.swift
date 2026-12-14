@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import TeamsRecorderCore
 
@@ -43,5 +44,14 @@ struct MicrophoneSelectionTests {
     @Test func usesTheMacInputWhenTeamsRecordsNothing() {
         let idleHeadset = InputDevice(uid: "bose", name: "Bose QC", isUsedByTeams: false)
         #expect(MicrophoneSelection.choose(devices: [idleHeadset, builtIn], preferredUID: nil, currentUID: nil, defaultUID: "builtin") == "builtin")
+    }
+}
+
+struct EchoCancellationPreferenceTests {
+    @Test func isOnByDefaultAndFollowsTheSetting() throws {
+        let defaults = try #require(UserDefaults(suiteName: "echo-test-\(UUID().uuidString)"))
+        #expect(MicrophonePreference(defaults: defaults).echoCancellation)
+        defaults.set(false, forKey: MicrophonePreference.echoCancellationKey)
+        #expect(!MicrophonePreference(defaults: defaults).echoCancellation)
     }
 }

@@ -488,3 +488,5 @@
 "Wis" = "Clear";
 "Er zijn geen fouten gelogd. Gaat er iets mis bij opnemen, transcriberen of samenvatten, dan staat het hier." = "No errors have been logged. When something goes wrong while recording, transcribing or summarizing, it shows up here.";
 "De log bewaart de laatste 200 fouten, zonder meetingtitels, namen, transcripttekst of sleutels." = "The log keeps the last 200 errors, without meeting titles, names, transcript text or keys.";
+"Echo-onderdrukking" = "Echo cancellation";
+"Haalt het geluid van je speakers uit de microfoon. Zet uit als je microfoon vreemd klinkt." = "Removes the sound of your speakers from the microphone. Turn it off if your microphone sounds odd.";

@@ -10,6 +10,7 @@ struct SettingsView: View {
     @ObservedObject var summaries: SummaryService
     @StateObject private var launchAtLogin = LaunchAtLogin()
     @ObservedObject var graphAccount: GraphAccount
+    @AppStorage(MicrophonePreference.echoCancellationKey) private var echoCancellation = true
 
     var body: some View {
         TabView {
@@ -39,6 +40,10 @@ struct SettingsView: View {
             }
             Section("Opnemen") {
                 MicrophonePicker()
+                Toggle("Echo-onderdrukking", isOn: $echoCancellation)
+                Text("Haalt het geluid van je speakers uit de microfoon. Zet uit als je microfoon vreemd klinkt.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             PermissionsSection()
             Section("Updates") {

@@ -88,11 +88,12 @@ public struct RawSegment: Equatable {
 public enum TranscriptMerger {
     /// Combines the segments of both tracks into one conversation, ordered by start time.
     /// Empty segments, whisper's non-speech markers like "[BLANK_AUDIO]" and known hallucinations are dropped.
+    /// Your segments that echo theirs (the microphone picked up the speakers) are dropped, see `EchoFilter`.
     /// `otherSpeakers` numbers the segments of `others` when several other participants were recognized.
     public static func merge(others: [RawSegment], me: [RawSegment], otherSpeakers: [Int?] = []) -> [TranscriptSegment] {
         let numbers = otherSpeakers.count == others.count ? otherSpeakers : Array(repeating: nil, count: others.count)
         let tagged = zip(others, numbers).map { ($0, Speaker.others, $1) } + me.map { ($0, Speaker.me, nil as Int?) }
-        return tagged
+        let merged = tagged
             .map { segment, speaker, number in
                 TranscriptSegment(
                     speaker: speaker,
@@ -104,6 +105,7 @@ public enum TranscriptMerger {
             }
             .filter { !$0.text.isEmpty && !isNonSpeechMarker($0.text) && !isKnownHallucination($0.text) }
             .sorted { $0.start < $1.start }
+        return EchoFilter.withoutEcho(merged)
     }
 
     /// Whisper learned these from subtitle credits and video endings, and writes them during silence.

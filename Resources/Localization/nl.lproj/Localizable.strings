@@ -488,3 +488,5 @@
 "Wis" = "Wis";
 "Er zijn geen fouten gelogd. Gaat er iets mis bij opnemen, transcriberen of samenvatten, dan staat het hier." = "Er zijn geen fouten gelogd. Gaat er iets mis bij opnemen, transcriberen of samenvatten, dan staat het hier.";
 "De log bewaart de laatste 200 fouten, zonder meetingtitels, namen, transcripttekst of sleutels." = "De log bewaart de laatste 200 fouten, zonder meetingtitels, namen, transcripttekst of sleutels.";
+"Echo-onderdrukking" = "Echo-onderdrukking";
+"Haalt het geluid van je speakers uit de microfoon. Zet uit als je microfoon vreemd klinkt." = "Haalt het geluid van je speakers uit de microfoon. Zet uit als je microfoon vreemd klinkt.";

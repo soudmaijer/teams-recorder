@@ -23,6 +23,8 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private var retiredEngines: [AVAudioEngine] = []
     private var file: ContinuousAudioFile?
     private var currentUID: String?
+    /// Whether the current engine runs Apple's voice processing, which takes the speaker sound out of the microphone.
+    private var voiceProcessing = false
     private var configurationObserver: NSObjectProtocol?
     private var choiceObserver: NSObjectProtocol?
     private var switchCheck: DispatchSourceTimer?
@@ -44,8 +46,8 @@ final class MicrophoneRecorder: @unchecked Sendable {
     func start(outputURL: URL) throws {
         let onUpdate = self.onUpdate
         let format = queue.sync { () -> AVAudioFormat in
-            selectDevice()
-            return engine.inputNode.inputFormat(forBus: 0)
+            prepareEngine(echoCancellation: MicrophonePreference().echoCancellation)
+            return tapFormat()
         }
         let file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "microphone", onLevel: { onUpdate(.level($0)) })
         self.file = file
@@ -58,7 +60,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
         )
         self.recovery = recovery
         do {
-            try queue.sync { try startEngine() }
+            try queue.sync { try startEngineFallingBack() }
         } catch {
             // A Bluetooth headset is often not ready yet while Teams switches it to call mode.
             logger.error("Microphone did not start, trying again: \(error.localizedDescription, privacy: .public)")
@@ -89,8 +91,51 @@ final class MicrophoneRecorder: @unchecked Sendable {
 
     // MARK: - Choosing the device
 
+    /// Turns on echo cancellation when asked, then points the engine at the chosen device.
+    /// When the device cannot be chosen with voice processing on, it records that device without it.
+    /// Runs on the queue, before the engine starts.
+    private func prepareEngine(echoCancellation: Bool) {
+        voiceProcessing = echoCancellation && enableVoiceProcessing()
+        if !selectDevice() && voiceProcessing {
+            disableVoiceProcessing()
+            logger.notice("Echo cancellation off: the microphone could not be chosen with it")
+            selectDevice()
+        }
+    }
+
+    /// Voice processing changes the format the input node delivers (often mono, at another rate).
+    private func tapFormat() -> AVAudioFormat {
+        voiceProcessing ? engine.inputNode.outputFormat(forBus: 0) : engine.inputNode.inputFormat(forBus: 0)
+    }
+
+    /// Runs on the queue, while the engine is stopped. Returns whether voice processing is on.
+    private func enableVoiceProcessing() -> Bool {
+        let input = engine.inputNode
+        do {
+            try input.setVoiceProcessingEnabled(true)
+        } catch {
+            logger.notice("Echo cancellation off: voice processing could not be enabled")
+            return false
+        }
+        // Voice processing turns other audio down by default, which would make the call itself quieter.
+        input.voiceProcessingOtherAudioDuckingConfiguration = AVAudioVoiceProcessingOtherAudioDuckingConfiguration(
+            enableAdvancedDucking: false,
+            duckingLevel: .min
+        )
+        logger.notice("Echo cancellation on")
+        return true
+    }
+
+    /// Runs on the queue, while the engine is stopped.
+    private func disableVoiceProcessing() {
+        try? engine.inputNode.setVoiceProcessingEnabled(false)
+        voiceProcessing = false
+    }
+
     /// Points the engine at the chosen device. Runs on the queue, before the engine starts.
-    private func selectDevice() {
+    /// Returns false when the device could not be chosen.
+    @discardableResult
+    private func selectDevice() -> Bool {
         let devices = AudioDevices.inputDevices()
         let uid = MicrophoneSelection.choose(
             devices: devices.map(\.device),
@@ -98,15 +143,16 @@ final class MicrophoneRecorder: @unchecked Sendable {
             currentUID: currentUID,
             defaultUID: AudioDevices.defaultInputUID()
         )
-        guard let uid, let entry = devices.first(where: { $0.device.uid == uid }), let unit = engine.inputNode.audioUnit else { return }
+        guard let uid, let entry = devices.first(where: { $0.device.uid == uid }), let unit = engine.inputNode.audioUnit else { return true }
         var deviceID = entry.id
         let status = AudioUnitSetProperty(unit, kAudioOutputUnitProperty_CurrentDevice, kAudioUnitScope_Global, 0, &deviceID, UInt32(MemoryLayout<AudioObjectID>.size))
         if status == noErr {
             currentUID = uid
             logger.notice("Recording microphone \(entry.device.name, privacy: .public)")
-        } else {
-            logger.error("Could not choose microphone \(entry.device.name, privacy: .public) (OSStatus \(status))")
+            return true
         }
+        logger.error("Could not choose microphone \(entry.device.name, privacy: .public) (OSStatus \(status))")
+        return false
     }
 
     /// Whether the device the recording should use differs from the one it uses. Runs on the queue.
@@ -178,7 +224,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
         // previous device (16 kHz from a headset while the MacBook microphone runs at 48 kHz), and a tap
         // in that format fails. A device that just disappeared reports 0 Hz or 0 channels: throwing lets
         // the recovery retry once the device has settled.
-        let format = input.inputFormat(forBus: 0)
+        let format = tapFormat()
         guard format.sampleRate > 0, format.channelCount > 0 else {
             throw CoreAudioError(status: kAudioHardwareBadDeviceError, operation: "Microfoon starten")
         }
@@ -207,6 +253,23 @@ final class MicrophoneRecorder: @unchecked Sendable {
         try engine.start()
         let name = AudioDevices.inputDevices().first { $0.device.uid == currentUID }?.device.name
         onUpdate(.device(name: name ?? String(localized: "Microfoon"), sampleRate: format.sampleRate))
+    }
+
+    /// Starts the engine; when it does not start with voice processing, starts a new engine without it,
+    /// so echo cancellation never costs the recording. Runs on the queue.
+    private func startEngineFallingBack() throws {
+        do {
+            try startEngine()
+        } catch where voiceProcessing {
+            logger.notice("Echo cancellation off: the microphone did not start with it")
+            stopEngine()
+            retiredEngines.append(engine)
+            engine = AVAudioEngine()
+            engineSource += 1
+            prepareEngine(echoCancellation: false)
+            if outgoingEngines.isEmpty { file?.continueWith(format: tapFormat()) }
+            try startEngine()
+        }
     }
 
     /// Choosing the device on a new engine makes macOS report a configuration change. Restarting on
@@ -274,12 +337,12 @@ final class MicrophoneRecorder: @unchecked Sendable {
         }
         engine = AVAudioEngine()
         engineSource += 1
-        selectDevice()
+        prepareEngine(echoCancellation: MicrophonePreference().echoCancellation)
         if outgoingEngines.isEmpty {
-            file.continueWith(format: engine.inputNode.inputFormat(forBus: 0))
+            file.continueWith(format: tapFormat())
         }
         do {
-            try startEngine()
+            try startEngineFallingBack()
         } catch {
             stopEngine()
             throw error

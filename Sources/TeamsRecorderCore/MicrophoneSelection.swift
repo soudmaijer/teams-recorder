@@ -55,4 +55,11 @@ public struct MicrophonePreference {
         let value = defaults.string(forKey: Self.key) ?? ""
         return value.isEmpty ? nil : value
     }
+
+    /// Whether the microphone runs Apple's voice processing, which takes the speaker sound out of it. On by default.
+    public static let echoCancellationKey = "microphoneEchoCancellation"
+
+    public var echoCancellation: Bool {
+        defaults.object(forKey: Self.echoCancellationKey) as? Bool ?? true
+    }
 }
