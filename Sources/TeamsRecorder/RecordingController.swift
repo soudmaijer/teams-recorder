@@ -26,6 +26,7 @@ final class RecordingController: ObservableObject {
     private var meetingResolution: MeetingResolutionState?
     private var stateMachine = CallStateMachine(endGracePeriod: 10)
     private var pollTimer: Timer?
+    private var pollGate = PollGate()
     private var tapRecorder: TeamsAudioTapRecorder?
     private var microphoneRecorder: MicrophoneRecorder?
     private var muteWatcher: TeamsMuteWatcher?
@@ -130,12 +131,34 @@ final class RecordingController: ObservableObject {
         updateList(with: changed)
     }
 
+    /// Reads Core Audio and the Teams window off the main thread, then feeds the state machine here.
+    /// A tick is skipped while the previous read still runs, so the state machine sees the readings in order.
     private func poll() {
-        let event = stateMachine.update(teamsUsesMicrophone: TeamsAudioProcesses.teamsUsesMicrophone(), at: Date())
+        guard pollGate.tryStart() else { return }
+        let request = teamsReadRequest()
+        Task {
+            let reading = await Task.detached(priority: .userInitiated) { TeamsReading.read(request) }.value
+            handle(reading)
+            pollGate.finish()
+        }
+    }
+
+    /// The window is read only while the running recording still waits for its meeting or its title.
+    private func teamsReadRequest() -> TeamsReadRequest {
+        guard let metadata = activeRecording?.metadata else {
+            return TeamsReadRequest(windowTitles: false, participantNames: false)
+        }
+        let needsTitle = metadata.isAdHoc && metadata.title == nil
+        return TeamsReadRequest(windowTitles: meetingResolution != nil || needsTitle,
+                                participantNames: meetingResolution == nil && needsTitle && metadata.invitees.isEmpty)
+    }
+
+    private func handle(_ reading: TeamsReading) {
+        let event = stateMachine.update(teamsUsesMicrophone: reading.usesMicrophone, at: reading.readAt)
         switch event {
         case .callStarted: startRecording()
         case .callEnded: stopRecording()
-        case nil: resolveMeetingOrFillTitle()
+        case nil: resolveMeetingOrFillTitle(reading)
         }
         let callWithoutRecording = stateMachine.isInCall && activeRecording == nil
         // @Published fires on every assignment, so only assign a changed value.
@@ -192,19 +215,20 @@ final class RecordingController: ObservableObject {
         }
     }
 
-    private func resolveMeetingOrFillTitle() {
+    private func resolveMeetingOrFillTitle(_ reading: TeamsReading) {
         if meetingResolution != nil {
-            resolveMeeting()
+            resolveMeeting(reading)
         } else {
-            fillTitleFromTeamsWindow()
+            fillTitleFromTeamsWindow(reading)
         }
     }
 
     /// Links the recording to its meeting once enough is known: Outlook first, then the macOS calendar,
     /// both checked against the Teams title; otherwise it stays ad-hoc and takes its title from Teams.
-    private func resolveMeeting() {
-        guard var recording = activeRecording, let state = meetingResolution else { return }
-        let teamsTitle = TeamsWindowReader.meetingTitle()
+    private func resolveMeeting(_ reading: TeamsReading) {
+        // No window titles: the recording started after this reading was asked for. The next tick reads them.
+        guard var recording = activeRecording, let state = meetingResolution, let windowTitles = reading.windowTitles else { return }
+        let teamsTitle = TeamsWindowTitle.meetingTitle(from: windowTitles)
         let outcome = MeetingResolver.resolve(outlook: state.outlook, macCalendar: state.macCalendar,
                                               callStart: recording.metadata.startedAt, teamsTitle: teamsTitle, now: Date())
         switch outcome {
@@ -213,7 +237,7 @@ final class RecordingController: ObservableObject {
         case .adHoc:
             meetingResolution = nil
             logger.info("No calendar meeting matches, treating this as an ad-hoc call")
-            fillTitleFromTeamsWindow()
+            fillTitleFromTeamsWindow(reading)
         case let .meeting(meeting, source):
             meetingResolution = nil
             // A title typed while waiting stays.
@@ -231,16 +255,19 @@ final class RecordingController: ObservableObject {
     }
 
     /// Ad-hoc calls have no calendar meeting: take the title from the Teams meeting window instead.
-    private func fillTitleFromTeamsWindow() {
-        guard var recording = activeRecording, recording.metadata.isAdHoc, recording.metadata.title == nil else { return }
-        let windowTitles = TeamsWindowReader.windowTitles()
-        guard let title = TeamsWindowTitle.meetingTitle(from: windowTitles) else { return }
+    /// Waits a tick when the reading lacks the window titles or the participant names it needs.
+    private func fillTitleFromTeamsWindow(_ reading: TeamsReading) {
+        guard var recording = activeRecording, recording.metadata.isAdHoc, recording.metadata.title == nil,
+              let windowTitles = reading.windowTitles,
+              let title = TeamsWindowTitle.meetingTitle(from: windowTitles)
+        else { return }
+        let names = reading.participantNames
+        if recording.metadata.invitees.isEmpty && names == nil { return }
         logger.info("Title from Teams window '\(title, privacy: .private)'")
         recording.metadata.title = title
         recording.metadata.callTitle = title
         // No calendar match, so take the attendees from the Teams video tiles when the call has others.
-        if recording.metadata.invitees.isEmpty {
-            let names = TeamsWindowReader.participantNames()
+        if recording.metadata.invitees.isEmpty, let names {
             if !names.isEmpty {
                 recording.metadata.invitees = names.map { Participant(name: $0) }
                 logger.info("Participants from Teams window: \(names.count, privacy: .public)")
