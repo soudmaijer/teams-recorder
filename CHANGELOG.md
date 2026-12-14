@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.8.5 (2026-12-14)
+
+- Providers: the API choice has a new option, Automatic. It decides by the base URL first (for example `/anthropic`), then by the model (`claude-…` means Anthropic), and otherwise uses OpenAI-compatible. New providers start on Automatic; a chosen API always wins.
+
 ## 0.8.4 (2026-12-14)
 
 - Summary: headings are written in the language of the summary, also with Claude models.
