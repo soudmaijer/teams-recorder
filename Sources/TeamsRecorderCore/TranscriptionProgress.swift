@@ -58,4 +58,9 @@ public enum WhisperProgress {
         else { return nil }
         return Double(percent) / 100
     }
+
+    /// whisper-cli writes "main: processing '<file>' (…)" to stderr when it starts each file.
+    public static func startsFile(line: String) -> Bool {
+        line.hasPrefix("main: processing '")
+    }
 }
