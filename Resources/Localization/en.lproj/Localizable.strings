@@ -451,3 +451,4 @@
 "Automatisch (%@)" = "Automatic (%@)";
 "OpenAI-compatibel" = "OpenAI-compatible";
 "Gedempt in Teams: microfoon wordt niet opgenomen" = "Muted in Teams: the microphone is not recorded";
+"Dempstatus onbekend: microfoon wordt gewoon opgenomen" = "Mute state unknown: the microphone is recorded as usual";

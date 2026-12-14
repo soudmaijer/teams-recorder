@@ -27,6 +27,7 @@ paths:
 - Languages are shown once per transcript, not per speaker.
 - The audio player sits below the scroll area in a `VStack(spacing: 0)`, never as an overlay or safe-area inset over content.
 - While the own Teams tile says "Gedempt"/"Muted" (read each second), the microphone track records silence (same length, so tracks stay aligned) and the Microfoon row in "Opgenomen kanalen" shows "Gedempt in Teams: microfoon wordt niet opgenomen" in orange. Unknown mute state records normally.
+- The mute state comes from the button with AXDOMIdentifier "microphone-button" (its text in `TeamsMuteLabels`: nl, en, de, fr, es; de/fr/es not verified live), with the own tile as fallback. A button whose text matches no language shows "Dempstatus onbekend: microfoon wordt gewoon opgenomen" and records normally. Never log or show label text or names.
 
 ## Sidebar
 - "Aankomend" (today's meetings that have not ended) sits above the recordings and hides while searching.

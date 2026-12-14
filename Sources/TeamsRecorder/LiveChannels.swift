@@ -1,4 +1,5 @@
 import Foundation
+import TeamsRecorderCore
 
 /// What a channel of a running recording is doing: which device, and how loud.
 struct ChannelState: Equatable {
@@ -6,15 +7,15 @@ struct ChannelState: Equatable {
     var sampleRate: Double?
     /// 0 (silence) to 1 (full scale).
     var level: Float = 0
-    /// The user is muted in Teams, so this channel records silence.
-    var isMutedInTeams = false
+    /// The user's mute state in Teams. While muted, this channel records silence.
+    var teamsMute = TeamsMuteState.unknown
 }
 
 /// A message from a recorder about its channel. Sent from audio threads.
 enum ChannelUpdate: Sendable {
     case device(name: String, sampleRate: Double)
     case level(Float)
-    case mutedInTeams(Bool)
+    case muteState(TeamsMuteState)
 }
 
 /// The channels of the running recording, for the meters in the detail view.
@@ -39,8 +40,8 @@ final class LiveChannels: ObservableObject {
                     self[keyPath: keyPath].sampleRate = sampleRate
                 case let .level(level):
                     self[keyPath: keyPath].level = level
-                case let .mutedInTeams(muted):
-                    self[keyPath: keyPath].isMutedInTeams = muted
+                case let .muteState(state):
+                    self[keyPath: keyPath].teamsMute = state
                 }
             }
         }

@@ -1,4 +1,5 @@
 import SwiftUI
+import TeamsRecorderCore
 
 /// Shows what a running recording records: per channel the device and a level meter.
 struct LiveChannelsSection: View {
@@ -30,10 +31,17 @@ private struct ChannelRow: View {
                 Text(device)
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                if state.isMutedInTeams {
+                switch state.teamsMute {
+                case .muted:
                     Text("Gedempt in Teams: microfoon wordt niet opgenomen")
                         .font(.caption)
                         .foregroundStyle(.orange)
+                case .unrecognisedLabel:
+                    Text("Dempstatus onbekend: microfoon wordt gewoon opgenomen")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                case .unmuted, .unknown:
+                    EmptyView()
                 }
             }
         }

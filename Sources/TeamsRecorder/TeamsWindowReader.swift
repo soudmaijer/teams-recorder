@@ -58,9 +58,41 @@ enum TeamsWindowReader {
         return TeamsParticipants.otherNames(fromTileLabels: labels)
     }
 
-    /// Whether the user is muted in Teams, read from the own video tile. Nil when unknown.
-    static func selfMuteState() -> Bool? {
-        TeamsParticipants.selfMuteState(fromTileLabels: tileLabels())
+    /// The user's mute state in Teams: read from the mute button, with the own video tile as fallback.
+    static func muteState() -> TeamsMuteState {
+        TeamsMuteState.resolve(buttonLabel: microphoneButtonLabel(), tileLabels: tileLabels)
+    }
+
+    /// The description of the mute button, found by its language independent DOM identifier.
+    private static func microphoneButtonLabel() -> String? {
+        guard AXIsProcessTrusted(),
+              let teams = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
+        else { return nil }
+        var budget = 20_000
+        return findMicrophoneButtonLabel(in: AXUIElementCreateApplication(teams.processIdentifier), budget: &budget, depth: 0)
+    }
+
+    /// Walks the accessibility tree and stops at the first element with identifier "microphone-button".
+    private static func findMicrophoneButtonLabel(in element: AXUIElement, budget: inout Int, depth: Int) -> String? {
+        guard budget > 0, depth < 60 else { return nil }
+        budget -= 1
+
+        var identifier: CFTypeRef?
+        AXUIElementCopyAttributeValue(element, "AXDOMIdentifier" as CFString, &identifier)
+        if identifier as? String == "microphone-button" {
+            var description: CFTypeRef?
+            AXUIElementCopyAttributeValue(element, kAXDescriptionAttribute as CFString, &description)
+            return description as? String ?? ""
+        }
+
+        var children: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success,
+              let list = children as? [AXUIElement]
+        else { return nil }
+        for child in list {
+            if let label = findMicrophoneButtonLabel(in: child, budget: &budget, depth: depth + 1) { return label }
+        }
+        return nil
     }
 
     /// The accessibility descriptions of the Teams video tiles.

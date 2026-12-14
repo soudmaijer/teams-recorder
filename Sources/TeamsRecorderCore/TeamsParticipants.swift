@@ -8,18 +8,16 @@ import Foundation
 /// person's name, then status phrases. Only the name is kept.
 public enum TeamsParticipants {
     /// Field prefixes that mark a tile label (lowercased), in the app's languages.
-    private static let tilePrefixes = [
-        "video over mezelf", "video van mezelf", "video about myself",
+    private static let tilePrefixes = TeamsMuteLabels.allSelfMarkers + [
         "video over ", "video van ", "video about ", "video of ",
     ]
 
     /// Status/role fields that are never a person's name (lowercased).
-    private static let statusPhrases: Set<String> = [
-        "niet gedempt", "gedempt", "muted", "unmuted",
+    private static let statusPhrases: Set<String> = Set(TeamsMuteLabels.allTileStatusFields).union([
         "video is ingeschakeld", "video is uitgeschakeld", "video is on", "video is off",
         "frame vullen", "fill frame", "heeft contextmenu", "has context menu",
         "heeft controle over productiehulpprogramma's", "opsteken", "hand raised",
-    ]
+    ])
 
     /// The names on the tiles, deduplicated, order preserved.
     public static func names(fromTileLabels labels: [String]) -> [String] {
@@ -31,27 +29,14 @@ public enum TeamsParticipants {
     public static func selfName(fromTileLabels labels: [String]) -> String? {
         for label in labels {
             let first = label.components(separatedBy: ", ").first?.lowercased() ?? ""
-            let selfMarkers = ["video over mezelf", "video van mezelf", "video about myself"]
-            if selfMarkers.contains(where: first.hasPrefix) { return name(fromTileLabel: label) }
+            if TeamsMuteLabels.allSelfMarkers.contains(where: first.hasPrefix) { return name(fromTileLabel: label) }
         }
         return nil
     }
 
-    /// Whether the user is muted in Teams, read from the mute field of the "Video over mezelf" tile.
-    /// True: muted. False: not muted. Nil: no self tile, or the tile has no mute field.
-    /// Fields are compared whole, so "Niet gedempt" never counts as "Gedempt".
+    /// Whether the user is muted in Teams, read from the own tile. See `TeamsMuteLabels`.
     public static func selfMuteState(fromTileLabels labels: [String]) -> Bool? {
-        let selfMarkers = ["video over mezelf", "video van mezelf", "video about myself"]
-        for label in labels {
-            let fields = label.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-            guard let first = fields.first, selfMarkers.contains(where: first.hasPrefix) else { continue }
-            for field in fields {
-                if field == "gedempt" || field == "muted" { return true }
-                if field == "niet gedempt" || field == "unmuted" { return false }
-            }
-            return nil
-        }
-        return nil
+        TeamsMuteLabels.selfMuteState(fromTileLabels: labels)
     }
 
     /// The names of the other people in the call: every tile name except the user's own.
@@ -75,8 +60,7 @@ public enum TeamsParticipants {
     /// The name inside "Video over <naam>" style first fields, excluding the "mezelf" self tile.
     private static func embeddedName(inFirstField field: String) -> String? {
         let lower = field.lowercased()
-        let selfMarkers = ["video over mezelf", "video van mezelf", "video about myself"]
-        if selfMarkers.contains(where: lower.hasPrefix) { return nil }
+        if TeamsMuteLabels.allSelfMarkers.contains(where: lower.hasPrefix) { return nil }
         for prefix in ["Video over ", "Video van ", "Video about ", "Video of "] {
             if field.hasPrefix(prefix) {
                 let name = String(field.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
