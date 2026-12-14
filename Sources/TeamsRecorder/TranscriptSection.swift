@@ -203,11 +203,11 @@ private struct SpeakerNamesDialog: View {
         StartDialog(title: String(localized: "Sprekers benoemen"), startTitle: String(localized: "Bewaren"), canStart: true, onStart: save) {
             LabeledContent("Jij", value: editor.myName)
             if otherSpeakers.isEmpty {
-                TextField(Speaker.others.label, text: $editor.others, prompt: Text(Speaker.others.label))
+                InputField(label: LocalizedStringKey(Speaker.others.label), text: $editor.others, prompt: Text(Speaker.others.label))
             } else {
                 ForEach(otherSpeakers, id: \.self) { number in
                     let label = String(localized: "Spreker \(number)")
-                    TextField(label, text: editor.binding(for: number), prompt: Text(label))
+                    InputField(label: LocalizedStringKey(label), text: editor.binding(for: number), prompt: Text(label))
                 }
             }
             Text("Je eigen naam staat in Instellingen.")

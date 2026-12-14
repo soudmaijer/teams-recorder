@@ -47,7 +47,7 @@ struct ModelListEditor: View {
             }
         }
         HStack {
-            TextField("Model-ID toevoegen", text: $draft.text)
+            InputBox(label: "Model-ID", text: $draft.text, prompt: Text("Model-ID, bijvoorbeeld claude-haiku-5-5"), monospaced: true)
                 .onSubmit(add)
             let remaining = suggestions.filter { !models.contains($0) }
             if !remaining.isEmpty {

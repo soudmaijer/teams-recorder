@@ -61,7 +61,7 @@ struct SettingsView: View {
             }
 
             Section("Sprekers") {
-                TextField("Jouw naam", text: $settings.myName, prompt: Text("Ik"))
+                InputField(label: "Jouw naam", text: $settings.myName, prompt: Text("Ik"))
                 Text("Staat in het transcript en de samenvatting in plaats van \"Ik\".")
                     .font(.caption)
                     .foregroundStyle(.secondary)

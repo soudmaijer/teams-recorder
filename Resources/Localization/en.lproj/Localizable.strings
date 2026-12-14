@@ -446,3 +446,5 @@
 
 "In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest." = "In English, because models follow that most closely. The summary is written in the language you choose.";
 "De API-sleutel wordt geweigerd (fout %lld). Controleer of hij klopt en nog geldig is." = "The API key is refused (error %lld). Check that it is right and still valid.";
+"Model-ID, bijvoorbeeld claude-haiku-5-5" = "Model ID, for example claude-haiku-5-5";
+"Model-ID" = "Model ID";

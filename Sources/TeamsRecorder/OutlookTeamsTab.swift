@@ -17,7 +17,7 @@ struct OutlookTeamsTab: View {
                     ForEach(GraphApp.allCases, id: \.self) { Text(GraphAccount.title($0)).tag($0) }
                 }
                 if account.app == .custom {
-                    TextField("Client ID", text: $account.customClientID, prompt: Text("00000000-0000-0000-0000-000000000000"))
+                    InputField(label: "Client ID", text: $account.customClientID, prompt: Text(verbatim: "00000000-0000-0000-0000-000000000000"), monospaced: true)
                     LabeledContent("Redirect-URI") {
                         HStack {
                             Text(GraphAuthConfig.redirectURI).textSelection(.enabled).font(.body.monospaced())
@@ -48,7 +48,7 @@ struct OutlookTeamsTab: View {
                         .foregroundStyle(.secondary)
                 }
                 if account.tenantMode == .custom {
-                    TextField("Tenant-ID", text: $account.customTenant, prompt: Text("contoso.onmicrosoft.com"))
+                    InputField(label: "Tenant-ID", text: $account.customTenant, prompt: Text(verbatim: "contoso.onmicrosoft.com"), monospaced: true)
                 }
 
                 Picker("Methode", selection: $account.method) {

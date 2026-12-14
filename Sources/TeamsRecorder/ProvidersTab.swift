@@ -13,12 +13,7 @@ struct ProvidersTab: View {
             }
             ForEach($settings.providers) { $provider in
                 Section(provider.name) {
-                    LabeledContent("Naam") {
-                        TextField("Naam", text: $provider.name, prompt: Text("Bijvoorbeeld: OpenRouter"))
-                            .labelsHidden()
-                            .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.leading)
-                    }
+                    InputField(label: "Naam", text: $provider.name, prompt: Text("Bijvoorbeeld: OpenRouter"))
                     LabeledContent("Basis-URL") {
                         TextField("Basis-URL", text: Binding(
                             get: { provider.baseURL },
