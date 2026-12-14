@@ -102,6 +102,11 @@ enum ScreenshotRenderer {
                     size: CGSize(width: 600, height: 300),
                     to: outputDirectory.appendingPathComponent("link-dialog.png")
                 )
+                try render(
+                    SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries, graphAccount: GraphAccount(persistent: false)).summaryTab,
+                    size: CGSize(width: 600, height: 700),
+                    to: outputDirectory.appendingPathComponent("settings-summary.png")
+                )
             }
             try render(MenuMockup(), size: CGSize(width: 600, height: 320), to: outputDirectory.appendingPathComponent("menu.png"))
             try? FileManager.default.removeItem(at: root)

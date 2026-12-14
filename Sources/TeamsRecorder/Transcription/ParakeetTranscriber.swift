@@ -34,6 +34,12 @@ actor ParakeetEngine {
         AsrModels.modelsExist(at: AsrModels.defaultCacheDirectory(for: version), version: version)
     }
 
+    /// The folder of this Parakeet version. Only a folder named after Parakeet: the speaker models next to it stay.
+    static var modelFolder: URL? {
+        let folder = AsrModels.defaultCacheDirectory(for: version)
+        return folder.lastPathComponent.lowercased().hasPrefix("parakeet") ? folder : nil
+    }
+
     static func download() async throws {
         _ = try await AsrModels.download(version: version)
     }

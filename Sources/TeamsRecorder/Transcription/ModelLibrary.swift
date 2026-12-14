@@ -6,6 +6,8 @@ import TeamsRecorderCore
 final class ModelLibrary: ObservableObject {
     @Published private(set) var downloading: Set<String> = []
     @Published private(set) var lastError: String?
+    /// Bumped after a removal, so views check again what is on disk.
+    @Published private(set) var revision = 0
 
     static var directory: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -39,6 +41,76 @@ final class ModelLibrary: ObservableObject {
     }
 
     var isParakeetDownloaded: Bool { ParakeetEngine.isDownloaded }
+
+    // MARK: Removing
+
+    func remove(_ model: LocalWhisperModel) {
+        remove([file(for: model)], name: "Whisper \(model.id)")
+    }
+
+    /// All files of the model; a model in several files also loses its folder.
+    func remove(_ model: LocalChatModel) {
+        var urls = model.localPaths.map { Self.directory.appendingPathComponent($0) }
+        if model.localPaths.count > 1 { urls = [Self.directory.appendingPathComponent(model.id, isDirectory: true)] }
+        remove(urls, name: model.name)
+    }
+
+    func removeParakeet() {
+        guard let folder = ParakeetEngine.modelFolder else {
+            lastError = String(localized: "De map van Parakeet is niet gevonden.")
+            return
+        }
+        remove([folder], name: "Parakeet v3")
+    }
+
+    /// Files and folders in the models folder that belong to no model, with their size.
+    var strayEntries: [(name: String, bytes: Int64)] {
+        _ = revision
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: Self.directory.path)) ?? []
+        return ModelCleanup.strayEntries(in: names).map { ($0, Self.bytes(at: Self.directory.appendingPathComponent($0))) }
+    }
+
+    func removeStray(_ name: String) {
+        // Only a name that is really stray, so no model can be removed this way.
+        guard ModelCleanup.strayEntries(in: [name]) == [name], !name.contains("/") else { return }
+        remove([Self.directory.appendingPathComponent(name)], name: name)
+    }
+
+    /// The size on disk of a downloaded model.
+    func bytes(of model: LocalChatModel) -> Int64 {
+        model.localPaths.reduce(0) { $0 + Self.bytes(at: Self.directory.appendingPathComponent($1)) }
+    }
+
+    func bytes(of model: LocalWhisperModel) -> Int64 { Self.bytes(at: file(for: model)) }
+
+    var parakeetBytes: Int64 { ParakeetEngine.modelFolder.map(Self.bytes) ?? 0 }
+
+    private func remove(_ urls: [URL], name: String) {
+        do {
+            for url in urls where FileManager.default.fileExists(atPath: url.path) {
+                try FileManager.default.removeItem(at: url)
+            }
+            lastError = nil
+        } catch {
+            lastError = String(localized: "Verwijderen van \(name) mislukt: \(error.localizedDescription)")
+        }
+        revision += 1
+    }
+
+    /// A file's size, or the total of a folder.
+    static func bytes(at url: URL) -> Int64 {
+        var isFolder: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { return 0 }
+        guard isFolder.boolValue else {
+            return (try? url.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize).flatMap { $0 }.map(Int64.init) ?? 0
+        }
+        let files = FileManager.default.enumerator(at: url, includingPropertiesForKeys: [.totalFileAllocatedSizeKey])
+        var total: Int64 = 0
+        while let file = files?.nextObject() as? URL {
+            total += Int64((try? file.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize ?? 0) ?? 0)
+        }
+        return total
+    }
 
     func downloadParakeet() {
         let id = LocalTranscriptionAdvisor.parakeetID

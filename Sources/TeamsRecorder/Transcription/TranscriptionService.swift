@@ -7,6 +7,10 @@ import TeamsRecorderCore
 @MainActor
 final class TranscriptionService: ObservableObject {
     /// True while this recording is waiting for or being transcribed.
+    var isBusy: Bool {
+        status.values.contains { if case .running = $0 { true } else { false } }
+    }
+
     func isRunning(_ recording: Recording) -> Bool {
         if case .running = status[recording.id] { true } else { false }
     }

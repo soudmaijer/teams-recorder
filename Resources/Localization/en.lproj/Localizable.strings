@@ -402,3 +402,13 @@
 "Koppel aan agenda: neem titel en deelnemers over van een afspraak" = "Link to calendar: take the title and participants of a meeting";
 
 "Experimenteel: leest een lange meeting in één keer" = "Experimental: reads a long meeting at once";
+
+"Dit is het standaardmodel. Kies eerst een ander standaardmodel." = "This is the default model. Choose another default model first.";
+"Er loopt nu een transcript of samenvatting. Verwijder het model als die klaar is." = "A transcript or summary is running. Remove the model when it is done.";
+"Dit model wordt nu gedownload." = "This model is downloading.";
+"De map van Parakeet is niet gevonden." = "The Parakeet folder was not found.";
+"Verwijderen van %@ mislukt: %@" = "Removing %@ failed: %@";
+"Overige bestanden in de modelmap" = "Other files in the models folder";
+"Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download." = "These files belong to no model, for example an aborted download.";
+"Verwijder %@ van deze Mac (%@)." = "Remove %@ from this Mac (%@).";
+"%@ komt vrij. Je kunt het later opnieuw downloaden." = "%@ will be freed. You can download it again later.";

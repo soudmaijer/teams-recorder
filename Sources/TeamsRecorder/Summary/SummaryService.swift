@@ -52,6 +52,15 @@ final class SummaryService: ObservableObject {
         }
     }
 
+    /// Stops a running built-in model, so its files can be removed.
+    func releaseLocalModel() {
+        llamaServer.stop()
+    }
+
+    var isBusy: Bool {
+        status.values.contains { if case .running = $0 { true } else { false } }
+    }
+
     /// Chat models this Mac can run, whether downloaded or not.
     var supportedLocalModels: [LocalChatModel] { LocalChatModelAdvisor.supported(on: hardware) }
 

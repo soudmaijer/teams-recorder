@@ -85,7 +85,10 @@ struct SettingsView: View {
                         isRecommended: recommended == LocalTranscriptionAdvisor.parakeetID,
                         isDownloaded: models.isParakeetDownloaded,
                         isDownloading: models.downloading.contains(LocalTranscriptionAdvisor.parakeetID),
-                        download: models.downloadParakeet
+                        download: models.downloadParakeet,
+                        removal: ModelRemoval(size: ModelCleanup.size(models.parakeetBytes),
+                                              blocker: transcriptionBlocker(LocalTranscriptionAdvisor.parakeetID),
+                                              remove: models.removeParakeet)
                     )
                 }
                 ForEach(LocalWhisperModel.all) { model in
@@ -95,7 +98,10 @@ struct SettingsView: View {
                         isRecommended: recommended == model.id,
                         isDownloaded: models.isDownloaded(model),
                         isDownloading: models.downloading.contains(model.id),
-                        download: { models.download(model) }
+                        download: { models.download(model) },
+                        removal: ModelRemoval(size: ModelCleanup.size(models.bytes(of: model)),
+                                              blocker: transcriptionBlocker(model.id),
+                                              remove: { models.remove(model) })
                     )
                 }
                 if let error = models.lastError {
@@ -110,7 +116,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
     }
 
-    private var summaryTab: some View {
+    var summaryTab: some View {
         Form {
             Section("Standaard") {
                 EngineChoicePicker(title: "Standaardmodel", groups: summaries.choices, selection: Binding(
@@ -130,7 +136,13 @@ struct SettingsView: View {
                             isRecommended: model == LocalChatModelAdvisor.recommended(on: summaries.hardware),
                             isDownloaded: models.isDownloaded(model),
                             isDownloading: models.downloading.contains(model.id),
-                            download: { models.download(model) }
+                            download: { models.download(model) },
+                            removal: ModelRemoval(size: ModelCleanup.size(models.bytes(of: model)),
+                                                  blocker: summaryBlocker(model.id),
+                                                  remove: {
+                                                      summaries.releaseLocalModel()
+                                                      models.remove(model)
+                                                  })
                         )
                     }
                     Text("De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp")
@@ -138,6 +150,8 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+
+            StrayModelFilesSection(models: models)
 
             ProviderModelSections(providers: settings.providers, models: $settings.summary.providerModels) { provider in
                 provider.isOpenRouter ? SummarySettings.remoteModelSuggestions : []
@@ -157,6 +171,74 @@ struct SettingsView: View {
 }
 
 /// A model you download in Settings: name, size, and a download button or its state.
+/// Blocks removing a model that is the default or could be in use.
+extension SettingsView {
+    func transcriptionBlocker(_ id: String) -> ModelCleanup.Blocker? {
+        let defaultChoice = transcription.defaultChoice
+        return ModelCleanup.blocker(for: id, defaultModelIDs: defaultChoice?.isLocal == true ? [defaultChoice!.model] : [],
+                                    isWorking: transcription.isBusy, downloading: models.downloading)
+    }
+
+    func summaryBlocker(_ id: String) -> ModelCleanup.Blocker? {
+        let defaultChoice = summaries.defaultChoice
+        return ModelCleanup.blocker(for: id, defaultModelIDs: defaultChoice?.isLocal == true ? [defaultChoice!.model] : [],
+                                    isWorking: summaries.isBusy, downloading: models.downloading)
+    }
+}
+
+/// How a downloaded model can be removed: its size on disk, and why not, when it cannot.
+struct ModelRemoval {
+    let size: String
+    let blocker: ModelCleanup.Blocker?
+    let remove: () -> Void
+}
+
+/// Files in the models folder that belong to no model, each with a button to remove it.
+private struct StrayModelFilesSection: View {
+    @ObservedObject var models: ModelLibrary
+
+    var body: some View {
+        let entries = models.strayEntries
+        if !entries.isEmpty {
+            Section("Overige bestanden in de modelmap") {
+                ForEach(entries, id: \.name) { entry in
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(entry.name).lineLimit(1).truncationMode(.middle)
+                            Text(ModelCleanup.size(entry.bytes)).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        RemoveButton(name: entry.name, size: ModelCleanup.size(entry.bytes), blocker: nil) { models.removeStray(entry.name) }
+                    }
+                }
+                Text("Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// "Verwijderen" with a confirmation that says how much space comes free.
+private struct RemoveButton: View {
+    let name: String
+    let size: String
+    let blocker: ModelCleanup.Blocker?
+    let remove: () -> Void
+    @StateObject private var confirmation = SheetFlag()
+
+    var body: some View {
+        Button("Verwijderen", role: .destructive) { confirmation.isShown = true }
+            .disabled(blocker != nil)
+            .help(blocker?.explanation ?? String(localized: "Verwijder \(name) van deze Mac (\(size))."))
+            .confirmationDialog(String(localized: "\(name) verwijderen?"), isPresented: $confirmation.isShown) {
+                Button("Verwijderen", role: .destructive, action: remove)
+            } message: {
+                Text("\(size) komt vrij. Je kunt het later opnieuw downloaden.")
+            }
+    }
+}
+
 private struct ModelDownloadRow: View {
     let name: String
     let detail: String
@@ -164,6 +246,7 @@ private struct ModelDownloadRow: View {
     let isDownloaded: Bool
     let isDownloading: Bool
     let download: () -> Void
+    var removal: ModelRemoval? = nil
 
     var body: some View {
         HStack {
@@ -183,6 +266,9 @@ private struct ModelDownloadRow: View {
             Spacer()
             if isDownloaded {
                 Text("Gedownload").foregroundStyle(.secondary)
+                if let removal {
+                    RemoveButton(name: name, size: removal.size, blocker: removal.blocker, remove: removal.remove)
+                }
             } else if isDownloading {
                 ProgressView().controlSize(.small)
             } else {

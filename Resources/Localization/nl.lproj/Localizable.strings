@@ -402,3 +402,13 @@
 "Koppel aan agenda: neem titel en deelnemers over van een afspraak" = "Koppel aan agenda: neem titel en deelnemers over van een afspraak";
 
 "Experimenteel: leest een lange meeting in één keer" = "Experimenteel: leest een lange meeting in één keer";
+
+"Dit is het standaardmodel. Kies eerst een ander standaardmodel." = "Dit is het standaardmodel. Kies eerst een ander standaardmodel.";
+"Er loopt nu een transcript of samenvatting. Verwijder het model als die klaar is." = "Er loopt nu een transcript of samenvatting. Verwijder het model als die klaar is.";
+"Dit model wordt nu gedownload." = "Dit model wordt nu gedownload.";
+"De map van Parakeet is niet gevonden." = "De map van Parakeet is niet gevonden.";
+"Verwijderen van %@ mislukt: %@" = "Verwijderen van %@ mislukt: %@";
+"Overige bestanden in de modelmap" = "Overige bestanden in de modelmap";
+"Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download." = "Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download.";
+"Verwijder %@ van deze Mac (%@)." = "Verwijder %@ van deze Mac (%@).";
+"%@ komt vrij. Je kunt het later opnieuw downloaden." = "%@ komt vrij. Je kunt het later opnieuw downloaden.";
