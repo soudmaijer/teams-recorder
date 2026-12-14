@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.1 (2026-12-14)
+
+- The transcription progress bar now really moves on per stretch of speech. In 0.8.9 and 0.9.0 it could still stop at 1% while transcription kept running.
+
 ## 0.9.0 (2026-12-14)
 
 - Echo cancellation for the microphone: when Teams plays over the Mac speakers, the microphone no longer records it. Turn it off in Settings › General › Recording if your microphone sounds odd.
