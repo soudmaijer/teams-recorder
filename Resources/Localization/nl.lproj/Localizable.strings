@@ -445,3 +445,4 @@
 "Wordt verstuurd" = "Wordt verstuurd";
 
 "In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest." = "In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest.";
+"De API-sleutel wordt geweigerd (fout %lld). Controleer of hij klopt en nog geldig is." = "De API-sleutel wordt geweigerd (fout %lld). Controleer of hij klopt en nog geldig is.";

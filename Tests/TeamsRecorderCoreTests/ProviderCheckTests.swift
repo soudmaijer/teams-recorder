@@ -27,8 +27,8 @@ struct ProviderCheckTests {
     }
 
     @Test func namesTheProblem() {
-        #expect(ProviderCheck.outcome(status: 401, body: Data()) == .unauthorized)
-        #expect(ProviderCheck.outcome(status: 403, body: Data()) == .unauthorized)
+        #expect(ProviderCheck.outcome(status: 401, body: Data()) == .unauthorized(status: 401))
+        #expect(ProviderCheck.outcome(status: 403, body: Data()) == .unauthorized(status: 403))
         #expect(ProviderCheck.outcome(status: 404, body: Data()) == .notFound)
         #expect(ProviderCheck.outcome(status: 500, body: Data("secret detail".utf8)) == .failed(status: 500))
         #expect(!ProviderCheck.Outcome.failed(status: 500).message.contains("secret"))

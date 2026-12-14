@@ -71,8 +71,31 @@ struct AnthropicMessagesTests {
         #expect(request.url?.absoluteString == "https://gateway.example/anthropic/v1/messages")
         #expect(request.value(forHTTPHeaderField: "api-key") == "sk-demo")
         #expect(ProviderCheck.outcome(status: 400, body: Data(), api: .anthropicMessages) == .connected(models: nil))
-        #expect(ProviderCheck.outcome(status: 401, body: Data(), api: .anthropicMessages) == .unauthorized)
+        #expect(ProviderCheck.outcome(status: 401, body: Data(), api: .anthropicMessages) == .unauthorized(status: 401))
         #expect(ProviderCheck.outcome(status: 400, body: Data()) == .failed(status: 400))
+    }
+
+    @Test func withAModelTheTestAsksOneToken() throws {
+        let request = try #require(ProviderCheck.request(for: gateway, apiKey: "sk-demo", model: "claude-haiku-5-5"))
+        let body = try #require(request.httpBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
+        #expect(json["model"] as? String == "claude-haiku-5-5")
+        #expect(json["max_tokens"] as? Int == 1)
+        #expect(ProviderCheck.outcome(status: 200, body: Data(#"{"type":"message"}"#.utf8), api: .anthropicMessages) == .connected(models: nil))
+    }
+
+    @Test func theURLWorksWithOrWithoutSlashAndV1() throws {
+        for base in ["https://gw.example/anthropic", "https://gw.example/anthropic/", "https://gw.example/anthropic/v1", "https://gw.example/anthropic/v1/messages"] {
+            let url = try #require(URL(string: base))
+            #expect(AnthropicMessages.url(baseURL: url).absoluteString.hasSuffix("/anthropic/v1/messages"), "\(base)")
+        }
+    }
+
+    @Test func theURLPicksTheAPI() {
+        #expect(ProviderAPI.detected(baseURL: "https://api-ai.example.nl/anthropic/") == .anthropicMessages)
+        #expect(ProviderAPI.detected(baseURL: "https://api.anthropic.com") == .anthropicMessages)
+        #expect(ProviderAPI.detected(baseURL: "https://api-ai.example.nl/openai/v1") == .chatCompletions)
+        #expect(ProviderAPI.detected(baseURL: "http://localhost:11434/v1") == nil)
     }
 
     @Test func anthropicPresetSpeaksMessages() {

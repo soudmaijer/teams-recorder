@@ -22,7 +22,11 @@ struct ProvidersTab: View {
                     LabeledContent("Basis-URL") {
                         TextField("Basis-URL", text: Binding(
                             get: { provider.baseURL },
-                            set: { provider.baseURL = ProviderInput.cleaned($0) }
+                            set: {
+                                provider.baseURL = ProviderInput.cleaned($0)
+                                // A URL that names the API sets it, so "…/anthropic" needs no second step.
+                                if let api = ProviderAPI.detected(baseURL: provider.baseURL) { provider.api = api }
+                            }
                         ), prompt: Text(verbatim: "https://openrouter.ai/api/v1"))
                             .labelsHidden()
                             .textFieldStyle(.roundedBorder)
@@ -55,7 +59,8 @@ struct ProvidersTab: View {
                     }
                     SentHeadersView(headers: provider.authHeaders(apiKey: settings.apiKey(for: provider.id)))
                     HStack {
-                        ProviderCheckButton(provider: provider, apiKey: settings.apiKey(for: provider.id))
+                        ProviderCheckButton(provider: provider, apiKey: settings.apiKey(for: provider.id),
+                                            model: settings.summary.providerModels[provider.id]?.first)
                         Spacer()
                         Button("Verwijderen", role: .destructive) { settings.removeProvider(provider) }
                     }
@@ -116,11 +121,13 @@ struct ProviderModelSections: View {
 private struct ProviderCheckButton: View {
     let provider: Provider
     let apiKey: String
+    /// For Anthropic: the model the test asks one token from.
+    let model: String?
     @StateObject private var state = ProviderCheckState()
 
     var body: some View {
         HStack(spacing: 8) {
-            Button("Verbinding testen") { Task { await state.check(provider: provider, apiKey: apiKey) } }
+            Button("Verbinding testen") { Task { await state.check(provider: provider, apiKey: apiKey, model: model) } }
                 .disabled(state.isChecking)
             if state.isChecking {
                 ProgressView().controlSize(.small)
@@ -142,8 +149,8 @@ final class ProviderCheckState: ObservableObject {
     @Published var outcome: ProviderCheck.Outcome?
     @Published private(set) var isChecking = false
 
-    func check(provider: Provider, apiKey: String) async {
-        guard let request = ProviderCheck.request(for: provider, apiKey: apiKey) else {
+    func check(provider: Provider, apiKey: String, model: String?) async {
+        guard let request = ProviderCheck.request(for: provider, apiKey: apiKey, model: provider.kind == .anthropicMessages ? model : nil) else {
             outcome = .invalidURL
             return
         }

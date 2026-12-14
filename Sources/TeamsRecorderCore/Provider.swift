@@ -108,8 +108,17 @@ public enum ProviderAPI: String, Codable, CaseIterable, Sendable {
     /// Anthropic has no transcription API.
     public var transcribes: Bool { self == .chatCompletions }
 
+    /// The API a base URL points at: Anthropic itself, or a gateway path with "anthropic" in it
+    /// (`https://gateway.example/anthropic`). Nil when the URL says nothing about it.
+    public static func detected(baseURL: String) -> ProviderAPI? {
+        guard let url = URL(string: baseURL), let host = url.host else { return nil }
+        if host == "api.anthropic.com" || url.pathComponents.contains(where: { $0.lowercased() == "anthropic" }) { return .anthropicMessages }
+        if url.pathComponents.contains(where: { ["openai", "chat"].contains($0.lowercased()) }) { return .chatCompletions }
+        return nil
+    }
+
     /// The API a preset speaks.
     public static func forPreset(baseURL: String) -> ProviderAPI {
-        URL(string: baseURL)?.host == "api.anthropic.com" ? .anthropicMessages : .chatCompletions
+        detected(baseURL: baseURL) ?? .chatCompletions
     }
 }

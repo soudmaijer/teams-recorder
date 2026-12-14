@@ -9,8 +9,11 @@ public enum AnthropicMessages {
     /// Room for a long summary. Current Claude models allow far more; older ones allow at least this.
     public static let maxTokens = 32_000
 
+    /// Also right when the base URL already ends in /v1 or /v1/messages, or has a slash at the end.
     public static func url(baseURL: URL) -> URL {
-        baseURL.appendingPathComponent("v1").appendingPathComponent("messages")
+        if baseURL.lastPathComponent == "messages" { return baseURL }
+        let v1 = baseURL.lastPathComponent == "v1" ? baseURL : baseURL.appendingPathComponent("v1")
+        return v1.appendingPathComponent("messages")
     }
 
     /// System messages go into `system`; the rest keeps its order.
