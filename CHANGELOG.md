@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.2 (2026-12-14)
+
+- Lines of others that your microphone picked up from the speakers no longer appear under your name. After transcription the app compares your microphone with the Teams audio, and drops lines that follow the Teams sound. With a headset nothing changes. Transcribe an older meeting again to clean it up.
+
 ## 0.9.1 (2026-12-14)
 
 - The transcription progress bar now really moves on per stretch of speech. In 0.8.9 and 0.9.0 it could still stop at 1% while transcription kept running.
