@@ -98,6 +98,24 @@ struct AnthropicMessagesTests {
         #expect(ProviderAPI.detected(baseURL: "http://localhost:11434/v1") == nil)
     }
 
+    @Test func automaticFollowsTheURLThenTheModel() {
+        let gatewayAuto = Provider(id: "a", name: "A", baseURL: "https://gw.example/anthropic")
+        #expect(gatewayAuto.kind(for: nil) == .anthropicMessages)
+        let plain = Provider(id: "p", name: "P", baseURL: "https://gw.example/llm")
+        #expect(plain.kind(for: "claude-haiku-5-5") == .anthropicMessages)
+        #expect(plain.kind(for: "anthropic/claude-haiku-5.5") == .chatCompletions)
+        #expect(plain.kind(for: "gpt-5") == .chatCompletions)
+        #expect(plain.kind(for: nil) == .chatCompletions)
+        #expect(plain.authHeaders(apiKey: "k", model: "claude-haiku-5-5")["x-api-key"] == "k")
+        let openRouter = Provider(id: "o", name: "O", baseURL: "https://openrouter.ai/api/v1")
+        #expect(openRouter.kind(for: "anthropic/claude-sonnet-5.5") == .chatCompletions)
+    }
+
+    @Test func aChosenAPIWinsOverURLAndModel() {
+        let fixed = Provider(id: "f", name: "F", baseURL: "https://gw.example/anthropic", api: .chatCompletions)
+        #expect(fixed.kind(for: "claude-haiku-5-5") == .chatCompletions)
+    }
+
     @Test func anthropicPresetSpeaksMessages() {
         #expect(ProviderAPI.forPreset(baseURL: "https://api.anthropic.com") == .anthropicMessages)
         #expect(ProviderAPI.forPreset(baseURL: "https://openrouter.ai/api/v1") == .chatCompletions)

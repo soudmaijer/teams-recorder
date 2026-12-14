@@ -448,3 +448,5 @@
 "De API-sleutel wordt geweigerd (fout %lld). Controleer of hij klopt en nog geldig is." = "The API key is refused (error %lld). Check that it is right and still valid.";
 "Model-ID, bijvoorbeeld claude-haiku-5-5" = "Model ID, for example claude-haiku-5-5";
 "Model-ID" = "Model ID";
+"Automatisch (%@)" = "Automatic (%@)";
+"OpenAI-compatibel" = "OpenAI-compatible";

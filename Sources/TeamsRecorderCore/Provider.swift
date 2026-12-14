@@ -6,12 +6,12 @@ public struct Provider: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var baseURL: String
-    /// Nil in settings saved before Anthropic was supported: those are OpenAI-compatible.
+    /// Nil is "Automatisch": the base URL decides, then the model (see `kind(for:)`).
     public var api: ProviderAPI?
     /// A header that carries the API key as well, for gateways that ask for one (for example `api-key`).
     public var keyHeader: String?
 
-    public init(id: String, name: String, baseURL: String, api: ProviderAPI = .chatCompletions, keyHeader: String? = nil) {
+    public init(id: String, name: String, baseURL: String, api: ProviderAPI? = nil, keyHeader: String? = nil) {
         self.id = id
         self.name = name
         self.baseURL = baseURL
@@ -19,10 +19,22 @@ public struct Provider: Codable, Hashable, Identifiable, Sendable {
         self.keyHeader = keyHeader
     }
 
-    public var kind: ProviderAPI { api ?? .chatCompletions }
+    /// The API without knowing the model: the chosen one, or what the base URL says, or OpenAI-compatible.
+    public var kind: ProviderAPI { kind(for: nil) }
+
+    /// The API for a request with `model`: the chosen one; on Automatisch the base URL, then the model
+    /// (a bare Anthropic model ID such as `claude-haiku-5-5`), then OpenAI-compatible.
+    /// `anthropic/claude-…` (OpenRouter style) stays OpenAI-compatible.
+    public func kind(for model: String?) -> ProviderAPI {
+        if let api { return api }
+        if let detected = ProviderAPI.detected(baseURL: baseURL) { return detected }
+        if let model, model.lowercased().hasPrefix("claude-") { return .anthropicMessages }
+        return .chatCompletions
+    }
 
     /// The headers that carry the key: per API, plus the extra key header when one is set.
-    public func authHeaders(apiKey: String) -> [String: String] {
+    public func authHeaders(apiKey: String, model: String? = nil) -> [String: String] {
+        let kind = kind(for: model)
         var headers: [String: String] = [:]
         if kind == .anthropicMessages { headers["anthropic-version"] = AnthropicMessages.version }
         guard !apiKey.isEmpty else { return headers }

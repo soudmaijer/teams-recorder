@@ -19,8 +19,6 @@ struct ProvidersTab: View {
                             get: { provider.baseURL },
                             set: {
                                 provider.baseURL = ProviderInput.cleaned($0)
-                                // A URL that names the API sets it, so "…/anthropic" needs no second step.
-                                if let api = ProviderAPI.detected(baseURL: provider.baseURL) { provider.api = api }
                             }
                         ), prompt: Text(verbatim: "https://openrouter.ai/api/v1"))
                             .labelsHidden()
@@ -29,11 +27,12 @@ struct ProvidersTab: View {
                             .font(.body.monospaced())
                     }
                     Picker("API", selection: Binding(
-                        get: { provider.kind },
-                        set: { provider.api = $0 }
+                        get: { provider.api.map(APIChoice.fixed) ?? .automatic },
+                        set: { if case .fixed(let api) = $0 { provider.api = api } else { provider.api = nil } }
                     )) {
-                        Text("OpenAI-compatibel (chat/completions)").tag(ProviderAPI.chatCompletions)
-                        Text("Anthropic Messages (v1/messages)").tag(ProviderAPI.anthropicMessages)
+                        Text("Automatisch (\(APIChoice.label(provider.kind(for: settings.summary.providerModels[provider.id]?.first))))").tag(APIChoice.automatic)
+                        Text("OpenAI-compatibel (chat/completions)").tag(APIChoice.fixed(.chatCompletions))
+                        Text("Anthropic Messages (v1/messages)").tag(APIChoice.fixed(.anthropicMessages))
                     }
                     APIKeyField(key: Binding(
                         get: { settings.apiKey(for: provider.id) },
@@ -52,7 +51,8 @@ struct ProvidersTab: View {
                         Text("Sleutel ook sturen in header")
                         Text("Alleen als je gateway daarom vraagt. Vul de naam van de header in, niet de sleutel.")
                     }
-                    SentHeadersView(headers: provider.authHeaders(apiKey: settings.apiKey(for: provider.id)))
+                    SentHeadersView(headers: provider.authHeaders(apiKey: settings.apiKey(for: provider.id),
+                                                                 model: settings.summary.providerModels[provider.id]?.first))
                     HStack {
                         ProviderCheckButton(provider: provider, apiKey: settings.apiKey(for: provider.id),
                                             model: settings.summary.providerModels[provider.id]?.first)
@@ -145,7 +145,7 @@ final class ProviderCheckState: ObservableObject {
     @Published private(set) var isChecking = false
 
     func check(provider: Provider, apiKey: String, model: String?) async {
-        guard let request = ProviderCheck.request(for: provider, apiKey: apiKey, model: provider.kind == .anthropicMessages ? model : nil) else {
+        guard let request = ProviderCheck.request(for: provider, apiKey: apiKey, model: provider.kind(for: model) == .anthropicMessages ? model : nil) else {
             outcome = .invalidURL
             return
         }
@@ -153,7 +153,7 @@ final class ProviderCheckState: ObservableObject {
         defer { isChecking = false }
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data, api: provider.kind)
+            outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data, api: provider.kind(for: model))
         } catch {
             outcome = .unreachable(error.localizedDescription)
         }
@@ -214,5 +214,16 @@ private struct SentHeadersView: View {
             .font(.caption.monospaced())
             .textSelection(.enabled)
         }
+    }
+}
+
+/// The API picker's choices: Automatisch (stored as nil) or a fixed API.
+private enum APIChoice: Hashable {
+    case automatic
+    case fixed(ProviderAPI)
+
+    /// The short name shown after "Automatisch": what it resolves to now.
+    static func label(_ api: ProviderAPI) -> String {
+        api == .anthropicMessages ? "Anthropic" : String(localized: "OpenAI-compatibel")
     }
 }

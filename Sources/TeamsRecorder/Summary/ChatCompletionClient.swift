@@ -23,12 +23,12 @@ struct ChatCompletionClient {
             let return_progress: Bool?
         }
 
-        let isAnthropic = provider.kind == .anthropicMessages
+        let isAnthropic = provider.kind(for: model) == .anthropicMessages
         var request = URLRequest(url: isAnthropic ? AnthropicMessages.url(baseURL: baseURL) : baseURL.appendingPathComponent("chat/completions"))
         request.httpMethod = "POST"
         request.timeoutInterval = 600
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        for (name, value) in provider.authHeaders(apiKey: apiKey) { request.setValue(value, forHTTPHeaderField: name) }
+        for (name, value) in provider.authHeaders(apiKey: apiKey, model: model) { request.setValue(value, forHTTPHeaderField: name) }
         request.httpBody = isAnthropic
             ? try AnthropicMessages.body(model: model, messages: messages)
             : try JSONEncoder().encode(Body(model: model, messages: messages, return_progress: reportsPromptProgress ? true : nil))

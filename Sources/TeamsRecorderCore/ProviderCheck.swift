@@ -34,7 +34,7 @@ public enum ProviderCheck {
         let trimmed = provider.baseURL.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let base = URL(string: trimmed), let scheme = base.scheme, ["http", "https"].contains(scheme), base.host != nil else { return nil }
         var request: URLRequest
-        switch provider.kind {
+        switch provider.kind(for: model) {
         case .chatCompletions:
             let path = base.host == "openrouter.ai" ? "key" : "models"
             request = URLRequest(url: base.appendingPathComponent(path), timeoutInterval: 15)
@@ -44,7 +44,7 @@ public enum ProviderCheck {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = model.map { oneTokenBody(model: $0) } ?? Data("{}".utf8)
         }
-        for (name, value) in provider.authHeaders(apiKey: apiKey) { request.setValue(value, forHTTPHeaderField: name) }
+        for (name, value) in provider.authHeaders(apiKey: apiKey, model: model) { request.setValue(value, forHTTPHeaderField: name) }
         return request
     }
 
