@@ -63,6 +63,14 @@ public struct LocalChatModel: Identifiable, Equatable, Sendable {
             repositoryFiles: ["UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf", "UD-IQ4_XS/Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf"],
             sizeInGB: 32, minimumMemoryGB: 48, readsLongMeetingsWhole: true, isExperimental: true
         ),
+        // Lucebox fine-tune of the same base that trims long thinking: their own check (130 problems, AMD GPU)
+        // shows about the same accuracy at 2.6x the speed. UD-Q4_K_XL is the build they measured.
+        LocalChatModel(
+            id: "luceqwen4-35b-fast", name: "LuceQwen4 35B Fast", description: String(localized: "Experimenteel: Qwen4 35B-A3B met korter nadenken, sneller"),
+            repository: "Lucebox/LuceQwen4-35B-Fast-GGUF",
+            repositoryFiles: ["UD-Q4_K_XL/LuceQwen4-35B-Fast-UD-Q4_K_XL-00001-of-00002.gguf", "UD-Q4_K_XL/LuceQwen4-35B-Fast-UD-Q4_K_XL-00002-of-00002.gguf"],
+            sizeInGB: 36, minimumMemoryGB: 48, readsLongMeetingsWhole: true, isExperimental: true
+        ),
     ]
 
     public static func named(_ id: String) -> LocalChatModel? {

@@ -23,7 +23,7 @@ struct LocalChatModelTests {
 
     @Test func recommendsLargestModelWith48GB() {
         let mac = MacHardware(memoryGB: 48, isAppleSilicon: true)
-        #expect(LocalChatModelAdvisor.supported(on: mac).count == 3)
+        #expect(LocalChatModelAdvisor.supported(on: mac).count == 4)
         #expect(LocalChatModelAdvisor.recommended(on: mac)?.id == "gemma-4-12b")
         #expect(LocalChatModelAdvisor.reasonForNoLocalModels(on: mac) == nil)
     }

@@ -135,5 +135,7 @@ struct WholeMeetingModelTests {
     @Test func onlyOfferedWithEnoughMemory() {
         #expect(!LocalChatModelAdvisor.supported(on: MacHardware(memoryGB: 32, isAppleSilicon: true)).contains { $0.id == "qwen4-35b-a3b" })
         #expect(LocalChatModelAdvisor.supported(on: mac48).contains { $0.id == "qwen4-35b-a3b" })
+        #expect(LocalChatModelAdvisor.supported(on: mac48).contains { $0.id == "luceqwen4-35b-fast" })
+        #expect(!LocalChatModelAdvisor.supported(on: MacHardware(memoryGB: 32, isAppleSilicon: true)).contains { $0.id == "luceqwen4-35b-fast" })
     }
 }

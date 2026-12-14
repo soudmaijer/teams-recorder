@@ -511,3 +511,4 @@
 "Kies een standaardmodel voor samenvattingen." = "Choose a default model for summaries.";
 "Automatisch transcriberen kan niet: kies een standaardmodel." = "Cannot transcribe automatically: choose a default model.";
 "Automatisch samenvatten kan niet: kies een standaardmodel." = "Cannot summarize automatically: choose a default model.";
+"Experimenteel: Qwen4 35B-A3B met korter nadenken, sneller" = "Experimental: Qwen4 35B-A3B with shorter thinking, faster";
