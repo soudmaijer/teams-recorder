@@ -2,6 +2,11 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.0 (2026-12-14)
+
+- Echo cancellation for the microphone: when Teams plays over the Mac speakers, the microphone no longer records it. Turn it off in Settings › General › Recording if your microphone sounds odd.
+- The transcript drops your microphone lines that repeat what the others said, so echo no longer shows up as double sentences. Transcribe an older meeting again to clean it up.
+
 ## 0.8.9 (2026-12-14)
 
 - The transcription progress bar moves on again for short stretches of speech. It used to stop at a few percent while transcription kept running.
