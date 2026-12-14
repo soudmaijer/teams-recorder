@@ -2,6 +2,12 @@
 
 Wat er per versie veranderd is. De nieuwste versie staat bovenaan.
 
+## 0.8.1 (2026-12-14)
+
+- Het venster voor een update toont wat er nieuw is sinds jouw versie.
+- Na een update staat in Instellingen › Algemeen de knop "Wat is er nieuw".
+- Nieuw: CHANGELOG.md met alle versies. De release notes op GitHub verwijzen ernaar.
+
 ## 0.8.0 (2026-12-14)
 
 - Deelnemers staan onder Verplicht en Optioneel, met hun antwoord op de uitnodiging: geaccepteerd, voorlopig, afgewezen of geen reactie.
