@@ -31,7 +31,7 @@ public struct AppError: Error, Equatable, Codable, Sendable {
         self.detail = Redaction.redact(detail)
     }
 
-    /// The text for "Kopieer": title, fix and detail.
+    /// The text for "Kopiëren": title, fix and detail.
     public var copyText: String {
         [title, fix, detail.isEmpty ? nil : detail].compactMap { $0 }.joined(separator: "\n")
     }

@@ -116,7 +116,6 @@
 "Transcriberen" = "Transcribe";
 "Transcript" = "Transcript";
 "Transcriptie" = "Transcription";
-"Transcriptie-API gaf HTTP %lld: %@" = "Transcription API returned HTTP %lld: %@";
 "Update %@ installeren" = "Install update %@";
 "Update %@ wordt geïnstalleerd…" = "Installing update %@…";
 "Update beschikbaar" = "Update available";
@@ -483,7 +482,6 @@
 "Bijwerken is mislukt" = "Updating failed";
 "Er ging iets mis" = "Something went wrong";
 "Verberg details" = "Hide details";
-"Kopieer" = "Copy";
 "Foutlog" = "Error log";
 "Fouten" = "Errors";
 "Acties" = "Actions";

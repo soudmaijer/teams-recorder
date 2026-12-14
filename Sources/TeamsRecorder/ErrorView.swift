@@ -1,7 +1,7 @@
 import SwiftUI
 import TeamsRecorderCore
 
-/// One error on screen: a short red title with the fix, "Details" for the redacted detail and "Kopieer".
+/// One error on screen: a short red title with the fix, "Details" for the redacted detail and "Kopiëren".
 struct ErrorView: View {
     let error: AppError
     @StateObject private var details = SheetFlag()
@@ -19,7 +19,7 @@ struct ErrorView: View {
                         .buttonStyle(.bordered)
                         .controlSize(.small)
                 }
-                Button(feedback.copied ? "Gekopieerd" : "Kopieer") { feedback.copy(error.copyText) }
+                Button(feedback.copied ? "Gekopieerd" : "Kopiëren") { feedback.copy(error.copyText) }
                     .buttonStyle(.bordered)
                     .controlSize(.small)
                     .help("Kopieer naar het klembord")
