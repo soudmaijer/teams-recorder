@@ -144,8 +144,9 @@ final class TranscriptionService: ObservableObject {
             let otherSpeakers = await recognizeSpeakers(others, in: recording, startedAt: startedAt, threshold: speakerThreshold)
             let usedTracks = results.compactMap(\.track)
 
+            let merged = TranscriptMerger.merge(others: others, me: results[1].segments, otherSpeakers: otherSpeakers)
             let transcript = Transcript(
-                segments: TranscriptMerger.merge(others: others, me: results[1].segments, otherSpeakers: otherSpeakers),
+                segments: await withoutAudioEcho(merged, in: recording),
                 engine: engine,
                 language: language.rawValue,
                 createdAt: Date(),
@@ -158,6 +159,27 @@ final class TranscriptionService: ObservableObject {
         } catch {
             logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
             status[recording.id] = .failed(ErrorLog.shared.record(error, area: .transcription))
+        }
+    }
+
+    /// Your lines that the microphone picked up from the speakers, found by comparing the loudness of
+    /// both tracks (`AudioEchoDetector`). Without a Teams track, or when the audio cannot be read, the
+    /// segments stay as they are.
+    private func withoutAudioEcho(_ segments: [TranscriptSegment], in recording: Recording) async -> [TranscriptSegment] {
+        let microphone = recording.microphoneAudioFile, teams = recording.teamsAudioFile
+        guard FileManager.default.fileExists(atPath: microphone.path), FileManager.default.fileExists(atPath: teams.path),
+              segments.contains(where: { $0.speaker == .me }) else { return segments }
+        do {
+            let result = try await Task.detached(priority: .utility) {
+                AudioEchoDetector.withoutEcho(segments, microphone: try EchoEnvelopeReader.envelope(of: microphone),
+                                              teams: try EchoEnvelopeReader.envelope(of: teams))
+            }.value
+            logger.notice("Echo removed: \(segments.count - result.count) segments")
+            return result
+        } catch {
+            logger.error("Echo check skipped: \(error.localizedDescription, privacy: .public)")
+            ErrorLog.shared.record(error, area: .transcription)
+            return segments
         }
     }
 
