@@ -34,6 +34,7 @@ cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"
 # The app shows what an update brought from its own copy of the changelog.
 cp CHANGELOG.md "$APP/Contents/Resources/CHANGELOG.md"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 DEFAULT_IDENTITY="Teams Recorder Local Signing"
 if [[ -z "${SIGN_IDENTITY:-}" ]] && security find-identity -p codesigning | grep -q "$DEFAULT_IDENTITY"; then
