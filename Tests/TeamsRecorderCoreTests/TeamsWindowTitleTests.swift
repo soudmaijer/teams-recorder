@@ -44,6 +44,6 @@ struct TeamsWindowTitleTests {
         let json = #"{"startedAt":0,"title":"Deelnemen aan vergadering","isAdHoc":true}"#
         let metadata = try JSONDecoder().decode(RecordingMetadata.self, from: Data(json.utf8))
         #expect(metadata.title == nil)
-        #expect(SpeakerNames.forMeeting(metadata, myName: "Stephan").others == nil)
+        #expect(SpeakerNames.forMeeting(metadata, myName: "Sanne").others == nil)
     }
 }

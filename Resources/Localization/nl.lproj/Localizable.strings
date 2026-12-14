@@ -21,7 +21,6 @@
 "Cloud" = "Cloud";
 "Controle op updates mislukt: %@" = "Controle op updates mislukt: %@";
 "Controleren…" = "Controleren…";
-"Datum: %@" = "Datum: %@";
 "De URL van %@ is ongeldig." = "De URL van %@ is ongeldig.";
 "De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp" = "De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp";
 "De provider van dit model bestaat niet meer. Kies een ander model." = "De provider van dit model bestaat niet meer. Kies een ander model.";
@@ -42,7 +41,6 @@
 "Geen spraak gevonden." = "Geen spraak gevonden.";
 "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen." = "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen.";
 "Geen vrije poort gevonden" = "Geen vrije poort gevonden";
-"Genodigden: %@" = "Genodigden: %@";
 "Geplande meeting" = "Geplande meeting";
 "Gisteren" = "Gisteren";
 "Grootte van lijst %lld" = "Grootte van lijst %lld";
@@ -77,7 +75,6 @@
 "Nu controleren" = "Nu controleren";
 "Onbekend" = "Onbekend";
 "Onbekende duur" = "Onbekende duur";
-"Onderwerp: %@" = "Onderwerp: %@";
 "Opname" = "Opname";
 "Opname gestart" = "Opname gestart";
 "Opname loopt" = "Opname loopt";
@@ -103,8 +100,6 @@
 "Snel, goed in meerdere talen" = "Snel, goed in meerdere talen";
 "Snel, prima voor Engels" = "Snel, prima voor Engels";
 "Snelst, 25 Europese talen, draait op de Neural Engine · 0,5 GB" = "Snelst, 25 Europese talen, draait op de Neural Engine · 0,5 GB";
-"Soort: ad-hoc call" = "Soort: ad-hoc call";
-"Soort: geplande meeting" = "Soort: geplande meeting";
 "Spoor" = "Spoor";
 "Standaardinstructies herstellen" = "Standaardinstructies herstellen";
 "Standaardmodel" = "Standaardmodel";
@@ -158,9 +153,6 @@
 "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer." = "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer.";
 "De nieuwe taal verschijnt na een herstart." = "De nieuwe taal verschijnt na een herstart.";
 "Nu herstarten" = "Nu herstarten";
-"Transcript:" = "Transcript:";
-"Transcript, deel %lld van %lld:" = "Transcript, deel %lld van %lld:";
-"Notities deel %lld van %lld:" = "Notities deel %lld van %lld:";
 "Het transcript is te lang voor dit model." = "Het transcript is te lang voor dit model.";
 "De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers." = "De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers.";
 "De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw." = "De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw.";
@@ -183,15 +175,11 @@
 "Kopieer naar het klembord" = "Kopieer naar het klembord";
 "Jouw naam" = "Jouw naam";
 "Naam van de ander" = "Naam van de ander";
-"Opgenomen door (\"Ik\"): %@" = "Opgenomen door (\"Ik\"): %@";
-"Andere spreker (\"Anderen\"): %@" = "Andere spreker (\"Anderen\"): %@";
 "Sprekers herkennen…" = "Sprekers herkennen…";
 "Spreker %lld" = "Spreker %lld";
 "Sprekers" = "Sprekers";
 "Andere deelnemers uit elkaar houden" = "Andere deelnemers uit elkaar houden";
 "Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload." = "Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload.";
-"Duur: %lld minuten" = "Duur: %lld minuten";
-"De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen." = "De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen.";
 "Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets." = "Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets.";
 "Aanwezig (%lld)" = "Aanwezig (%lld)";
 "Uitgenodigd (%lld)" = "Uitgenodigd (%lld)";
@@ -413,8 +401,6 @@
 "Verwijder %@ van deze Mac (%@)." = "Verwijder %@ van deze Mac (%@).";
 "%@ komt vrij. Je kunt het later opnieuw downloaden." = "%@ komt vrij. Je kunt het later opnieuw downloaden.";
 
-"optioneel" = "optioneel";
-"afgewezen" = "afgewezen";
 "Geaccepteerd" = "Geaccepteerd";
 "Voorlopig" = "Voorlopig";
 "Afgewezen" = "Afgewezen";
@@ -422,7 +408,6 @@
 "Verplicht" = "Verplicht";
 "Optioneel" = "Optioneel";
 "Beschrijving" = "Beschrijving";
-"Beschrijving uit de uitnodiging (context, niet wat er gezegd is):" = "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):";
 
 "Je gebruikt nu versie %@. Wat er nieuw is, staat in Instellingen › Algemeen." = "Je gebruikt nu versie %@. Wat er nieuw is, staat in Instellingen › Algemeen.";
 "Wat is er nieuw" = "Wat is er nieuw";
@@ -458,3 +443,5 @@
 "Sleutel ook sturen in header" = "Sleutel ook sturen in header";
 "Alleen als je gateway daarom vraagt. Vul de naam van de header in, niet de sleutel." = "Alleen als je gateway daarom vraagt. Vul de naam van de header in, niet de sleutel.";
 "Wordt verstuurd" = "Wordt verstuurd";
+
+"In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest." = "In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest.";

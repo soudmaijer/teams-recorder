@@ -47,8 +47,8 @@ struct MeetingMatcherTests {
 
     @Test func theTeamsTitlePicksTheMeeting() {
         let workshop = meeting("Workshop", startOffset: -2 * 3600, minutes: 240)
-        let sync = meeting("Sync met Jarno", startOffset: 60)
-        #expect(MeetingMatcher.match([workshop, sync], callStart: nine, teamsTitle: "sync met  jarno") == sync)
+        let sync = meeting("Sync met Mark", startOffset: 60)
+        #expect(MeetingMatcher.match([workshop, sync], callStart: nine, teamsTitle: "sync met  mark") == sync)
     }
 
     @Test func aTeamsTitleThatMatchesNothingGivesNoMeeting() {
@@ -79,7 +79,7 @@ struct MeetingMatcherTests {
     }
 
     @Test func outlookComesBeforeTheMacCalendar() {
-        let outlook = meeting("Standup", invitees: [Participant(name: "Jarno")])
+        let outlook = meeting("Standup", invitees: [Participant(name: "Mark")])
         #expect(resolve(outlook: [outlook], mac: [meeting("Standup")], title: "Standup", after: 2) == .meeting(outlook, source: .outlook))
     }
 

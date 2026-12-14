@@ -14,7 +14,7 @@ struct GraphCalendarTests {
      "organizer":{"emailAddress":{"name":"Sanne de Boer","address":"sanne@contoso.nl"}},
      "attendees":[
        {"type":"required","emailAddress":{"name":"Sanne de Boer","address":"sanne@contoso.nl"}},
-       {"type":"optional","emailAddress":{"name":"Jarno","address":"jarno@contoso.nl"}},
+       {"type":"optional","emailAddress":{"name":"Mark","address":"mark@contoso.nl"}},
        {"type":"resource","emailAddress":{"name":"Zaal 4","address":"zaal4@contoso.nl"}}
      ]}
     """#
@@ -33,13 +33,13 @@ struct GraphCalendarTests {
 
     @Test func peopleListTheOrganizerOnceAndNoRooms() throws {
         let event = try #require(GraphEvent.parseList(data(#"{"value":[\#(sprintReview)]}"#)).first)
-        #expect(event.people.map(\.name) == ["Sanne de Boer", "Jarno"])
+        #expect(event.people.map(\.name) == ["Sanne de Boer", "Mark"])
     }
 
     @Test func organizerIsAddedWhenNotInvited() {
         let organizer = GraphAttendee(name: "Me", email: "me@contoso.nl", kind: .required)
-        let event = GraphEvent(subject: "x", start: nil, organizer: organizer, attendees: [GraphAttendee(name: "Jarno", email: "j@contoso.nl", kind: .required)])
-        #expect(event.people.map(\.name) == ["Me", "Jarno"])
+        let event = GraphEvent(subject: "x", start: nil, organizer: organizer, attendees: [GraphAttendee(name: "Mark", email: "j@contoso.nl", kind: .required)])
+        #expect(event.people.map(\.name) == ["Me", "Mark"])
     }
 
     @Test func readsDeclinedAndCancelled() throws {
@@ -108,7 +108,7 @@ struct GraphCalendarTests {
     // MARK: Matching
 
     private let callStart = ISO8601DateFormatter().date(from: "2026-12-08T09:28:00Z")!
-    private let two = [GraphAttendee(name: "Sanne", email: "s@c.nl", kind: .required), GraphAttendee(name: "Jarno", email: "j@c.nl", kind: .required)]
+    private let two = [GraphAttendee(name: "Sanne", email: "s@c.nl", kind: .required), GraphAttendee(name: "Mark", email: "j@c.nl", kind: .required)]
 
     private func event(_ subject: String, start: String = "2026-12-08T09:30:00Z", end: String? = "2026-12-08T10:30:00Z",
                        people: [GraphAttendee]? = nil, cancelled: Bool = false, declined: Bool = false, allDay: Bool = false) -> GraphEvent {
@@ -120,7 +120,7 @@ struct GraphCalendarTests {
         let meeting = try #require(GraphMeetingMatcher.match([event("Sprint review")], callStart: callStart, teamsTitle: nil))
         #expect(meeting.title == "Sprint review")
         #expect(meeting.organizer?.name == "Sanne")
-        #expect(meeting.invitees.map(\.name) == ["Jarno"])
+        #expect(meeting.invitees.map(\.name) == ["Mark"])
     }
 
     @Test func twoRunningMeetingsNeedTheTeamsTitle() {
@@ -135,7 +135,7 @@ struct GraphCalendarTests {
     }
 
     @Test func shortTextsOnlyMatchExactly() {
-        #expect(GraphMeetingMatcher.match([event("Syn met Jarno")], callStart: callStart, teamsTitle: "Syn") == nil)
+        #expect(GraphMeetingMatcher.match([event("Syn met Mark")], callStart: callStart, teamsTitle: "Syn") == nil)
         #expect(GraphMeetingMatcher.match([event("Syn")], callStart: callStart, teamsTitle: "syn")?.title == "Syn")
     }
 

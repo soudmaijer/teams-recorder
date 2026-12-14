@@ -28,6 +28,11 @@ struct SummaryLanguageTests {
         #expect(german.contains("in German."))
         let dutch = SummaryLanguage.instructions(SummaryPrompt.englishInstructions, language: "nl")
         #expect(dutch.contains("in Dutch.") && !dutch.contains("taal van het transcript"))
+        // A Dutch summary still gets English instructions; only the output language is Dutch.
+        let fromOldDutchDefault = SummaryLanguage.instructions(SummaryPrompt.dutchInstructions, language: "nl")
+        #expect(fromOldDutchDefault.hasPrefix("You summarize a recorded"))
+        #expect(fromOldDutchDefault.contains("## Topics discussed"))
+        #expect(fromOldDutchDefault.contains("headings included, in Dutch."))
     }
 
     @Test func editedInstructionsStayAndGetTheLanguage() {

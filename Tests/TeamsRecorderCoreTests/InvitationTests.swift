@@ -81,7 +81,7 @@ struct InviteeRoleTests {
     }
 
     @Test func promptMarksOptionalAndDeclined() {
-        #expect(InviteeGroups.promptName(Participant(name: "Lotte Visser", role: .optional, response: .declined)) == "Lotte Visser (optioneel, afgewezen)")
+        #expect(InviteeGroups.promptName(Participant(name: "Lotte Visser", role: .optional, response: .declined)) == "Lotte Visser (optional, declined)")
         #expect(InviteeGroups.promptName(Participant(name: "Sanne de Boer", role: .required, response: .accepted)) == "Sanne de Boer")
     }
 
@@ -98,6 +98,6 @@ struct InviteeRoleTests {
         #expect(metadata.invitationText == "Agenda: intake oefenen")
         let prompt = SummaryPrompt.messages(instructions: "x", metadata: metadata, transcript: "Ik: hallo")[1].content
         #expect(prompt.contains("Agenda: intake oefenen"))
-        #expect(prompt.contains("niet wat er gezegd is"))
+        #expect(prompt.contains("not what was said"))
     }
 }

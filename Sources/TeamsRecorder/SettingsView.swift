@@ -161,6 +161,9 @@ struct SettingsView: View {
                 TextEditor(text: $settings.summary.instructions)
                     .font(.body.monospaced())
                     .frame(height: 160)
+                Text("In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Button("Standaardinstructies herstellen") {
                     settings.summary.instructions = SummaryPrompt.defaultInstructions
                 }

@@ -25,7 +25,7 @@ struct UpcomingMeetingsTests {
     }
 
     @Test func theSameMeetingCountsOnceAndOutlookWins() {
-        let outlook = meeting("Sprint review", startMinutes: 60, invitees: [Participant(name: "Jarno")])
+        let outlook = meeting("Sprint review", startMinutes: 60, invitees: [Participant(name: "Mark")])
         let mac = meeting("sprint  REVIEW", startMinutes: 60)
         let result = UpcomingMeetings.today(outlook: [outlook], macCalendar: [mac], now: now, calendar: calendar)
         #expect(result == [outlook])

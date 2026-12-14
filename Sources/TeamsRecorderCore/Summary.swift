@@ -50,17 +50,14 @@ public struct ChatMessage: Codable, Equatable {
 }
 
 public enum SummaryPrompt {
-    /// The default instructions in the language of the app.
-    public static var defaultInstructions: String { defaultInstructions(for: AppLanguage.current) }
+    /// The default instructions. Always English, whatever the language of the app or the summary: models follow
+    /// English instructions most closely. The summary language is set by a separate sentence.
+    public static var defaultInstructions: String { englishInstructions }
 
-    public static func defaultInstructions(for language: String) -> String {
-        language == AppLanguage.english ? englishInstructions : dutchInstructions
-    }
-
-    /// The instructions to use for stored ones: unedited defaults (in either language) follow the language of the app,
-    /// instructions that you edited stay as they are.
-    public static func resolved(_ stored: String, for language: String = AppLanguage.current) -> String {
-        [dutchInstructions, englishInstructions, previousDutchInstructions, previousEnglishInstructions].contains(stored) ? defaultInstructions(for: language) : stored
+    /// Unedited earlier defaults (Dutch or English) become the current default; instructions you edited stay as they are.
+    public static func resolved(_ stored: String) -> String {
+        [dutchInstructions, englishInstructionsBeforeLabels, previousDutchInstructions, olderEnglishInstructions]
+            .contains(stored) ? englishInstructions : stored
     }
 
     static let dutchInstructions = """
@@ -116,6 +113,36 @@ public enum SummaryPrompt {
         Questions that stayed unanswered. Leave this heading out if there are none.
 
         Rules:
+        - "Me" (or "Ik") in the transcript is the person who recorded the meeting. "Others" (or "Anderen") are the other participants.
+        - Only use names of participants when they appear in the transcript. Do not make anything up.
+        - The transcript comes from speech recognition and can contain errors. Silently correct obvious errors.
+        """
+
+    // Earlier defaults: unedited instructions with one of these texts follow the current default.
+    static let englishInstructionsBeforeLabels = """
+        You summarize a recorded Teams meeting for someone who attended and looks back at it later, \
+        or for someone who missed it and needs to know what was said.
+        Write in the language of the transcript. Use Markdown with exactly these headings:
+
+        ## Summary
+        Three to six sentences: what it was about and what the outcome is.
+
+        ## Topics discussed
+        For each topic a heading "### Topic (mm:ss)" with the time it started, and below it bullets: \
+        what was said, positions and arguments, who thought what, amounts, dates and other concrete details. \
+        Follow the order of the meeting. Expect about one topic per five to ten minutes of meeting: \
+        a long meeting gets an extensive summary.
+
+        ## Decisions
+        A list of decisions made. Write "None" if there are none.
+
+        ## Action items
+        A list in the form "**Who**: what (deadline if one was mentioned)". Write "None" if there are none.
+
+        ## Open questions
+        Questions that stayed unanswered. Leave this heading out if there are none.
+
+        Rules:
         - "Me" in the transcript is the person who recorded the meeting. "Others" are the other participants.
         - Only use names of participants when they appear in the transcript. Do not make anything up.
         - The transcript comes from speech recognition and can contain errors. Silently correct obvious errors.
@@ -144,7 +171,7 @@ public enum SummaryPrompt {
         - Het transcript komt van spraakherkenning en kan fouten bevatten. Corrigeer duidelijke fouten stilzwijgend.
         """
 
-    static let previousEnglishInstructions = """
+    static let olderEnglishInstructions = """
         You summarize a recorded Teams meeting for someone who attended and looks back at it later.
         Write in the language of the transcript. Use Markdown with exactly these headings:
 
@@ -168,7 +195,7 @@ public enum SummaryPrompt {
 
     /// The chat messages for summarizing one meeting in one request: instructions, then the meeting details and transcript.
     public static func messages(instructions: String, metadata: RecordingMetadata, transcript: String, names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
-        let user = details(metadata, names: names) + "\n\n" + String(localized: "Transcript:") + "\n\n" + transcript
+        let user = details(metadata, names: names) + "\n\nTranscript:\n\n" + transcript
         return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
     }
 
@@ -177,12 +204,12 @@ public enum SummaryPrompt {
     /// `context` carries the focus and the people found in earlier parts.
     public static func partMessages(metadata: RecordingMetadata, part: String, number: Int, of count: Int, language: String,
                                     names: SpeakerNames = SpeakerNames(), context: PartContext = PartContext()) -> [ChatMessage] {
-        let system = String(localized: """
-            Je krijgt deel \(number) van \(count) van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, \
-            per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, \
-            bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. \
-            Laat niets belangrijks weg: deze notities zijn later de enige bron. Verzin niets.
-            """) + "\n\nWrite the notes, topic titles included, in \(SummaryLanguage.name(of: language))."
+        let system = """
+            You get part \(number) of \(count) of the transcript of a meeting. Write extensive notes on this part, \
+            per topic with the time it started: what was said, positions and arguments, who thought what, \
+            amounts, dates and other details, decisions, action items with owner and deadline, and open questions. \
+            Leave out nothing important: these notes are the only source later on. Do not make anything up.
+            """ + "\n\nWrite the notes, topic titles included, in \(SummaryLanguage.name(of: language))."
             + "\n\n" + peopleRule
             + "\n\n" + SummaryLanguage.onlyWhatWasSaid
         var user = details(metadata, names: names)
@@ -190,7 +217,7 @@ public enum SummaryPrompt {
             user += "\n\n" + "People found in the earlier parts (use the same names and roles):" + "\n"
                 + context.people.map { "- " + $0 }.joined(separator: "\n")
         }
-        user += "\n\n" + String(localized: "Transcript, deel \(number) van \(count):") + "\n\n" + part
+        user += "\n\n" + "Transcript, part \(number) of \(count):" + "\n\n" + part
         return [ChatMessage(role: "system", content: SummaryFocus.instructions(system, focus: context.focus)), ChatMessage(role: "user", content: user)]
     }
 
@@ -205,31 +232,32 @@ public enum SummaryPrompt {
     public static func combineMessages(instructions: String, metadata: RecordingMetadata, notes: [String], language: String,
                                        names: SpeakerNames = SpeakerNames()) -> [ChatMessage] {
         let numbered = notes.enumerated().map { index, note in
-            String(localized: "Notities deel \(index + 1) van \(notes.count):") + "\n\n" + note
+            "Notes on part \(index + 1) of \(notes.count):" + "\n\n" + note
         }
         let user = details(metadata, names: names) + "\n\n"
-            + String(localized: "De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen.")
+            + "The meeting was read in parts. Below are notes on each part, in order. Use them as the transcript and carry their details over into the topics discussed."
             + "\n\n" + numbered.joined(separator: "\n\n---\n\n")
             + "\n\n" + SummaryLanguage.sentence(for: language)
         return [ChatMessage(role: "system", content: instructions), ChatMessage(role: "user", content: user)]
     }
 
+    /// The meeting details for a prompt, in English like the rest of the prompt.
     static func details(_ metadata: RecordingMetadata, names: SpeakerNames = SpeakerNames()) -> String {
-        var details = [String(localized: "Onderwerp: \(metadata.displayTitle)")]
-        details.append(String(localized: "Datum: \(ISO8601DateFormatter().string(from: metadata.startedAt))"))
+        var details = ["Subject: \(metadata.displayTitle)"]
+        details.append("Date: \(ISO8601DateFormatter().string(from: metadata.startedAt))")
         if let duration = metadata.duration {
-            details.append(String(localized: "Duur: \(Int((duration / 60).rounded())) minuten"))
+            details.append("Duration: \(Int((duration / 60).rounded())) minutes")
         }
-        details.append(metadata.isAdHoc ? String(localized: "Soort: ad-hoc call") : String(localized: "Soort: geplande meeting"))
+        details.append(metadata.isAdHoc ? "Type: ad-hoc call" : "Type: scheduled meeting")
         if !metadata.participants.isEmpty {
-            details.append(String(localized: "Genodigden: \(metadata.participants.map(InviteeGroups.promptName).joined(separator: ", "))"))
+            details.append("Invitees: \(metadata.participants.map(InviteeGroups.promptName).joined(separator: ", "))")
         }
-        // The transcript uses these names instead of "Ik" and "Anderen".
-        if let me = names.me, !me.isEmpty { details.append(String(localized: "Opgenomen door (\"Ik\"): \(me)")) }
-        if let others = names.others, !others.isEmpty { details.append(String(localized: "Andere spreker (\"Anderen\"): \(others)")) }
+        // The transcript uses these names instead of "Ik"/"Me" and "Anderen"/"Others".
+        if let me = names.me, !me.isEmpty { details.append("Recorded by (\"Me\"): \(me)") }
+        if let others = names.others, !others.isEmpty { details.append("Other speaker (\"Others\"): \(others)") }
         // The agenda helps to know what the meeting was for; what was said comes from the transcript only.
         if let invitation = metadata.invitationText {
-            details.append(String(localized: "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):") + "\n" + InvitationText.forPrompt(invitation))
+            details.append("Description from the invitation (context, not what was said):\n" + InvitationText.forPrompt(invitation))
         }
         return details.joined(separator: "\n")
     }

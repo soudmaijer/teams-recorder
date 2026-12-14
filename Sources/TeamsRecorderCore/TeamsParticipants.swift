@@ -3,7 +3,7 @@ import Foundation
 /// Extracts participant names from the accessibility labels of the Teams video tiles.
 ///
 /// A tile label is comma-separated. The real sample is:
-///   "Video over mezelf, Stephan Oudmaijer, Niet gedempt, video is ingeschakeld, ..."
+///   "Video over mezelf, Sanne de Boer, Niet gedempt, video is ingeschakeld, ..."
 /// The first field names the tile ("Video over mezelf" / "Video over <naam>"), then the
 /// person's name, then status phrases. Only the name is kept.
 public enum TeamsParticipants {

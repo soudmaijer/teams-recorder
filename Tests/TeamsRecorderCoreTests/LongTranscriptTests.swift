@@ -88,8 +88,8 @@ struct LongTranscriptTests {
             instructions: "Vat samen.", metadata: RecordingMetadata(startedAt: Date()), notes: ["Eerste.", "Tweede."], language: "en"
         )
         #expect(messages[0].content == "Vat samen.")
-        #expect(messages[1].content.contains("Notities deel 1 van 2:\n\nEerste."))
-        #expect(messages[1].content.contains("Notities deel 2 van 2:\n\nTweede."))
+        #expect(messages[1].content.contains("Notes on part 1 of 2:\n\nEerste."))
+        #expect(messages[1].content.contains("Notes on part 2 of 2:\n\nTweede."))
         #expect(messages[1].content.hasSuffix("in English."))
     }
 

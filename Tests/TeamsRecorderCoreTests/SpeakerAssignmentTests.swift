@@ -40,17 +40,17 @@ struct SpeakerAssignmentTests {
         let transcript = Transcript(segments: merged, engine: "", language: "nl", createdAt: Date())
         #expect(transcript.otherSpeakerNumbers == [1, 2])
 
-        let names = SpeakerNames(numbered: [2: "Jarno"])
+        let names = SpeakerNames(numbered: [2: "Mark"])
         #expect(transcript.compactLines(names: names) == [
-            "[00:00] Spreker 1: Goedemorgen.", "[00:03] Jarno: Ja prima.", "[00:07] Spreker 1: Mooi.",
+            "[00:00] Spreker 1: Goedemorgen.", "[00:03] Mark: Ja prima.", "[00:07] Spreker 1: Mooi.",
         ])
     }
 
     @Test func speakerNamesAreStoredWithTheMeeting() throws {
         var metadata = RecordingMetadata(startedAt: Date(timeIntervalSince1970: 0))
-        metadata.speakerNames = ["2": "Jarno"]
+        metadata.speakerNames = ["2": "Mark"]
         let decoded = try JSONDecoder().decode(RecordingMetadata.self, from: JSONEncoder().encode(metadata))
-        #expect(SpeakerNames.forMeeting(decoded, myName: nil).label(forOther: 2) == "Jarno")
+        #expect(SpeakerNames.forMeeting(decoded, myName: nil).label(forOther: 2) == "Mark")
         #expect(SpeakerNames.forMeeting(decoded, myName: nil).label(forOther: 1) == "Spreker 1")
     }
 

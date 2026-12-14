@@ -4,11 +4,11 @@ import Testing
 
 struct TeamsParticipantsTests {
     // The real self tile label captured from a live call.
-    let selfTile = "Video over mezelf, Stephan Oudmaijer, Heeft controle over productiehulpprogramma's, Niet gedempt, video is ingeschakeld, Frame vullen, Heeft contextmenu"
+    let selfTile = "Video over mezelf, Eva Mulder, Heeft controle over productiehulpprogramma's, Niet gedempt, video is ingeschakeld, Frame vullen, Heeft contextmenu"
 
     @Test func readsNameFromSelfTile() {
-        #expect(TeamsParticipants.name(fromTileLabel: selfTile) == "Stephan Oudmaijer")
-        #expect(TeamsParticipants.selfName(fromTileLabels: [selfTile]) == "Stephan Oudmaijer")
+        #expect(TeamsParticipants.name(fromTileLabel: selfTile) == "Eva Mulder")
+        #expect(TeamsParticipants.selfName(fromTileLabels: [selfTile]) == "Eva Mulder")
     }
 
     @Test func readsNameFromOthersTile() {

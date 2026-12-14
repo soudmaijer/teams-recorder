@@ -21,7 +21,6 @@
 "Cloud" = "Cloud";
 "Controle op updates mislukt: %@" = "Checking for updates failed: %@";
 "Controleren…" = "Checking…";
-"Datum: %@" = "Date: %@";
 "De URL van %@ is ongeldig." = "The URL of %@ is invalid.";
 "De app start het model zelf en stopt het na 5 minuten zonder gebruik. Vereist: brew install llama.cpp" = "The app starts the model itself and stops it after 5 minutes without use. Requires: brew install llama.cpp";
 "De provider van dit model bestaat niet meer. Kies een ander model." = "The provider of this model no longer exists. Choose another model.";
@@ -42,7 +41,6 @@
 "Geen spraak gevonden." = "No speech found.";
 "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen." = "No access to the microphone. Only the Teams audio is recorded.";
 "Geen vrije poort gevonden" = "No free port found";
-"Genodigden: %@" = "Invitees: %@";
 "Geplande meeting" = "Scheduled meeting";
 "Gisteren" = "Yesterday";
 "Grootte van lijst %lld" = "Size of list %lld";
@@ -77,7 +75,6 @@
 "Nu controleren" = "Check now";
 "Onbekend" = "Unknown";
 "Onbekende duur" = "Unknown duration";
-"Onderwerp: %@" = "Subject: %@";
 "Opname" = "Recording";
 "Opname gestart" = "Recording started";
 "Opname loopt" = "Recording in progress";
@@ -103,8 +100,6 @@
 "Snel, goed in meerdere talen" = "Fast, good in multiple languages";
 "Snel, prima voor Engels" = "Fast, fine for English";
 "Snelst, 25 Europese talen, draait op de Neural Engine · 0,5 GB" = "Fastest, 25 European languages, runs on the Neural Engine · 0.5 GB";
-"Soort: ad-hoc call" = "Type: ad-hoc call";
-"Soort: geplande meeting" = "Type: scheduled meeting";
 "Spoor" = "Track";
 "Standaardinstructies herstellen" = "Restore default instructions";
 "Standaardmodel" = "Default model";
@@ -158,9 +153,6 @@
 "Het transcript en de samenvatting blijven bewaard. De audio gaat naar de Prullenmand. Opnieuw transcriberen kan daarna niet meer." = "The transcript and summary are kept. The audio goes to the Trash. You cannot transcribe again afterwards.";
 "De nieuwe taal verschijnt na een herstart." = "The new language appears after a restart.";
 "Nu herstarten" = "Restart now";
-"Transcript:" = "Transcript:";
-"Transcript, deel %lld van %lld:" = "Transcript, part %lld of %lld:";
-"Notities deel %lld van %lld:" = "Notes on part %lld of %lld:";
 "Het transcript is te lang voor dit model." = "The transcript is too long for this model.";
 "De API-sleutel is ongeldig of heeft geen toegang. Controleer hem in Instellingen → Providers." = "The API key is invalid or has no access. Check it in Settings → Providers.";
 "De provider krijgt te veel verzoeken. Probeer het over een paar minuten opnieuw." = "The provider gets too many requests. Try again in a few minutes.";
@@ -183,15 +175,11 @@
 "Kopieer naar het klembord" = "Copy to the clipboard";
 "Jouw naam" = "Your name";
 "Naam van de ander" = "Name of the other person";
-"Opgenomen door (\"Ik\"): %@" = "Recorded by (\"Me\"): %@";
-"Andere spreker (\"Anderen\"): %@" = "Other speaker (\"Others\"): %@";
 "Sprekers herkennen…" = "Recognizing speakers…";
 "Spreker %lld" = "Speaker %lld";
 "Sprekers" = "Speakers";
 "Andere deelnemers uit elkaar houden" = "Tell the other participants apart";
 "Herkent hoeveel mensen er via Teams praten en noemt ze Spreker 1, Spreker 2. Een naam geef je boven het transcript. Draait op deze Mac; de modellen worden de eerste keer gedownload." = "Recognizes how many people speak through Teams and calls them Speaker 1, Speaker 2. Give them a name above the transcript. Runs on this Mac; the models are downloaded the first time.";
-"Duur: %lld minuten" = "Duration: %lld minutes";
-"De meeting is in delen gelezen. Hieronder staan notities over elk deel, op volgorde. Gebruik ze als transcript en neem de details over in Besproken onderwerpen." = "The meeting was read in parts. Below are notes on each part, in order. Use them as the transcript and carry the details over into Topics discussed.";
 "Je krijgt deel %lld van %lld van het transcript van een meeting. Schrijf uitgebreide notities over dit deel, per onderwerp met het tijdstip waarop het begon: wat er gezegd is, standpunten en argumenten, wie wat vond, bedragen, data en andere details, besluiten, actiepunten met eigenaar en deadline, en open vragen. Laat niets belangrijks weg: deze notities zijn later de enige bron. Schrijf in de taal van het transcript. Verzin niets." = "You get part %lld of %lld of the transcript of a meeting. Write extensive notes on this part, per topic with the time it started: what was said, positions and arguments, who thought what, amounts, dates and other details, decisions, action items with owner and deadline, and open questions. Leave out nothing important: these notes are the only source later. Write in the language of the transcript. Do not make anything up.";
 "Aanwezig (%lld)" = "Present (%lld)";
 "Uitgenodigd (%lld)" = "Invited (%lld)";
@@ -413,8 +401,6 @@
 "Verwijder %@ van deze Mac (%@)." = "Remove %@ from this Mac (%@).";
 "%@ komt vrij. Je kunt het later opnieuw downloaden." = "%@ will be freed. You can download it again later.";
 
-"optioneel" = "optional";
-"afgewezen" = "declined";
 "Geaccepteerd" = "Accepted";
 "Voorlopig" = "Tentative";
 "Afgewezen" = "Declined";
@@ -422,7 +408,6 @@
 "Verplicht" = "Required";
 "Optioneel" = "Optional";
 "Beschrijving" = "Description";
-"Beschrijving uit de uitnodiging (context, niet wat er gezegd is):" = "Description from the invitation (context, not what was said):";
 
 "Je gebruikt nu versie %@. Wat er nieuw is, staat in Instellingen › Algemeen." = "You are now on version %@. What is new is in Settings › General.";
 "Wat is er nieuw" = "What's new";
@@ -458,3 +443,5 @@
 "Sleutel ook sturen in header" = "Also send the key in header";
 "Alleen als je gateway daarom vraagt. Vul de naam van de header in, niet de sleutel." = "Only when your gateway asks for it. Enter the name of the header, not the key.";
 "Wordt verstuurd" = "Sent with each request";
+
+"In het Engels, omdat modellen die het nauwkeurigst volgen. De samenvatting komt in de taal die je kiest." = "In English, because models follow that most closely. The summary is written in the language you choose.";

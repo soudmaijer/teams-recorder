@@ -41,7 +41,7 @@ public enum SummaryLanguage {
     }
 
     public static func instructions(_ stored: String, language: String) -> String {
-        let base = SummaryPrompt.resolved(stored, for: language == AppLanguage.dutch ? AppLanguage.dutch : AppLanguage.english)
+        let base = SummaryPrompt.resolved(stored)
         let sentence = sentence(for: language)
         let replaced = base
             .replacingOccurrences(of: "Schrijf in de taal van het transcript.", with: sentence)

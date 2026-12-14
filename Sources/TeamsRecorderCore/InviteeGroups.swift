@@ -16,11 +16,11 @@ public enum InviteeGroups {
         return [Group(role: .required, people: required), Group(role: .optional, people: optional)].filter { !$0.people.isEmpty }
     }
 
-    /// "Sanne de Boer (optioneel, afgewezen)" for a prompt.
+    /// "Sanne de Boer (optional, declined)" for a prompt, in English like the rest of the prompt.
     public static func promptName(_ person: Participant) -> String {
         var notes: [String] = []
-        if person.role == .optional { notes.append(String(localized: "optioneel")) }
-        if person.response == .declined { notes.append(String(localized: "afgewezen")) }
+        if person.role == .optional { notes.append("optional") }
+        if person.response == .declined { notes.append("declined") }
         return notes.isEmpty ? person.name : "\(person.name) (\(notes.joined(separator: ", ")))"
     }
 }

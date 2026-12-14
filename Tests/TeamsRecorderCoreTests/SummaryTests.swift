@@ -19,17 +19,17 @@ struct SummaryTests {
 
         #expect(messages.map(\.role) == ["system", "user"])
         #expect(messages[0].content == "Vat samen.")
-        #expect(messages[1].content.contains("Onderwerp: Release-overleg"))
-        #expect(messages[1].content.contains("Genodigden: Piet, Kees"))
-        #expect(messages[1].content.contains("Soort: geplande meeting"))
+        #expect(messages[1].content.contains("Subject: Release-overleg"))
+        #expect(messages[1].content.contains("Invitees: Piet, Kees"))
+        #expect(messages[1].content.contains("Type: scheduled meeting"))
         #expect(messages[1].content.hasSuffix("[00:00] Anderen: Zullen we de release vrijdag doen?"))
     }
 
     @Test func leavesOutInviteesForAdHocCall() {
         let metadata = RecordingMetadata(startedAt: Date(), isAdHoc: true)
         let user = SummaryPrompt.messages(instructions: "", metadata: metadata, transcript: transcript.compactLines().joined(separator: "\n"))[1].content
-        #expect(user.contains("Soort: ad-hoc call"))
-        #expect(!user.contains("Genodigden"))
+        #expect(user.contains("Type: ad-hoc call"))
+        #expect(!user.contains("Invitees"))
     }
 
     @Test func parsesChatCompletionContent() throws {
@@ -56,37 +56,34 @@ struct SummaryTests {
 }
 
 struct SummaryInstructionsTests {
-    @Test func defaultFollowsTheLanguage() {
-        #expect(SummaryPrompt.defaultInstructions(for: "nl").hasPrefix("Je vat een opgenomen"))
-        #expect(SummaryPrompt.defaultInstructions(for: "en").hasPrefix("You summarize a recorded"))
+    @Test func defaultIsEnglishWhateverTheAppLanguage() {
+        #expect(SummaryPrompt.defaultInstructions.hasPrefix("You summarize a recorded"))
+        #expect(SummaryPrompt.defaultInstructions.contains(#""Me" (or "Ik")"#))
     }
 
-    @Test func uneditedDefaultsFollowTheCurrentLanguage() {
-        for stored in [SummaryPrompt.dutchInstructions, SummaryPrompt.englishInstructions] {
-            #expect(SummaryPrompt.resolved(stored, for: "en") == SummaryPrompt.englishInstructions)
-            #expect(SummaryPrompt.resolved(stored, for: "nl") == SummaryPrompt.dutchInstructions)
+    @Test func everyUneditedEarlierDefaultBecomesTheEnglishDefault() {
+        for stored in [SummaryPrompt.dutchInstructions, SummaryPrompt.previousDutchInstructions,
+                       SummaryPrompt.englishInstructionsBeforeLabels, SummaryPrompt.olderEnglishInstructions, SummaryPrompt.englishInstructions] {
+            #expect(SummaryPrompt.resolved(stored) == SummaryPrompt.englishInstructions)
         }
     }
 
     @Test func editedInstructionsStay() {
         let edited = SummaryPrompt.dutchInstructions + "\n- Houd het kort."
-        #expect(SummaryPrompt.resolved(edited, for: "en") == edited)
-        #expect(SummaryPrompt.resolved("", for: "en") == "")
+        #expect(SummaryPrompt.resolved(edited) == edited)
+        #expect(SummaryPrompt.resolved("Vat kort samen.") == "Vat kort samen.")
+        #expect(SummaryPrompt.resolved("") == "")
     }
 }
 
 struct SummaryDetailTests {
     @Test func previousDefaultFollowsTheNewDefault() {
-        #expect(SummaryPrompt.resolved(SummaryPrompt.previousDutchInstructions, for: "nl") == SummaryPrompt.dutchInstructions)
-        #expect(SummaryPrompt.resolved(SummaryPrompt.previousEnglishInstructions, for: "nl") == SummaryPrompt.dutchInstructions)
-        #expect(SummaryPrompt.resolved("Vat kort samen.", for: "nl") == "Vat kort samen.")
-        #expect(SummaryPrompt.dutchInstructions.contains("## Besproken onderwerpen"))
         #expect(SummaryPrompt.englishInstructions.contains("## Topics discussed"))
     }
 
     @Test func detailsMentionTheDuration() {
         let metadata = RecordingMetadata(startedAt: Date(timeIntervalSince1970: 0), endedAt: Date(timeIntervalSince1970: 140 * 60))
-        #expect(SummaryPrompt.details(metadata).contains("Duur: 140 minuten"))
+        #expect(SummaryPrompt.details(metadata).contains("Duration: 140 minutes"))
     }
 }
 
