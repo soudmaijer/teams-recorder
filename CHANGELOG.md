@@ -2,6 +2,14 @@
 
 Wat er per versie veranderd is. De nieuwste versie staat bovenaan.
 
+## 0.8.2 (2026-12-14)
+
+- Providers: knop "Verbinding testen" controleert het adres en de API-sleutel.
+- Providers: spaties en enters verdwijnen uit de basis-URL en de sleutel; onder de sleutel staat welke het is en hoe lang.
+- Providers: ondersteuning voor de Anthropic Messages API, voor Anthropic en gateways die het doorgeven.
+- Providers: de sleutel kan ook in een eigen header mee (bijvoorbeeld `api-key`); "Wordt verstuurd" toont welke headers meegaan.
+- Samenvatting: de instructies en alle tekst naar het model zijn Engels; de samenvatting komt in de taal die je kiest.
+
 ## 0.8.1 (2026-12-14)
 
 - Het venster voor een update toont wat er nieuw is sinds jouw versie.
