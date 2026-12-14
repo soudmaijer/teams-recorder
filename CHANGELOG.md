@@ -2,6 +2,12 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.3 (2026-12-14)
+
+- Errors in recording, updates, the calendar, the connection test, launch at login, audio settings and model downloads now show a short, clear message with a fix, and go to the Foutlog.
+- New messages for a full disk, missing folder access, an unexpected server answer and an expired Outlook sign-in. Microsoft's own error text is never shown or stored.
+- Cancelling something yourself, and a failed background update check, no longer fill the Foutlog.
+
 ## 0.9.2 (2026-12-14)
 
 - Lines of others that your microphone picked up from the speakers no longer appear under your name. After transcription the app compares your microphone with the Teams audio, and drops lines that follow the Teams sound. With a headset nothing changes. Transcribe an older meeting again to clean it up.
