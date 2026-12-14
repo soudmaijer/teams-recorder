@@ -102,6 +102,10 @@ enum ScreenshotRenderer {
                     size: CGSize(width: 600, height: 300),
                     to: outputDirectory.appendingPathComponent("link-dialog.png")
                 )
+                if let meeting = demoUpcoming.first {
+                    try render(UpcomingMeetingDetailView(meeting: meeting), size: CGSize(width: 700, height: 700),
+                               to: outputDirectory.appendingPathComponent("upcoming-detail.png"))
+                }
                 try render(
                     SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries, graphAccount: GraphAccount(persistent: false)).summaryTab,
                     size: CGSize(width: 600, height: 700),
@@ -305,7 +309,11 @@ private var demoUpcoming: [CalendarMeeting] {
     let start = Calendar.current.date(byAdding: .hour, value: 1, to: now).map { Calendar.current.dateInterval(of: .hour, for: $0)?.start ?? $0 } ?? now
     return [
         CalendarMeeting(title: "Sprint planning", start: start, end: start.addingTimeInterval(45 * 60),
-                        organizer: Participant(name: "Sanne de Boer"), invitees: [Participant(name: "Mark Jansen")],
-                        isTeamsMeeting: true, joinURL: URL(string: "https://teams.microsoft.com/l/meetup-join/demo")),
+                        organizer: Participant(name: "Sanne de Boer", response: .accepted),
+                        invitees: [Participant(name: "Mark Jansen", role: .required, response: .accepted),
+                                   Participant(name: "Lotte Visser", role: .required, response: .noResponse),
+                                   Participant(name: "Pieter Smit", role: .optional, response: .tentative)],
+                        isTeamsMeeting: true, joinURL: URL(string: "https://teams.microsoft.com/l/meetup-join/demo"),
+                        notes: "Agenda:\n1. Doelen van de sprint\n2. Inschatten van de stories\n\nBord: https://example.com/board"),
     ]
 }

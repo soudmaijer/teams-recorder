@@ -412,3 +412,14 @@
 "Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download." = "These files belong to no model, for example an aborted download.";
 "Verwijder %@ van deze Mac (%@)." = "Remove %@ from this Mac (%@).";
 "%@ komt vrij. Je kunt het later opnieuw downloaden." = "%@ will be freed. You can download it again later.";
+
+"optioneel" = "optional";
+"afgewezen" = "declined";
+"Geaccepteerd" = "Accepted";
+"Voorlopig" = "Tentative";
+"Afgewezen" = "Declined";
+"Geen reactie" = "No response";
+"Verplicht" = "Required";
+"Optioneel" = "Optional";
+"Beschrijving" = "Description";
+"Beschrijving uit de uitnodiging (context, niet wat er gezegd is):" = "Description from the invitation (context, not what was said):";

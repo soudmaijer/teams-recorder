@@ -7,11 +7,28 @@ public struct GraphAttendee: Equatable, Sendable {
     public let name: String
     public let email: String?
     public let kind: Kind
+    public let response: Participant.Response?
 
-    public init(name: String, email: String?, kind: Kind) {
+    public init(name: String, email: String?, kind: Kind, response: Participant.Response? = nil) {
         self.name = name
         self.email = email
         self.kind = kind
+        self.response = response
+    }
+
+    /// Graph's status.response: accepted, tentativelyAccepted, declined, none, notResponded, organizer.
+    public static func response(_ value: String?) -> Participant.Response? {
+        switch value {
+        case "accepted", "organizer": .accepted
+        case "tentativelyAccepted": .tentative
+        case "declined": .declined
+        case "none", "notResponded": Participant.Response.noResponse
+        default: nil
+        }
+    }
+
+    var participant: Participant {
+        Participant(name: name, email: email, role: kind == .optional ? .optional : .required, response: response)
     }
 }
 
@@ -28,10 +45,13 @@ public struct GraphEvent: Equatable, Sendable {
     public let organizer: GraphAttendee?
     public let attendees: [GraphAttendee]
     public var joinURL: URL?
+    /// The invitation text, as plain text (asked for with `GraphCalendar.preferHeader`).
+    public var body: String?
 
     public init(subject: String, start: Date?, end: Date? = nil, isOnlineMeeting: Bool = false, isAllDay: Bool = false,
                 isCancelled: Bool = false, isDeclined: Bool = false, organizer: GraphAttendee? = nil, attendees: [GraphAttendee] = [],
-                joinURL: URL? = nil) {
+                joinURL: URL? = nil, body: String? = nil) {
+        self.body = body
         self.joinURL = joinURL
         self.subject = subject
         self.start = start
@@ -79,11 +99,13 @@ public struct GraphEvent: Equatable, Sendable {
             isAllDay: json["isAllDay"] as? Bool ?? false,
             isCancelled: json["isCancelled"] as? Bool ?? false,
             isDeclined: response == "declined",
-            organizer: person(json["organizer"], kind: .required),
+            organizer: person(json["organizer"], kind: .required, response: .accepted),
             attendees: (json["attendees"] as? [[String: Any]] ?? []).compactMap { attendee in
-                person(attendee, kind: GraphAttendee.Kind(rawValue: attendee["type"] as? String ?? "") ?? .required)
+                person(attendee, kind: GraphAttendee.Kind(rawValue: attendee["type"] as? String ?? "") ?? .required,
+                       response: GraphAttendee.response((attendee["status"] as? [String: Any])?["response"] as? String))
             },
-            joinURL: ((json["onlineMeeting"] as? [String: Any])?["joinUrl"] as? String).flatMap(URL.init(string:))
+            joinURL: ((json["onlineMeeting"] as? [String: Any])?["joinUrl"] as? String).flatMap(URL.init(string:)),
+            body: (json["body"] as? [String: Any])?["content"] as? String
         )
     }
 
@@ -91,12 +113,12 @@ public struct GraphEvent: Equatable, Sendable {
         ((value as? [String: Any])?["dateTime"] as? String).flatMap(GraphResponse.date)
     }
 
-    private static func person(_ value: Any?, kind: GraphAttendee.Kind) -> GraphAttendee? {
+    private static func person(_ value: Any?, kind: GraphAttendee.Kind, response: Participant.Response? = nil) -> GraphAttendee? {
         guard let address = (value as? [String: Any])?["emailAddress"] as? [String: Any] else { return nil }
         let email = (address["address"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         let name = (address["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? email
         guard let name else { return nil }
-        return GraphAttendee(name: name, email: email, kind: kind)
+        return GraphAttendee(name: name, email: email, kind: kind, response: response)
     }
 }
 
@@ -105,7 +127,8 @@ public enum GraphCalendar {
     public static let pageLimit = 10
 
     /// Graph returns all times in UTC with this header, so no Windows time zone names need parsing.
-    public static let preferHeader = (field: "Prefer", value: #"outlook.timezone="UTC""#)
+    /// The invitation text comes as plain text instead of HTML.
+    public static let preferHeader = (field: "Prefer", value: #"outlook.timezone="UTC", outlook.body-content-type="text""#)
 
     /// calendarView expands recurring meetings into their occurrences, unlike /me/events.
     public static func calendarViewURL(from start: Date, to end: Date) -> URL {
@@ -114,7 +137,7 @@ public enum GraphCalendar {
         components.queryItems = [
             URLQueryItem(name: "startDateTime", value: format.string(from: start)),
             URLQueryItem(name: "endDateTime", value: format.string(from: end)),
-            URLQueryItem(name: "$select", value: "subject,start,end,isAllDay,isCancelled,isOnlineMeeting,onlineMeeting,responseStatus,organizer,attendees"),
+            URLQueryItem(name: "$select", value: "subject,start,end,isAllDay,isCancelled,isOnlineMeeting,onlineMeeting,responseStatus,organizer,attendees,body"),
             URLQueryItem(name: "$orderby", value: "start/dateTime"),
             URLQueryItem(name: "$top", value: "50"),
         ]
@@ -157,15 +180,16 @@ public enum GraphMeetingMatcher {
         events.compactMap { event in
             guard let start = event.start, !event.isCancelled, !event.isDeclined, !event.isAllDay, event.people.count >= 2
             else { return nil }
-            let organizer = event.organizer.map { Participant(name: $0.name, email: $0.email) }
+            let organizer = event.organizer.map { Participant(name: $0.name, email: $0.email, response: .accepted) }
             return CalendarMeeting(
                 title: event.subject,
                 start: start,
                 end: event.end ?? start.addingTimeInterval(defaultLength),
                 organizer: organizer,
-                invitees: event.people.map { Participant(name: $0.name, email: $0.email) }.filter { $0 != organizer },
+                invitees: event.people.map(\.participant).filter { $0 != organizer },
                 isTeamsMeeting: event.isOnlineMeeting,
-                joinURL: event.joinURL
+                joinURL: event.joinURL,
+                notes: InvitationText.cleaned(event.body)
             )
         }
     }

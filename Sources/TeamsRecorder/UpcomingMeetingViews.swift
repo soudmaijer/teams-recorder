@@ -61,11 +61,13 @@ struct UpcomingMeetingDetailView: View {
                 Divider()
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Deelnemers").font(.headline)
-                    if let organizer = meeting.organizer {
-                        ParticipantRow(participant: organizer, isOrganizer: true)
-                    }
-                    ForEach(meeting.invitees, id: \.self) { invitee in
-                        ParticipantRow(participant: invitee, isOrganizer: false)
+                    InviteeList(organizer: meeting.organizer, invitees: meeting.invitees)
+                }
+                if let notes = meeting.notes {
+                    Divider()
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Beschrijving").font(.headline)
+                        InvitationTextView(text: notes)
                     }
                 }
             }

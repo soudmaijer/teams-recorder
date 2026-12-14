@@ -412,3 +412,14 @@
 "Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download." = "Deze bestanden horen bij geen enkel model, bijvoorbeeld een afgebroken download.";
 "Verwijder %@ van deze Mac (%@)." = "Verwijder %@ van deze Mac (%@).";
 "%@ komt vrij. Je kunt het later opnieuw downloaden." = "%@ komt vrij. Je kunt het later opnieuw downloaden.";
+
+"optioneel" = "optioneel";
+"afgewezen" = "afgewezen";
+"Geaccepteerd" = "Geaccepteerd";
+"Voorlopig" = "Voorlopig";
+"Afgewezen" = "Afgewezen";
+"Geen reactie" = "Geen reactie";
+"Verplicht" = "Verplicht";
+"Optioneel" = "Optioneel";
+"Beschrijving" = "Beschrijving";
+"Beschrijving uit de uitnodiging (context, niet wat er gezegd is):" = "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):";

@@ -76,7 +76,7 @@ struct GraphCalendarTests {
 
     @Test func asksForUTC() {
         #expect(GraphCalendar.preferHeader.field == "Prefer")
-        #expect(GraphCalendar.preferHeader.value == #"outlook.timezone="UTC""#)
+        #expect(GraphCalendar.preferHeader.value.hasPrefix(#"outlook.timezone="UTC""#))
     }
 
     // MARK: Paging

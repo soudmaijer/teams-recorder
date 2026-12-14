@@ -205,6 +205,7 @@ final class RecordingController: ObservableObject {
             recording.metadata.callTitle = teamsTitle
             recording.metadata.organizer = meeting.organizer
             recording.metadata.invitees = meeting.invitees
+            recording.metadata.invitationText = meeting.notes
             recording.metadata.isAdHoc = false
             save(recording)
             activeRecording = recording

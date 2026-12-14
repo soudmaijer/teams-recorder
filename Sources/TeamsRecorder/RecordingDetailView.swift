@@ -60,12 +60,14 @@ struct RecordingDetailView: View {
                     if recording.metadata.isAdHoc { AccessibilityWarning() }
                     LiveChannelsSection(channels: channels)
                     participants
+                    invitation
                 } else {
                     switch selectedTab {
                     case .details:
                         // Reading `revision` updates the delete button once a transcript is saved.
                         AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
                         participants
+                        invitation
                     case .transcript:
                         TranscriptSection(recording: recording, service: transcription, hasAudio: audio.exists, naming: naming)
                     case .summary:
@@ -151,6 +153,16 @@ struct RecordingDetailView: View {
         return "\(start) – \(end.formatted(date: .omitted, time: .shortened))"
     }
 
+    /// The text of the calendar invitation, when the recording is linked to one.
+    @ViewBuilder
+    private var invitation: some View {
+        if let text = metadata.invitationText {
+            DetailSection(title: "Beschrijving") {
+                InvitationTextView(text: text)
+            }
+        }
+    }
+
     /// Who was there (from the transcript) and who was invited (from the calendar): they can differ.
     private var participants: some View {
         let transcript = transcription.revision >= 0 ? transcription.transcript(for: recording) : nil
@@ -185,9 +197,7 @@ struct RecordingDetailView: View {
                     if metadata.participants.isEmpty {
                         Text(metadata.isAdHoc ? String(localized: "Ad-hoc call: er is geen agenda-afspraak met deelnemers.") : String(localized: "Geen deelnemers bekend."))
                     } else {
-                        ForEach(metadata.participants, id: \.self) { participant in
-                            ParticipantRow(participant: participant, isOrganizer: participant == metadata.organizer)
-                        }
+                        InviteeList(organizer: metadata.organizer, invitees: metadata.invitees)
                     }
                 }
             }
@@ -218,6 +228,8 @@ struct ParticipantRow: View {
                     Text(participant.name)
                     if isOrganizer {
                         Text("Organisator").font(.caption).foregroundStyle(.secondary)
+                    } else if let response = participant.response {
+                        ResponsePill(response: response)
                     }
                 }
                 if let email = participant.email {

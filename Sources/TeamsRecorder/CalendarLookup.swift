@@ -29,13 +29,26 @@ final class CalendarLookup {
             organizer: event.organizer.map(participant),
             invitees: (event.attendees ?? []).filter { $0.participantType != .room }.map(participant),
             isTeamsMeeting: text.localizedCaseInsensitiveContains("teams.microsoft.com"),
-            joinURL: TeamsLink.find(in: text)
+            joinURL: TeamsLink.find(in: text),
+            notes: InvitationText.cleaned(event.notes)
         )
     }
 
     private static func participant(from attendee: EKParticipant) -> Participant {
         let address = attendee.url.absoluteString.replacingOccurrences(of: "mailto:", with: "")
         let email = address.contains("@") ? address : nil
-        return Participant(name: attendee.name ?? email ?? String(localized: "Onbekend"), email: email)
+        return Participant(name: attendee.name ?? email ?? String(localized: "Onbekend"), email: email,
+                           role: attendee.participantRole == .optional ? .optional : .required,
+                           response: response(attendee.participantStatus))
+    }
+
+    private static func response(_ status: EKParticipantStatus) -> Participant.Response? {
+        switch status {
+        case .accepted, .completed: .accepted
+        case .tentative: .tentative
+        case .declined: .declined
+        case .pending: Participant.Response.noResponse
+        default: nil
+        }
     }
 }

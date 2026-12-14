@@ -27,6 +27,7 @@ extension RecordingMetadata {
         if title == nil || title == callTitle || title.map(TeamsWindowTitle.isGeneric) == true { title = meeting.title }
         organizer = meeting.organizer
         invitees = meeting.invitees
+        invitationText = meeting.notes
         isAdHoc = false
     }
 }

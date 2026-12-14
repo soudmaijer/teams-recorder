@@ -1,12 +1,31 @@
 import Foundation
 
 public struct Participant: Codable, Equatable, Hashable {
+    /// Whether the invitation asks the person to come. Nil for people not from a calendar.
+    public enum Role: String, Codable, Sendable { case required, optional }
+    /// The answer to the invitation.
+    public enum Response: String, Codable, Sendable { case accepted, tentative, declined, noResponse = "none" }
+
     public var name: String
     public var email: String?
+    public var role: Role?
+    public var response: Response?
 
-    public init(name: String, email: String? = nil) {
+    public init(name: String, email: String? = nil, role: Role? = nil, response: Response? = nil) {
         self.name = name
         self.email = email
+        self.role = role
+        self.response = response
+    }
+
+    // The same person, whatever the role or answer: the organizer is found among the invitees by this.
+    public static func == (lhs: Participant, rhs: Participant) -> Bool {
+        lhs.name == rhs.name && lhs.email == rhs.email
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(email)
     }
 }
 
@@ -24,6 +43,8 @@ public struct RecordingMetadata: Codable, Equatable {
     public var othersName: String?
     /// Names given to recognized other participants, keyed by their number ("1", "2").
     public var speakerNames: [String: String]?
+    /// The text of the calendar invitation, without the Teams join block: the agenda, as context.
+    public var invitationText: String?
 
     public init(
         startedAt: Date,
@@ -55,6 +76,7 @@ public struct RecordingMetadata: Codable, Equatable {
         callTitle = try container.decodeIfPresent(String.self, forKey: .callTitle) ?? (isAdHoc ? title : nil)
         othersName = try container.decodeIfPresent(String.self, forKey: .othersName)
         speakerNames = try container.decodeIfPresent([String: String].self, forKey: .speakerNames)
+        invitationText = try container.decodeIfPresent(String.self, forKey: .invitationText)
     }
 
     /// Sets the names of numbered speakers. An empty name goes back to the number; others stay.

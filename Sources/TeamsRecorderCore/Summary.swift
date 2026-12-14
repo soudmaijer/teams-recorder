@@ -222,11 +222,15 @@ public enum SummaryPrompt {
         }
         details.append(metadata.isAdHoc ? String(localized: "Soort: ad-hoc call") : String(localized: "Soort: geplande meeting"))
         if !metadata.participants.isEmpty {
-            details.append(String(localized: "Genodigden: \(metadata.participants.map(\.name).joined(separator: ", "))"))
+            details.append(String(localized: "Genodigden: \(metadata.participants.map(InviteeGroups.promptName).joined(separator: ", "))"))
         }
         // The transcript uses these names instead of "Ik" and "Anderen".
         if let me = names.me, !me.isEmpty { details.append(String(localized: "Opgenomen door (\"Ik\"): \(me)")) }
         if let others = names.others, !others.isEmpty { details.append(String(localized: "Andere spreker (\"Anderen\"): \(others)")) }
+        // The agenda helps to know what the meeting was for; what was said comes from the transcript only.
+        if let invitation = metadata.invitationText {
+            details.append(String(localized: "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):") + "\n" + InvitationText.forPrompt(invitation))
+        }
         return details.joined(separator: "\n")
     }
 }

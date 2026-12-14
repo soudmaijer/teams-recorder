@@ -10,6 +10,8 @@ public struct CalendarMeeting: Equatable {
     public var isTeamsMeeting: Bool
     /// The link that opens the meeting in Teams, when the event has one.
     public var joinURL: URL?
+    /// The text of the invitation, cleaned by `InvitationText`.
+    public var notes: String?
 
     /// Stable within a day: the same meeting from Outlook and from the macOS calendar gets the same ID.
     public var id: String { "meeting:\(MeetingMatcher.normalized(title))@\(Int(start.timeIntervalSince1970 / 60))" }
@@ -21,8 +23,10 @@ public struct CalendarMeeting: Equatable {
         organizer: Participant? = nil,
         invitees: [Participant] = [],
         isTeamsMeeting: Bool = false,
-        joinURL: URL? = nil
+        joinURL: URL? = nil,
+        notes: String? = nil
     ) {
+        self.notes = notes
         self.title = title
         self.start = start
         self.end = end
