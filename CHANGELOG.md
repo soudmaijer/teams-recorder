@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.6 (2026-12-14)
+
+- Smoother app: the Teams call check runs off the main thread, the recording details read the transcript and summary once instead of on every redraw, and the recordings list no longer rescans the disk after each change.
+
 ## 0.9.5 (2026-12-14)
 
 - The menu bar icon is the app logo. The dot turns red while recording.
