@@ -133,9 +133,10 @@ enum WavSlicer {
 
 /// Calls an OpenAI-compatible `/audio/transcriptions` endpoint, such as OpenRouter or OpenAI.
 struct RemoteTranscriber: Transcriber {
-    struct Failure: LocalizedError {
+    struct Failure: LocalizedError, UserMessage {
         let message: String
         var errorDescription: String? { message }
+        var userMessage: String? { message }
     }
 
     let baseURL: URL
@@ -169,8 +170,8 @@ struct RemoteTranscriber: Transcriber {
         let (data, response) = try await URLSession.shared.data(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            let body = String(decoding: data.prefix(500), as: UTF8.self)
-            throw Failure(message: String(localized: "Transcriptie-API gaf HTTP \(status): \(body)"))
+            // The body only classifies the failure; it is never shown or logged.
+            throw ChatRequestError(status: status, body: String(decoding: data.prefix(500), as: UTF8.self))
         }
         return try TranscriptionResponseParser.parseOpenAI(data, chunkDuration: AudioConverter.remoteChunkSeconds)
     }

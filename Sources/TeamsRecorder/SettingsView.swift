@@ -18,6 +18,7 @@ struct SettingsView: View {
             summaryTab.tabItem { Label("Samenvatting", systemImage: "text.alignleft") }
             ProvidersTab(settings: settings).tabItem { Label("Providers", systemImage: "network") }
             OutlookTeamsTab(account: graphAccount).tabItem { Label("Outlook / Teams", systemImage: "calendar") }
+            ErrorLogTab(log: ErrorLog.shared).tabItem { Label("Foutlog", systemImage: "exclamationmark.triangle") }
         }
         .frame(width: 600, height: 620)
     }

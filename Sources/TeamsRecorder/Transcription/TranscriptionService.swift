@@ -17,7 +17,7 @@ final class TranscriptionService: ObservableObject {
 
     enum Status: Equatable {
         case running(TranscriptionProgress)
-        case failed(String)
+        case failed(AppError)
     }
 
     @Published private(set) var status: [String: Status] = [:]
@@ -157,7 +157,7 @@ final class TranscriptionService: ObservableObject {
             logger.info("Transcript saved with \(transcript.segments.count) segments")
         } catch {
             logger.error("Transcription failed: \(error.localizedDescription, privacy: .public)")
-            status[recording.id] = .failed(error.localizedDescription)
+            status[recording.id] = .failed(ErrorLog.shared.record(error, area: .transcription))
         }
     }
 
@@ -252,14 +252,14 @@ final class TranscriptionService: ObservableObject {
         // Parakeet reads the audio itself: it needs no ffmpeg.
         if choice.isLocal && choice.model == LocalTranscriptionAdvisor.parakeetID {
             guard models.isParakeetDownloaded else {
-                throw RemoteTranscriber.Failure(message: String(localized: "Parakeet is niet gedownload. Download het in Instellingen."))
+                throw ModelMissing(name: "Parakeet")
             }
             return ParakeetTranscriber()
         }
         let converter = try AudioConverter()
         if choice.isLocal {
             guard let model = LocalWhisperModel.named(choice.model), models.isDownloaded(model) else {
-                throw RemoteTranscriber.Failure(message: String(localized: "Model \(choice.model) is niet gedownload. Download het in Instellingen."))
+                throw ModelMissing(name: choice.model)
             }
             return try WhisperCppTranscriber(model: models.file(for: model), converter: converter)
         }

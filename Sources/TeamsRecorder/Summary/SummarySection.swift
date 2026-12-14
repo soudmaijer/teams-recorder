@@ -73,9 +73,9 @@ struct SummarySection: View {
                 if !hasSummary {
                     RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
                 }
-            case .failed(let message):
+            case .failed(let error):
                 if !hasSummary { summarizeButton() }
-                Text(message).foregroundStyle(.red).lineLimit(3)
+                ErrorView(error: error)
             case nil:
                 if !hasSummary {
                     summarizeButton().disabled(!hasTranscript || isTranscribing)

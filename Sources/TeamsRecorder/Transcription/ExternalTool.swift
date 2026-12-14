@@ -1,27 +1,25 @@
 import Foundation
+import TeamsRecorderCore
 
 /// Runs a command line tool installed with Homebrew (ffmpeg, whisper-cli).
 struct ExternalTool {
-    struct Failure: LocalizedError {
-        let tool: String
-        let message: String
-        var errorDescription: String? { "\(tool): \(message)" }
-    }
+    typealias Failure = ExternalToolFailure
 
     static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin"]
 
     let name: String
     let executable: URL
+    let brewPackage: String
 
     /// Finds the tool, or explains how to install it.
     static func find(_ name: String, brewPackage: String) throws -> ExternalTool {
         for directory in searchPaths {
             let url = URL(fileURLWithPath: directory).appendingPathComponent(name)
             if FileManager.default.isExecutableFile(atPath: url.path) {
-                return ExternalTool(name: name, executable: url)
+                return ExternalTool(name: name, executable: url, brewPackage: brewPackage)
             }
         }
-        throw Failure(tool: name, message: String(localized: "niet gevonden. Installeer het met: brew install \(brewPackage)"))
+        throw Failure(tool: name, kind: .missing, brewPackage: brewPackage)
     }
 
     /// What a tool wrote to stdout and stderr.
@@ -40,6 +38,9 @@ struct ExternalTool {
     func runCapturingBoth(_ arguments: [String], onErrorLine: (@Sendable (String) -> Void)? = nil) async throws -> Output {
         let name = self.name
         let executable = self.executable
+        let brewPackage = self.brewPackage
+        // The Cellar path names the Homebrew package (whisper-cli lives in whisper.cpp).
+        let resolvedPath = executable.resolvingSymlinksInPath().path
         return try await withCheckedThrowingContinuation { continuation in
             // Run and drain off the calling thread: both pipes are read to EOF before the result is formed,
             // so a full 64 KB pipe never blocks the tool and no final chunk is lost to a handler race.
@@ -80,7 +81,7 @@ struct ExternalTool {
                     continuation.resume(returning: Output(standardOutput: out, standardError: err))
                 } else {
                     let message = String(decoding: err, as: UTF8.self).split(separator: "\n").suffix(3).joined(separator: " ")
-                    continuation.resume(throwing: Failure(tool: name, message: "exit \(process.terminationStatus): \(message)"))
+                    continuation.resume(throwing: Failure(tool: name, kind: .failed("exit \(process.terminationStatus): \(message)"), brewPackage: brewPackage, executablePath: resolvedPath))
                 }
             }
         }

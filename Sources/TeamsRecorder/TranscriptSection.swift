@@ -77,9 +77,9 @@ struct TranscriptSection: View {
                 if !hasTranscript {
                     RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
                 }
-            case .failed(let message):
+            case .failed(let error):
                 if !hasTranscript { transcribeButton() }
-                Text(message).foregroundStyle(.red).lineLimit(3)
+                ErrorView(error: error)
             case nil:
                 if !hasTranscript { transcribeButton() }
             }

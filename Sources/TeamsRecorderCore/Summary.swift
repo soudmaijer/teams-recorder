@@ -324,10 +324,11 @@ public enum SummaryPrompt {
 }
 
 public enum ChatCompletionParser {
-    public struct Failure: LocalizedError {
+    public struct Failure: LocalizedError, UserMessage {
         public let message: String
         public init(message: String) { self.message = message }
         public var errorDescription: String? { message }
+        public var userMessage: String? { message }
     }
 
     /// The text of the first choice of an OpenAI-compatible chat completion.

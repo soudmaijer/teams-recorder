@@ -8,7 +8,7 @@ import TeamsRecorderCore
 final class SummaryService: ObservableObject {
     enum Status: Equatable {
         case running(SummaryProgress)
-        case failed(String)
+        case failed(AppError)
     }
 
     @Published private(set) var status: [String: Status] = [:]
@@ -48,7 +48,7 @@ final class SummaryService: ObservableObject {
             revision += 1
             logger.info("Replaced \(result.count, privacy: .public) matches in a summary")
         } catch {
-            status[recording.id] = .failed(error.localizedDescription)
+            status[recording.id] = .failed(ErrorLog.shared.record(error, area: .summary))
         }
     }
 
@@ -99,18 +99,18 @@ final class SummaryService: ObservableObject {
     func summarize(_ recording: Recording, using choice: EngineChoice, language: String, focus: String? = nil) {
         if case .running = status[recording.id] { return }
         guard let transcript = store.loadTranscript(for: recording) else {
-            status[recording.id] = .failed(String(localized: "Maak eerst een transcript."))
+            status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "Maak eerst een transcript."))))
             return
         }
         let configuration = settings.summary
         let managedModel = choice.isLocal ? LocalChatModel.named(choice.model) : nil
         let provider = settings.provider(id: choice.source)
         if managedModel == nil && provider == nil {
-            status[recording.id] = .failed(String(localized: "De provider van dit model bestaat niet meer. Kies een ander model."))
+            status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "De provider van dit model bestaat niet meer. Kies een ander model."))))
             return
         }
         guard let configuredURL = URL(string: provider?.baseURL ?? "http://127.0.0.1") else {
-            status[recording.id] = .failed(String(localized: "De URL van \(provider?.name ?? String(localized: "de provider")) is ongeldig."))
+            status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "De URL van \(provider?.name ?? String(localized: "de provider")) is ongeldig."))))
             return
         }
         let apiKey = provider.map { settings.apiKey(for: $0.id) } ?? ""
@@ -135,7 +135,7 @@ final class SummaryService: ObservableObject {
                 revision += 1
             } catch {
                 logger.error("Summary failed: \(error.localizedDescription, privacy: .public)")
-                status[recording.id] = .failed(error.localizedDescription)
+                status[recording.id] = .failed(ErrorLog.shared.record(error, area: .summary))
             }
         }
     }

@@ -110,6 +110,18 @@ enum ScreenshotRenderer {
                 providerSettings.providers[providerSettings.providers.count - 1].keyHeader = "api-key"
                 try render(ProvidersTab(settings: providerSettings), size: CGSize(width: 600, height: 1350),
                            to: outputDirectory.appendingPathComponent("providers.png"))
+                // Demo errors only: the real log is never read in this mode.
+                let demoLog = ErrorLog(store: ErrorLogStore(file: nil))
+                demoLog.record(AppError(area: .summary, title: String(localized: "De API-sleutel is geweigerd"),
+                                        fix: String(localized: "Controleer de sleutel in Instellingen › Providers."), detail: "HTTP 401/403"))
+                demoLog.record(AppError.from(ExternalToolFailure(tool: "whisper-cli", kind: .failed("exit 6: dyld[812]: Library not loaded: @rpath/libwhisper.1.dylib"),
+                                                                 brewPackage: "whisper-cpp", executablePath: "/opt/homebrew/Cellar/whisper.cpp/1.9.6/bin/whisper-cli"),
+                                             area: .transcription))
+                demoLog.record(AppError.from(URLError(.notConnectedToInternet), area: .summary))
+                try render(ErrorLogTab(log: demoLog), size: CGSize(width: 600, height: 620),
+                           to: outputDirectory.appendingPathComponent("error-log.png"))
+                try render(ErrorView(error: demoLog.entries[1].appError).padding(20), size: CGSize(width: 600, height: 120),
+                           to: outputDirectory.appendingPathComponent("error-view.png"))
                 let changelog = (try? String(contentsOfFile: "CHANGELOG.md", encoding: .utf8)).map(Changelog.parse) ?? []
                 try render(ReleaseNotesSheet(entries: Array(changelog.prefix(3))), size: CGSize(width: 520, height: 460),
                            to: outputDirectory.appendingPathComponent("release-notes.png"))
