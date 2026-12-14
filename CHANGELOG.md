@@ -2,6 +2,12 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.8.7 (2026-12-14)
+
+- While you are muted in Teams, the microphone track records silence. The track keeps running, so both tracks stay aligned.
+- The Microfoon row under "Opgenomen kanalen" shows when you are muted in Teams.
+- When the app cannot tell whether you are muted, the microphone records as normal.
+
 ## 0.8.6 (2026-12-14)
 
 - The app has its own icon: a white waveform with a red record dot on graphite. It shows in the Dock, Finder, the About window and the update dialog.
