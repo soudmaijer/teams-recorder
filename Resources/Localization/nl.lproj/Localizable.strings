@@ -429,3 +429,12 @@
 "Wat brengt de update" = "Wat brengt de update";
 "Alle wijzigingen" = "Alle wijzigingen";
 "Sluiten" = "Sluiten";
+
+"Verbonden · %lld modellen" = "Verbonden · %lld modellen";
+"Verbonden, de sleutel werkt" = "Verbonden, de sleutel werkt";
+"De API-sleutel wordt geweigerd. Controleer of hij klopt en nog geldig is." = "De API-sleutel wordt geweigerd. Controleer of hij klopt en nog geldig is.";
+"Server bereikt, maar dit adres kent hij niet. Controleer de basis-URL (vaak eindigend op /v1)." = "Server bereikt, maar dit adres kent hij niet. Controleer de basis-URL (vaak eindigend op /v1).";
+"De server antwoordt met fout %lld." = "De server antwoordt met fout %lld.";
+"Server niet bereikbaar: %@" = "Server niet bereikbaar: %@";
+"De basis-URL is ongeldig." = "De basis-URL is ongeldig.";
+"Verbinding testen" = "Verbinding testen";

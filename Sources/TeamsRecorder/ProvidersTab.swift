@@ -19,7 +19,11 @@ struct ProvidersTab: View {
                         get: { settings.apiKey(for: provider.id) },
                         set: { settings.setAPIKey($0, for: provider.id) }
                     ))
-                    Button("Verwijderen", role: .destructive) { settings.removeProvider(provider) }
+                    HStack {
+                        ProviderCheckButton(baseURL: provider.baseURL, apiKey: settings.apiKey(for: provider.id))
+                        Spacer()
+                        Button("Verwijderen", role: .destructive) { settings.removeProvider(provider) }
+                    }
                 }
             }
             Section("Nieuwe provider") {
@@ -69,6 +73,52 @@ struct ProviderModelSections: View {
                     suggestions: suggestions(provider)
                 )
             }
+        }
+    }
+}
+
+/// "Verbinding testen": one request that checks the address and the key, with the result next to it.
+private struct ProviderCheckButton: View {
+    let baseURL: String
+    let apiKey: String
+    @StateObject private var state = ProviderCheckState()
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button("Verbinding testen") { Task { await state.check(baseURL: baseURL, apiKey: apiKey) } }
+                .disabled(state.isChecking)
+            if state.isChecking {
+                ProgressView().controlSize(.small)
+            } else if let outcome = state.outcome {
+                Label(outcome.message, systemImage: outcome.isSuccess ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(outcome.isSuccess ? .green : .red)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        // A changed address or key makes the old result meaningless.
+        .onChange(of: baseURL) { _, _ in state.outcome = nil }
+        .onChange(of: apiKey) { _, _ in state.outcome = nil }
+    }
+}
+
+@MainActor
+final class ProviderCheckState: ObservableObject {
+    @Published var outcome: ProviderCheck.Outcome?
+    @Published private(set) var isChecking = false
+
+    func check(baseURL: String, apiKey: String) async {
+        guard let request = ProviderCheck.request(baseURL: baseURL, apiKey: apiKey) else {
+            outcome = .invalidURL
+            return
+        }
+        isChecking = true
+        defer { isChecking = false }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
+        } catch {
+            outcome = .unreachable(error.localizedDescription)
         }
     }
 }

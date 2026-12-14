@@ -429,3 +429,12 @@
 "Wat brengt de update" = "What the update brings";
 "Alle wijzigingen" = "All changes";
 "Sluiten" = "Close";
+
+"Verbonden · %lld modellen" = "Connected · %lld models";
+"Verbonden, de sleutel werkt" = "Connected, the key works";
+"De API-sleutel wordt geweigerd. Controleer of hij klopt en nog geldig is." = "The API key is refused. Check that it is right and still valid.";
+"Server bereikt, maar dit adres kent hij niet. Controleer de basis-URL (vaak eindigend op /v1)." = "Server reached, but it does not know this address. Check the base URL (often ending in /v1).";
+"De server antwoordt met fout %lld." = "The server answers with error %lld.";
+"Server niet bereikbaar: %@" = "Server not reachable: %@";
+"De basis-URL is ongeldig." = "The base URL is invalid.";
+"Verbinding testen" = "Test connection";
