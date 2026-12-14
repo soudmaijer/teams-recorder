@@ -109,7 +109,7 @@ struct SettingsView: View {
                 }
             }
 
-            ProviderModelSections(providers: settings.providers, models: $settings.transcription.providerModels) { provider in
+            ProviderModelSections(providers: settings.providers.filter(\.kind.transcribes), models: $settings.transcription.providerModels) { provider in
                 provider.isOpenRouter ? TranscriptionSettings.remoteModelSuggestions : []
             }
         }

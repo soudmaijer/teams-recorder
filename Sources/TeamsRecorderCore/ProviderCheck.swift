@@ -27,17 +27,29 @@ public enum ProviderCheck {
         }
     }
 
-    public static func request(baseURL: String, apiKey: String) -> URLRequest? {
-        let trimmed = baseURL.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+    /// For Anthropic: a POST of an empty request to /v1/messages. The key is checked first, so a refused key
+    /// gives 401 and a working key gives 400 for the empty request, and no model runs.
+    public static func request(for provider: Provider, apiKey: String) -> URLRequest? {
+        let trimmed = provider.baseURL.trimmingCharacters(in: .whitespaces).trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard let base = URL(string: trimmed), let scheme = base.scheme, ["http", "https"].contains(scheme), base.host != nil else { return nil }
-        let path = base.host == "openrouter.ai" ? "key" : "models"
-        var request = URLRequest(url: base.appendingPathComponent(path), timeoutInterval: 15)
-        if !apiKey.isEmpty { request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization") }
+        var request: URLRequest
+        switch provider.kind {
+        case .chatCompletions:
+            let path = base.host == "openrouter.ai" ? "key" : "models"
+            request = URLRequest(url: base.appendingPathComponent(path), timeoutInterval: 15)
+        case .anthropicMessages:
+            request = URLRequest(url: AnthropicMessages.url(baseURL: base), timeoutInterval: 15)
+            request.httpMethod = "POST"
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data("{}".utf8)
+        }
+        for (name, value) in provider.authHeaders(apiKey: apiKey) { request.setValue(value, forHTTPHeaderField: name) }
         return request
     }
 
     /// The outcome of the answer. The body is only read for the number of models, never shown.
-    public static func outcome(status: Int, body: Data) -> Outcome {
+    public static func outcome(status: Int, body: Data, api: ProviderAPI = .chatCompletions) -> Outcome {
+        if api == .anthropicMessages && status == 400 { return .connected(models: nil) }
         switch status {
         case 200..<300:
             let json = try? JSONSerialization.jsonObject(with: body) as? [String: Any]

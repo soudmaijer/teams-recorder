@@ -6,11 +6,32 @@ public struct Provider: Codable, Hashable, Identifiable, Sendable {
     public var id: String
     public var name: String
     public var baseURL: String
+    /// Nil in settings saved before Anthropic was supported: those are OpenAI-compatible.
+    public var api: ProviderAPI?
+    /// A header that carries the API key as well, for gateways that ask for one (for example `api-key`).
+    public var keyHeader: String?
 
-    public init(id: String, name: String, baseURL: String) {
+    public init(id: String, name: String, baseURL: String, api: ProviderAPI = .chatCompletions, keyHeader: String? = nil) {
         self.id = id
         self.name = name
         self.baseURL = baseURL
+        self.api = api
+        self.keyHeader = keyHeader
+    }
+
+    public var kind: ProviderAPI { api ?? .chatCompletions }
+
+    /// The headers that carry the key: per API, plus the extra key header when one is set.
+    public func authHeaders(apiKey: String) -> [String: String] {
+        var headers: [String: String] = [:]
+        if kind == .anthropicMessages { headers["anthropic-version"] = AnthropicMessages.version }
+        guard !apiKey.isEmpty else { return headers }
+        switch kind {
+        case .chatCompletions: headers["Authorization"] = "Bearer \(apiKey)"
+        case .anthropicMessages: headers["x-api-key"] = apiKey
+        }
+        if let name = keyHeader.map(ProviderInput.cleaned), !name.isEmpty { headers[name] = apiKey }
+        return headers
     }
 
     public var isOpenRouter: Bool { URL(string: baseURL)?.host == "openrouter.ai" }
@@ -19,6 +40,7 @@ public struct Provider: Codable, Hashable, Identifiable, Sendable {
     public static let cloudPresets: [(name: String, baseURL: String)] = [
         ("OpenRouter", "https://openrouter.ai/api/v1"),
         ("OpenAI", "https://api.openai.com/v1"),
+        ("Anthropic", "https://api.anthropic.com"),
     ]
 
     /// Servers you run yourself that you can add with one click. llama-server is not listed:
@@ -62,5 +84,21 @@ public enum ProviderInput {
         guard !key.isEmpty else { return nil }
         guard key.count > 12 else { return String(localized: "\(key.count) tekens") }
         return String(localized: "\(String(key.prefix(6)))…\(String(key.suffix(4))) · \(key.count) tekens")
+    }
+}
+
+/// The kind of API a provider speaks.
+public enum ProviderAPI: String, Codable, CaseIterable, Sendable {
+    /// `POST /chat/completions`: OpenAI, OpenRouter, Ollama, LM Studio, llama-server and most gateways.
+    case chatCompletions
+    /// `POST /v1/messages`: Anthropic, and gateways that pass requests on to it.
+    case anthropicMessages
+
+    /// Anthropic has no transcription API.
+    public var transcribes: Bool { self == .chatCompletions }
+
+    /// The API a preset speaks.
+    public static func forPreset(baseURL: String) -> ProviderAPI {
+        URL(string: baseURL)?.host == "api.anthropic.com" ? .anthropicMessages : .chatCompletions
     }
 }

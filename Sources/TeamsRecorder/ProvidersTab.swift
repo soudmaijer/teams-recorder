@@ -29,12 +29,32 @@ struct ProvidersTab: View {
                             .multilineTextAlignment(.leading)
                             .font(.body.monospaced())
                     }
+                    Picker("API", selection: Binding(
+                        get: { provider.kind },
+                        set: { provider.api = $0 }
+                    )) {
+                        Text("OpenAI-compatibel (chat/completions)").tag(ProviderAPI.chatCompletions)
+                        Text("Anthropic Messages (v1/messages)").tag(ProviderAPI.anthropicMessages)
+                    }
                     APIKeyField(key: Binding(
                         get: { settings.apiKey(for: provider.id) },
                         set: { settings.setAPIKey($0, for: provider.id) }
                     ))
+                    LabeledContent {
+                        TextField("Extra sleutel-header", text: Binding(
+                            get: { provider.keyHeader ?? "" },
+                            set: { provider.keyHeader = ProviderInput.cleaned($0).isEmpty ? nil : ProviderInput.cleaned($0) }
+                        ), prompt: Text("Bijvoorbeeld: api-key"))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.leading)
+                            .font(.body.monospaced())
+                    } label: {
+                        Text("Extra sleutel-header")
+                        Text("Alleen als je gateway de sleutel ook in een eigen header wil.")
+                    }
                     HStack {
-                        ProviderCheckButton(baseURL: provider.baseURL, apiKey: settings.apiKey(for: provider.id))
+                        ProviderCheckButton(provider: provider, apiKey: settings.apiKey(for: provider.id))
                         Spacer()
                         Button("Verwijderen", role: .destructive) { settings.removeProvider(provider) }
                     }
@@ -93,13 +113,13 @@ struct ProviderModelSections: View {
 
 /// "Verbinding testen": one request that checks the address and the key, with the result next to it.
 private struct ProviderCheckButton: View {
-    let baseURL: String
+    let provider: Provider
     let apiKey: String
     @StateObject private var state = ProviderCheckState()
 
     var body: some View {
         HStack(spacing: 8) {
-            Button("Verbinding testen") { Task { await state.check(baseURL: baseURL, apiKey: apiKey) } }
+            Button("Verbinding testen") { Task { await state.check(provider: provider, apiKey: apiKey) } }
                 .disabled(state.isChecking)
             if state.isChecking {
                 ProgressView().controlSize(.small)
@@ -111,7 +131,7 @@ private struct ProviderCheckButton: View {
             }
         }
         // A changed address or key makes the old result meaningless.
-        .onChange(of: baseURL) { _, _ in state.outcome = nil }
+        .onChange(of: provider) { _, _ in state.outcome = nil }
         .onChange(of: apiKey) { _, _ in state.outcome = nil }
     }
 }
@@ -121,8 +141,8 @@ final class ProviderCheckState: ObservableObject {
     @Published var outcome: ProviderCheck.Outcome?
     @Published private(set) var isChecking = false
 
-    func check(baseURL: String, apiKey: String) async {
-        guard let request = ProviderCheck.request(baseURL: baseURL, apiKey: apiKey) else {
+    func check(provider: Provider, apiKey: String) async {
+        guard let request = ProviderCheck.request(for: provider, apiKey: apiKey) else {
             outcome = .invalidURL
             return
         }
@@ -130,7 +150,7 @@ final class ProviderCheckState: ObservableObject {
         defer { isChecking = false }
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
-            outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
+            outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data, api: provider.kind)
         } catch {
             outcome = .unreachable(error.localizedDescription)
         }

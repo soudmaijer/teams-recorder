@@ -122,7 +122,8 @@ final class SummaryService: ObservableObject {
             recording: recording, names: names, transcriptLines: transcript.compactLines(names: names),
             instructions: SummaryFocus.instructions(SummaryLanguage.instructions(configuration.instructions, language: language), focus: focus),
             language: language, focus: SummaryFocus.cleaned(focus),
-            model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey
+            model: choice.model, managedModel: managedModel, baseURL: configuredURL, apiKey: apiKey,
+            provider: provider
         )
 
         Task {
@@ -153,6 +154,8 @@ final class SummaryService: ObservableObject {
         let managedModel: LocalChatModel?
         let baseURL: URL
         let apiKey: String
+        /// The provider's API and key headers; nil for a built-in model.
+        let provider: Provider?
     }
 
     /// The whole transcript in one request when it fits. Otherwise a built-in model first gets a larger context
@@ -186,7 +189,8 @@ final class SummaryService: ObservableObject {
             }
         }
 
-        let client = ChatCompletionClient(baseURL: request.baseURL, model: request.model, apiKey: request.apiKey)
+        var client = ChatCompletionClient(baseURL: request.baseURL, model: request.model, apiKey: request.apiKey)
+        if let provider = request.provider { client.provider = provider }
         do {
             return try await complete(wholeMessages(request, transcript), with: client, for: request.recording.id)
         } catch ChatRequestError.contextTooLong {

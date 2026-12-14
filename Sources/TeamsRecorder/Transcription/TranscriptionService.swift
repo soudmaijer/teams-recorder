@@ -59,7 +59,7 @@ final class TranscriptionService: ObservableObject {
         let parakeet = LocalTranscriptionAdvisor.supportsParakeet(on: hardware) && models.isParakeetDownloaded
         return EngineChoices.grouped(
             local: AutomaticEngine.localChoices(parakeet: parakeet, whisperModels: LocalWhisperModel.all.filter(models.isDownloaded).map(\.id)),
-            providers: settings.providers.map { ($0, settings.transcription.providerModels[$0.id] ?? []) }
+            providers: settings.providers.filter(\.kind.transcribes).map { ($0, settings.transcription.providerModels[$0.id] ?? []) }
         )
     }
 

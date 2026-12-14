@@ -81,7 +81,7 @@ final class SettingsStore: ObservableObject {
 
     func addProvider(name: String, baseURL: String) {
         let id = Provider.newID(for: name, existing: providers)
-        providers.append(Provider(id: id, name: name, baseURL: baseURL))
+        providers.append(Provider(id: id, name: name, baseURL: baseURL, api: ProviderAPI.forPreset(baseURL: baseURL)))
         if baseURL == Provider.presets.first?.baseURL {
             transcription.providerModels[id] = TranscriptionSettings.remoteModelSuggestions
             summary.providerModels[id] = SummarySettings.remoteModelSuggestions

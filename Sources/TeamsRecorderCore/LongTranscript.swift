@@ -107,7 +107,7 @@ public enum ChatRequestError: LocalizedError, Equatable {
 
     public init(status: Int, body: String) {
         let lower = body.lowercased()
-        if lower.contains("exceed_context_size") || lower.contains("context_length_exceeded")
+        if lower.contains("exceed_context_size") || lower.contains("context_length_exceeded") || lower.contains("prompt is too long")
             || (lower.contains("context") && (lower.contains("exceed") || lower.contains("too long") || lower.contains("maximum"))) {
             self = .contextTooLong
             return

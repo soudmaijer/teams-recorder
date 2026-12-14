@@ -2,12 +2,15 @@ import Foundation
 import OSLog
 import TeamsRecorderCore
 
-/// Calls an OpenAI-compatible `/chat/completions` endpoint with streaming: OpenRouter, OpenAI, Ollama, LM Studio or llama-server.
+/// Calls a chat model with streaming: an OpenAI-compatible `/chat/completions` endpoint (OpenRouter, OpenAI, Ollama,
+/// LM Studio, llama-server) or the Anthropic Messages API.
 struct ChatCompletionClient {
     let baseURL: URL
     let model: String
     /// Optional: local servers usually need none.
     let apiKey: String
+    /// The kind of API and the key headers; the default is a local OpenAI-compatible server.
+    var provider = Provider(id: "local", name: "local", baseURL: "")
     /// llama-server reports how much of the prompt it has read; other servers may reject the unknown field.
     var reportsPromptProgress = false
 
@@ -20,16 +23,15 @@ struct ChatCompletionClient {
             let return_progress: Bool?
         }
 
-        var request = URLRequest(url: baseURL.appendingPathComponent("chat/completions"))
+        let isAnthropic = provider.kind == .anthropicMessages
+        var request = URLRequest(url: isAnthropic ? AnthropicMessages.url(baseURL: baseURL) : baseURL.appendingPathComponent("chat/completions"))
         request.httpMethod = "POST"
         request.timeoutInterval = 600
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        if !apiKey.isEmpty {
-            request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
-        }
-        request.httpBody = try JSONEncoder().encode(
-            Body(model: model, messages: messages, return_progress: reportsPromptProgress ? true : nil)
-        )
+        for (name, value) in provider.authHeaders(apiKey: apiKey) { request.setValue(value, forHTTPHeaderField: name) }
+        request.httpBody = isAnthropic
+            ? try AnthropicMessages.body(model: model, messages: messages)
+            : try JSONEncoder().encode(Body(model: model, messages: messages, return_progress: reportsPromptProgress ? true : nil))
 
         let (bytes, response) = try await URLSession.shared.bytes(for: request)
         let status = (response as? HTTPURLResponse)?.statusCode ?? 0
@@ -43,7 +45,7 @@ struct ChatCompletionClient {
         var answer = ""
         var finished = false
         for try await line in bytes.lines {
-            guard let event = ChatStreamParser.event(fromLine: line) else { continue }
+            guard let event = isAnthropic ? AnthropicMessages.event(fromLine: line) : ChatStreamParser.event(fromLine: line) else { continue }
             switch event {
             case .content(let text): answer += text
             case .done: break
@@ -55,7 +57,7 @@ struct ChatCompletionClient {
             await onEvent(event)
             if event == .done { finished = true; break }
         }
-        // A stream that stops without [DONE] was cut off, for example because the server stopped.
+        // A stream that stops without [DONE] (or message_stop) was cut off, for example because the server stopped.
         guard finished else {
             logger.error("Chat stream ended without [DONE] after \(answer.count) characters")
             throw ChatCompletionParser.Failure(message: String(localized: "De verbinding met het model viel weg. Probeer het opnieuw."))

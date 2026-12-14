@@ -4,20 +4,20 @@ import Testing
 
 struct ProviderCheckTests {
     @Test func openRouterChecksTheKeyEndpoint() throws {
-        let request = try #require(ProviderCheck.request(baseURL: "https://openrouter.ai/api/v1/", apiKey: "sk-demo"))
+        let request = try #require(ProviderCheck.request(for: Provider(id: "o", name: "O", baseURL: "https://openrouter.ai/api/v1/"), apiKey: "sk-demo"))
         #expect(request.url?.absoluteString == "https://openrouter.ai/api/v1/key")
         #expect(request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-demo")
     }
 
     @Test func otherServersListTheirModels() throws {
-        let request = try #require(ProviderCheck.request(baseURL: "http://localhost:11434/v1", apiKey: ""))
+        let request = try #require(ProviderCheck.request(for: Provider(id: "l", name: "L", baseURL: "http://localhost:11434/v1"), apiKey: ""))
         #expect(request.url?.absoluteString == "http://localhost:11434/v1/models")
         #expect(request.value(forHTTPHeaderField: "Authorization") == nil)
     }
 
     @Test func rejectsAnInvalidURL() {
-        #expect(ProviderCheck.request(baseURL: "https://", apiKey: "") == nil)
-        #expect(ProviderCheck.request(baseURL: "localhost:1234", apiKey: "") == nil)
+        #expect(ProviderCheck.request(for: Provider(id: "x", name: "X", baseURL: "https://"), apiKey: "") == nil)
+        #expect(ProviderCheck.request(for: Provider(id: "y", name: "Y", baseURL: "localhost:1234"), apiKey: "") == nil)
     }
 
     @Test func countsModels() {

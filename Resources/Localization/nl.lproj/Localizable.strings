@@ -447,3 +447,10 @@
 "Toon de sleutel" = "Toon de sleutel";
 "Geen sleutel" = "Geen sleutel";
 "API-sleutel" = "API-sleutel";
+
+"OpenAI-compatibel (chat/completions)" = "OpenAI-compatibel (chat/completions)";
+"Anthropic Messages (v1/messages)" = "Anthropic Messages (v1/messages)";
+"Extra sleutel-header" = "Extra sleutel-header";
+"Bijvoorbeeld: api-key" = "Bijvoorbeeld: api-key";
+"API" = "API";
+"Alleen als je gateway de sleutel ook in een eigen header wil." = "Alleen als je gateway de sleutel ook in een eigen header wil.";
