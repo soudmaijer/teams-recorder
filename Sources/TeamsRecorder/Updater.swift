@@ -48,8 +48,8 @@ final class Updater: ObservableObject {
     }
 
     func start() {
-        if preferences.isFirstStartAfterUpdate(currentVersion: currentVersion) {
-            Notifier.show(String(localized: "Teams Recorder bijgewerkt"), String(localized: "Je gebruikt nu versie \(currentVersion)."))
+        if preferences.versionBeforeUpdate(currentVersion: currentVersion) != nil {
+            Notifier.show(String(localized: "Teams Recorder bijgewerkt"), String(localized: "Je gebruikt nu versie \(currentVersion). Wat er nieuw is, staat in Instellingen › Algemeen."))
         }
         timer = Timer.scheduledTimer(withTimeInterval: 6 * 60 * 60, repeats: true) { [weak self] _ in
             Task { @MainActor in await self?.checkIfAutomatic() }
@@ -73,6 +73,10 @@ final class Updater: ObservableObject {
                 throw UpdateCheckError()
             }
             available = UpdateCheck.availableUpdate(redirectedURL: url, currentVersion: currentVersion)
+            if var update = available, let current = AppVersion(currentVersion) {
+                update.notes = await Self.remoteNotes(after: current, upTo: update.version)
+                available = update
+            }
             status = available == nil ? .upToDate : .idle
             lastChecked = Date()
             UserDefaults.standard.set(lastChecked, forKey: "lastUpdateCheck")
@@ -85,6 +89,23 @@ final class Updater: ObservableObject {
         } catch {
             fail(String(localized: "Controle op updates mislukt: \(error.localizedDescription)"))
         }
+    }
+
+    /// What the update brings, from CHANGELOG.md on GitHub. Empty when it cannot be read: the update still works.
+    private static func remoteNotes(after current: AppVersion, upTo latest: AppVersion) async -> [Changelog.Entry] {
+        guard let (data, response) = try? await URLSession.shared.data(from: Changelog.rawURL),
+              (response as? HTTPURLResponse)?.statusCode == 200, let text = String(data: data, encoding: .utf8)
+        else { return [] }
+        return Changelog.entries(Changelog.parse(text), after: current, upTo: latest)
+    }
+
+    /// What the last update brought, from the changelog in the app itself.
+    var notesOfLastUpdate: [Changelog.Entry] {
+        guard let from = preferences.updatedFromVersion.flatMap(AppVersion.init), let current = AppVersion(currentVersion),
+              let url = Bundle.main.url(forResource: "CHANGELOG", withExtension: "md"),
+              let text = try? String(contentsOf: url, encoding: .utf8)
+        else { return [] }
+        return Changelog.entries(Changelog.parse(text), after: from, upTo: current)
     }
 
     /// Downloads, verifies and installs the available update, then restarts. Waits while a call is recorded.

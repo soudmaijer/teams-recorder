@@ -77,8 +77,8 @@ struct ReplaceDialog: View {
         let count = TextReplacement.count(state.find, in: text, wholeWords: state.wholeWords)
         StartDialog(title: String(localized: "Zoek en vervang"), startTitle: String(localized: "Vervang alles"),
                     canStart: count > 0, onStart: { onReplace(state.find, state.replacement, state.wholeWords) }) {
-            TextField("Zoek", text: $state.find, prompt: Text("Bijvoorbeeld: Ayn"))
-            TextField("Vervang door", text: $state.replacement, prompt: Text("Bijvoorbeeld: Ain-Joonas"))
+            TextField("Zoek", text: $state.find, prompt: Text("Bijvoorbeeld: Jon"))
+            TextField("Vervang door", text: $state.replacement, prompt: Text("Bijvoorbeeld: John Doe"))
             Toggle("Alleen hele woorden", isOn: $state.wholeWords)
             Text(state.find.trimmingCharacters(in: .whitespaces).isEmpty ? String(localized: "Hoofdletters maken niet uit.") : String(localized: "\(count) keer gevonden."))
                 .font(.caption)

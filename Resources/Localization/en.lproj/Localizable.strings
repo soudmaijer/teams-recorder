@@ -392,9 +392,9 @@
 "Zoek en vervang" = "Find and replace";
 "Vervang alles" = "Replace all";
 "Zoek" = "Find";
-"Bijvoorbeeld: Ayn" = "For example: Ayn";
+"Bijvoorbeeld: Jon" = "For example: Jon";
 "Vervang door" = "Replace with";
-"Bijvoorbeeld: Ain-Joonas" = "For example: Ain-Joonas";
+"Bijvoorbeeld: John Doe" = "For example: John Doe";
 "Alleen hele woorden" = "Whole words only";
 "Hoofdletters maken niet uit." = "Case does not matter.";
 "%lld keer gevonden." = "Found %lld times.";
@@ -423,3 +423,9 @@
 "Optioneel" = "Optional";
 "Beschrijving" = "Description";
 "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):" = "Description from the invitation (context, not what was said):";
+
+"Je gebruikt nu versie %@. Wat er nieuw is, staat in Instellingen › Algemeen." = "You are now on version %@. What is new is in Settings › General.";
+"Wat is er nieuw" = "What's new";
+"Wat brengt de update" = "What the update brings";
+"Alle wijzigingen" = "All changes";
+"Sluiten" = "Close";

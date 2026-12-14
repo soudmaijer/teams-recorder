@@ -102,6 +102,9 @@ enum ScreenshotRenderer {
                     size: CGSize(width: 600, height: 300),
                     to: outputDirectory.appendingPathComponent("link-dialog.png")
                 )
+                let changelog = (try? String(contentsOfFile: "CHANGELOG.md", encoding: .utf8)).map(Changelog.parse) ?? []
+                try render(ReleaseNotesSheet(entries: Array(changelog.prefix(3))), size: CGSize(width: 520, height: 460),
+                           to: outputDirectory.appendingPathComponent("release-notes.png"))
                 if let meeting = demoUpcoming.first {
                     try render(UpcomingMeetingDetailView(meeting: meeting), size: CGSize(width: 700, height: 700),
                                to: outputDirectory.appendingPathComponent("upcoming-detail.png"))

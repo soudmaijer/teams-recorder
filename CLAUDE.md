@@ -13,7 +13,8 @@ Native macOS menu bar app that records Teams calls, transcribes and summarizes t
 ## Release
 
 - Only after the user explicitly approves a version ("push en release 0.1.x"). Approval for one version does not cover the next. Without approval: commit locally and ask.
-- Steps: `./scripts/make-dmg.sh <version>`, commit "chore: release <version>" (Info.plist changes), `git push`, `gh release create v<version> build/TeamsRecorder-<version>.dmg`, `./scripts/update-cask.sh <version>` (Homebrew tap in `../homebrew-tap`, repo soudmaijer/homebrew-tap).
+- Steps: add `## <version> (<date>)` with Dutch bullets for the user at the top of `CHANGELOG.md`, `./scripts/make-dmg.sh <version>` (bundles the changelog), commit "chore: release <version>" (Info.plist and CHANGELOG.md), `git push`, `gh release create v<version> build/TeamsRecorder-<version>.dmg --notes-file <(./scripts/release-notes.sh <version>)`, `./scripts/update-cask.sh <version>` (Homebrew tap in `../homebrew-tap`, repo soudmaijer/homebrew-tap).
+- `CHANGELOG.md` is the one source of release notes: the GitHub release gets its bullets plus a link to the file, the app shows it before an update (from GitHub raw, no API) and after one (its bundled copy, Settings › Algemeen › "Wat is er nieuw"). `release-notes.sh` fails when the version has no entry.
 - The installed app updates itself from GitHub Releases. Do not kill, replace or install the app in `/Applications` yourself; the user does that.
 
 ## Conventions
@@ -39,4 +40,5 @@ Rules for one area live in `.claude/rules/` and load when matching files are tou
 ## Safety
 
 - Never send the user's meeting audio, transcripts or API keys to an external service without explicit approval. Live tests use demo audio (`say`) or demo text only.
+- Names of real people (participants, colleagues, students from the user's meetings or messages) never go into code, comments, placeholders, tests, docs, the changelog or commit messages. Use made-up names such as "Sanne de Boer", "Mark Jansen" or "John Doe".
 - Never click privacy permission prompts on the user's behalf.

@@ -22,7 +22,7 @@ public enum SummaryFocus {
 /// so names and roles stay the same across parts.
 public struct PartContext: Equatable {
     public var focus: String?
-    /// Lines like "Killian: student, presented the microservices module".
+    /// Lines like "John Doe: student, presented the microservices module".
     public var people: [String]
 
     public init(focus: String? = nil, people: [String] = []) {

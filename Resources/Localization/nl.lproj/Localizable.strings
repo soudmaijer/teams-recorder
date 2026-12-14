@@ -392,9 +392,9 @@
 "Zoek en vervang" = "Zoek en vervang";
 "Vervang alles" = "Vervang alles";
 "Zoek" = "Zoek";
-"Bijvoorbeeld: Ayn" = "Bijvoorbeeld: Ayn";
+"Bijvoorbeeld: Jon" = "Bijvoorbeeld: Jon";
 "Vervang door" = "Vervang door";
-"Bijvoorbeeld: Ain-Joonas" = "Bijvoorbeeld: Ain-Joonas";
+"Bijvoorbeeld: John Doe" = "Bijvoorbeeld: John Doe";
 "Alleen hele woorden" = "Alleen hele woorden";
 "Hoofdletters maken niet uit." = "Hoofdletters maken niet uit.";
 "%lld keer gevonden." = "%lld keer gevonden.";
@@ -423,3 +423,9 @@
 "Optioneel" = "Optioneel";
 "Beschrijving" = "Beschrijving";
 "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):" = "Beschrijving uit de uitnodiging (context, niet wat er gezegd is):";
+
+"Je gebruikt nu versie %@. Wat er nieuw is, staat in Instellingen › Algemeen." = "Je gebruikt nu versie %@. Wat er nieuw is, staat in Instellingen › Algemeen.";
+"Wat is er nieuw" = "Wat is er nieuw";
+"Wat brengt de update" = "Wat brengt de update";
+"Alle wijzigingen" = "Alle wijzigingen";
+"Sluiten" = "Sluiten";

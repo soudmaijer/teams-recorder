@@ -51,13 +51,13 @@ struct MeetingLinkTests {
 
 struct TextReplacementTests {
     @Test func replacesWholeWordsIgnoringCase() {
-        let result = TextReplacement.replace("Ayn", with: "Ain-Joonas", in: "Ayn gaf feedback. ayn en Ayne.", wholeWords: true)
-        #expect(result.text == "Ain-Joonas gaf feedback. Ain-Joonas en Ayne.")
+        let result = TextReplacement.replace("Jon", with: "John Doe", in: "Jon gaf feedback. jon en Jonas.", wholeWords: true)
+        #expect(result.text == "John Doe gaf feedback. John Doe en Jonas.")
         #expect(result.count == 2)
     }
 
     @Test func replacesInsideWordsWhenAsked() {
-        #expect(TextReplacement.replace("Ayn", with: "X", in: "Ayne", wholeWords: false).text == "Xe")
+        #expect(TextReplacement.replace("Jon", with: "X", in: "Jonas", wholeWords: false).text == "Xas")
     }
 
     @Test func treatsSpecialCharactersLiterally() {
@@ -71,6 +71,6 @@ struct TextReplacementTests {
     }
 
     @Test func wordBoundaryWorksNextToAccents() {
-        #expect(TextReplacement.count("Ain", in: "Aïn Ain-Joonas Ainé", wholeWords: true) == 1)
+        #expect(TextReplacement.count("Jan", in: "Jän Jan-Willem Jané", wholeWords: true) == 1)
     }
 }

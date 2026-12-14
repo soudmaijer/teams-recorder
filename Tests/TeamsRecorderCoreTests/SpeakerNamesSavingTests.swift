@@ -11,18 +11,18 @@ struct SpeakerNamesSavingTests {
 
     @Test func emptySecondSpeakerKeepsTheFirstName() {
         var m = metadata()
-        m.setSpeakerNames([1: "Killian", 2: ""])
-        #expect(m.speakerNames == ["1": "Killian"])
+        m.setSpeakerNames([1: "Mark Jansen", 2: ""])
+        #expect(m.speakerNames == ["1": "Mark Jansen"])
     }
 
     @Test func emptyNameGoesBackToTheNumber() {
-        var m = metadata(["1": "Killian", "2": "Sanne"])
+        var m = metadata(["1": "Mark Jansen", "2": "Sanne"])
         m.setSpeakerNames([1: "  ", 2: "Sanne de Boer"])
         #expect(m.speakerNames == ["2": "Sanne de Boer"])
     }
 
     @Test func allEmptyLeavesNoNames() {
-        var m = metadata(["1": "Killian"])
+        var m = metadata(["1": "Mark Jansen"])
         m.setSpeakerNames([1: ""])
         #expect(m.speakerNames == nil)
     }

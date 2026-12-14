@@ -35,7 +35,7 @@ extension RecordingMetadata {
 /// Find and replace in a text, such as a misheard name in a summary.
 public enum TextReplacement {
     /// The text with every match replaced, and how many there were. Case is ignored.
-    /// With `wholeWords`, "Ayn" does not match inside "Ayne".
+    /// With `wholeWords`, "Jon" does not match inside "Jonas".
     public static func replace(_ find: String, with replacement: String, in text: String, wholeWords: Bool) -> (text: String, count: Int) {
         guard let regex = regex(find, wholeWords: wholeWords) else { return (text, 0) }
         let range = NSRange(text.startIndex..., in: text)

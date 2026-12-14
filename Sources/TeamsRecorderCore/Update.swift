@@ -26,6 +26,8 @@ public struct AppVersion: Comparable, CustomStringConvertible, Sendable {
 public struct AvailableUpdate: Equatable, Sendable {
     public let version: AppVersion
     public let dmgURL: URL
+    /// What the update brings, from the changelog; empty when it could not be read.
+    public var notes: [Changelog.Entry] = []
 }
 
 /// Finds the newest release without the GitHub API, which allows only 60 requests an hour per
@@ -66,8 +68,19 @@ public struct UpdatePreferences {
     /// Records the running version and tells whether it differs from the version at the previous start.
     /// The first start ever is no update: it returns false.
     public func isFirstStartAfterUpdate(currentVersion: String) -> Bool {
+        versionBeforeUpdate(currentVersion: currentVersion) != nil
+    }
+
+    /// Records the running version and returns the version of the previous start when it differs.
+    /// That version is kept, so "Wat is er nieuw" shows everything since then.
+    public func versionBeforeUpdate(currentVersion: String) -> String? {
         let previous = defaults.string(forKey: "lastStartedVersion")
         defaults.set(currentVersion, forKey: "lastStartedVersion")
-        return previous != nil && previous != currentVersion
+        guard let previous, previous != currentVersion else { return nil }
+        defaults.set(previous, forKey: "updatedFromVersion")
+        return previous
     }
+
+    /// The version before the last update, or nil when the app was never updated.
+    public var updatedFromVersion: String? { defaults.string(forKey: "updatedFromVersion") }
 }
