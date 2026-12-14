@@ -484,8 +484,7 @@
 "Verberg details" = "Hide details";
 "Foutlog" = "Error log";
 "Fouten" = "Errors";
-"Acties" = "Actions";
-"Kopieer alles" = "Copy all";
+"Alles kopiëren" = "Copy all";
 "Wis" = "Clear";
 "Er zijn geen fouten gelogd. Gaat er iets mis bij opnemen, transcriberen of samenvatten, dan staat het hier." = "No errors have been logged. When something goes wrong while recording, transcribing or summarizing, it shows up here.";
 "De log bewaart de laatste 200 fouten, zonder meetingtitels, namen, transcripttekst of sleutels." = "The log keeps the last 200 errors, without meeting titles, names, transcript text or keys.";

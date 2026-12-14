@@ -18,7 +18,7 @@ paths:
 - Choices with three or more options use a menu picker (dropdown), not a segmented control. Example: Thema (Systeem, Donker, Licht).
 
 - Errors show as `ErrorView`: one red line with the title (from `AppError.from`, which maps known failures to a clear title and a fix), the fix below it in grey, then bordered small "Details" (the redacted detail, collapsed) and "Kopieer" buttons. Never show `localizedDescription` or raw tool output as the message. Every shown error is also recorded in `ErrorLog`.
-- Settings tab "Foutlog" (`ErrorLogTab`, last tab): rows with time, area pill, title and fix, newest first; a selected row shows its detail in a "Details" section; "Kopieer alles" and "Wis" under "Acties". It keeps 200 entries without meeting titles, names, transcript text, prompts, keys or response bodies (HTTP errors keep only the status code).
+- Settings tab "Foutlog" (`ErrorLogTab`, last tab): rows with time, area pill, title and fix, newest first; a selected row shows its detail in a "Details" section; small "Alles kopiëren" and "Wis" buttons in the "Fouten" section header, privacy note as its footer. It keeps 200 entries without meeting titles, names, transcript text, prompts, keys or response bodies (HTTP errors keep only the status code).
 
 ## Empty states and disabled actions
 - A tab without content explains why, and what the user does next (which button, which tab).

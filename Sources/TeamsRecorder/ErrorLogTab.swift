@@ -9,7 +9,7 @@ struct ErrorLogTab: View {
 
     var body: some View {
         Form {
-            Section("Fouten") {
+            Section {
                 if log.entries.isEmpty {
                     Text("Er zijn geen fouten gelogd. Gaat er iets mis bij opnemen, transcriberen of samenvatten, dan staat het hier.")
                         .foregroundStyle(.secondary)
@@ -19,6 +19,19 @@ struct ErrorLogTab: View {
                         row(entry)
                     }
                 }
+            } header: {
+                HStack {
+                    Text("Fouten")
+                    Spacer()
+                    Button(feedback.copied ? "Gekopieerd" : "Alles kopiëren") { feedback.copy(allText) }
+                    Button("Wis", role: .destructive) { log.clear() }
+                }
+                .controlSize(.small)
+                .disabled(log.entries.isEmpty)
+            } footer: {
+                Text("De log bewaart de laatste 200 fouten, zonder meetingtitels, namen, transcripttekst of sleutels.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
             if let entry = log.entries.first(where: { $0.id == selection.id }), !entry.detail.isEmpty {
                 Section("Details") {
@@ -27,16 +40,6 @@ struct ErrorLogTab: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-            Section("Acties") {
-                HStack {
-                    Button(feedback.copied ? "Gekopieerd" : "Kopieer alles") { feedback.copy(allText) }
-                    Button("Wis", role: .destructive) { log.clear() }
-                }
-                .disabled(log.entries.isEmpty)
-                Text("De log bewaart de laatste 200 fouten, zonder meetingtitels, namen, transcripttekst of sleutels.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)
