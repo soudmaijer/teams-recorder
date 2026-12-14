@@ -62,3 +62,7 @@ paths:
 - Default instructions: section headings are written in the summary language (no "exactly these headings"), and `SummaryLanguage.sentence` tells the model to translate the given headings too, also for edited instructions. Rules include separate bullets: make nothing up, do not expand abbreviations or explain unknown terms, do not guess names.
 - Provider API "Automatisch" is stored as `api == nil` (also for providers saved before): `Provider.kind(for: model)` takes the base URL first (`ProviderAPI.detected`), then a bare `claude-…` model ID means Anthropic, else OpenAI-compatible. `anthropic/claude-…` (OpenRouter style) stays OpenAI-compatible. The picker shows what Automatisch resolves to for the first summary model. A chosen API always wins.
 - App icon: `Resources/AppIcon.icns` (graphite), drawn by `scripts/make-icon.swift` and built with `scripts/make-icon.sh` (variants: indigo, graphite, ocean, light, bubble). `build-app.sh` copies it; `Info.plist` names it in `CFBundleIconFile`. Regenerate the icns after changing the drawing.
+
+## Errors
+- New errors always go through `AppError` and the error log (`ErrorView`). Never show a raw `localizedDescription`.
+- Never log names, titles, transcript text, keys or response bodies.

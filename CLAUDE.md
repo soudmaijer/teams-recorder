@@ -26,7 +26,7 @@ Native macOS menu bar app that records Teams calls, transcribes and summarizes t
 
 ## Rules per area
 
-Rules for one area live in `.claude/rules/` and load when matching files are touched: UI design (`ui-design.md`), meetings, calendar and Outlook (`meetings-and-calendar.md`), transcription and summary (`transcription.md`).
+Rules for one area live in `.claude/rules/` and load when matching files are touched: UI design (`ui-design.md`), meetings, calendar and Outlook (`meetings-and-calendar.md`), transcription and summary (`transcription.md`), recording and audio (`recording.md`).
 
 ## Architecture decisions
 
