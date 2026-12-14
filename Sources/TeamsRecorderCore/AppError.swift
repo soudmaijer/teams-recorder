@@ -215,3 +215,13 @@ public struct ExternalToolFailure: LocalizedError, UserMessage {
         }
     }
 }
+
+extension AppError {
+    /// The user stopped it on purpose, such as closing the sign-in window. Shown, but not an error for the log.
+    public static func isUserCancellation(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let url = error as? URLError, url.code == .cancelled { return true }
+        if let graph = error as? GraphError, ["access_denied", "cancelled"].contains(graph.code) { return true }
+        return false
+    }
+}

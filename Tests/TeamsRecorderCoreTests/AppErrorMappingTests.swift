@@ -73,4 +73,12 @@ struct AppErrorMappingTests {
         let detail = AppError.from(GraphError(code: "access_denied", description: description), area: .calendar).detail
         #expect(detail == "Graph error: access_denied AADSTS65001")
     }
+
+    @Test func cancellationsByTheUserAreNotErrors() {
+        #expect(AppError.isUserCancellation(CancellationError()))
+        #expect(AppError.isUserCancellation(URLError(.cancelled)))
+        #expect(AppError.isUserCancellation(GraphError(code: "access_denied", description: "")))
+        #expect(!AppError.isUserCancellation(GraphError(code: "invalid_grant", description: "")))
+        #expect(!AppError.isUserCancellation(URLError(.notConnectedToInternet)))
+    }
 }

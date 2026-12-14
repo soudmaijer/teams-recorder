@@ -18,9 +18,12 @@ final class ErrorLog: ObservableObject {
 
     /// Translates the error, stores it and returns it for the screen that shows it.
     @discardableResult
-    func record(_ error: Error, area: ErrorArea, fallbackTitle: String? = nil, context: String? = nil) -> AppError {
+    /// Translates the error and stores it. `log: false`, or a cancellation by the user, only translates.
+    func record(_ error: Error, area: ErrorArea, fallbackTitle: String? = nil, context: String? = nil, log: Bool = true) -> AppError {
         let translated = AppError.from(error, area: area, fallbackTitle: fallbackTitle)
-        return record(context.map(translated.with(context:)) ?? translated)
+        let result = context.map(translated.with(context:)) ?? translated
+        guard log, !AppError.isUserCancellation(error) else { return result }
+        return record(result)
     }
 
     @discardableResult

@@ -58,7 +58,12 @@ final class Updater: ObservableObject {
     }
 
     private func checkIfAutomatic() async {
-        if automaticallyUpdate { await check() }
+        // A background check that fails (often just offline) is shown in the update row, not logged every 6 hours.
+        if automaticallyUpdate {
+            quietFailures = true
+            await check()
+            quietFailures = false
+        }
         if automaticallyUpdate { await install() }
     }
 
@@ -135,8 +140,10 @@ final class Updater: ObservableObject {
         }
     }
 
+    private var quietFailures = false
+
     private func fail(_ error: Error, title: String? = nil) {
-        status = .failed(ErrorLog.shared.record(error, area: .update, fallbackTitle: title))
+        status = .failed(ErrorLog.shared.record(error, area: .update, fallbackTitle: title, log: !quietFailures))
     }
 
     private static func updateError(_ title: String, fix: String? = nil, detail: String = "") -> AppError {
