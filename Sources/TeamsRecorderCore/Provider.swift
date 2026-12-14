@@ -49,3 +49,18 @@ public struct Provider: Codable, Hashable, Identifiable, Sendable {
         return "\(base)-\(number)"
     }
 }
+
+/// What you type or paste as a provider address or API key. Neither can hold spaces or line breaks,
+/// but a pasted key often brings one along, unseen in a hidden field.
+public enum ProviderInput {
+    public static func cleaned(_ text: String) -> String {
+        text.filter { !$0.isWhitespace && !$0.isNewline }
+    }
+
+    /// "sk-or-…a1b2 · 73 tekens": enough to see which key it is and whether it is complete, without showing it.
+    public static func keySummary(_ key: String) -> String? {
+        guard !key.isEmpty else { return nil }
+        guard key.count > 12 else { return String(localized: "\(key.count) tekens") }
+        return String(localized: "\(String(key.prefix(6)))…\(String(key.suffix(4))) · \(key.count) tekens")
+    }
+}

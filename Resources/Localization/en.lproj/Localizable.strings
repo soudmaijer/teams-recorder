@@ -438,3 +438,12 @@
 "Server niet bereikbaar: %@" = "Server not reachable: %@";
 "De basis-URL is ongeldig." = "The base URL is invalid.";
 "Verbinding testen" = "Test connection";
+
+"%lld tekens" = "%lld characters";
+"%@…%@ · %lld tekens" = "%@…%@ · %lld characters";
+"Bijvoorbeeld: OpenRouter" = "For example: OpenRouter";
+"Leeg voor een lokale server" = "Empty for a local server";
+"Verberg de sleutel" = "Hide the key";
+"Toon de sleutel" = "Show the key";
+"Geen sleutel" = "No key";
+"API-sleutel" = "API key";

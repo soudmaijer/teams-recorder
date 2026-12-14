@@ -37,7 +37,8 @@ final class SettingsStore: ObservableObject {
         if persistent, let data = defaults.data(forKey: Self.providersKey),
            let providers = try? JSONDecoder().decode([Provider].self, from: data) {
             self.providers = providers
-            apiKeys = Dictionary(uniqueKeysWithValues: providers.map { ($0.id, KeychainStore.read(Self.account($0.id)) ?? "") })
+            // Keys saved before spaces and line breaks were removed lose them here.
+            apiKeys = Dictionary(uniqueKeysWithValues: providers.map { ($0.id, ProviderInput.cleaned(KeychainStore.read(Self.account($0.id)) ?? "")) })
             transcription = Self.load(TranscriptionSettings.self, Self.transcriptionKey) ?? TranscriptionSettings()
             summary = Self.load(SummarySettings.self, Self.summaryKey) ?? SummarySettings()
             return
@@ -73,6 +74,7 @@ final class SettingsStore: ObservableObject {
     }
 
     func setAPIKey(_ key: String, for providerID: String) {
+        let key = ProviderInput.cleaned(key)
         apiKeys[providerID] = key
         if persistent { KeychainStore.write(key, for: Self.account(providerID)) }
     }

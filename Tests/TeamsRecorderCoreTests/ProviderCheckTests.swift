@@ -34,3 +34,17 @@ struct ProviderCheckTests {
         #expect(!ProviderCheck.Outcome.failed(status: 500).message.contains("secret"))
     }
 }
+
+struct ProviderInputTests {
+    @Test func removesSpacesAndLineBreaksFromAPastedKey() {
+        #expect(ProviderInput.cleaned(" sk-or-v1-abc\n") == "sk-or-v1-abc")
+        #expect(ProviderInput.cleaned("https://openrouter.ai/api/v1 \r\n") == "https://openrouter.ai/api/v1")
+        #expect(ProviderInput.cleaned("\tsk-abc\u{00A0}") == "sk-abc")
+    }
+
+    @Test func summaryShowsStartEndAndLength() {
+        #expect(ProviderInput.keySummary("sk-or-v1-0123456789abcdef") == "sk-or-…cdef · 25 tekens")
+        #expect(ProviderInput.keySummary("short") == "5 tekens")
+        #expect(ProviderInput.keySummary("") == nil)
+    }
+}

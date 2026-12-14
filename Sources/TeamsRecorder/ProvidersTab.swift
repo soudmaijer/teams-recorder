@@ -13,9 +13,23 @@ struct ProvidersTab: View {
             }
             ForEach($settings.providers) { $provider in
                 Section(provider.name) {
-                    TextField("Naam", text: $provider.name)
-                    TextField("Basis-URL", text: $provider.baseURL)
-                    SecureField("API-sleutel (leeg voor een lokale server)", text: Binding(
+                    LabeledContent("Naam") {
+                        TextField("Naam", text: $provider.name, prompt: Text("Bijvoorbeeld: OpenRouter"))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.leading)
+                    }
+                    LabeledContent("Basis-URL") {
+                        TextField("Basis-URL", text: Binding(
+                            get: { provider.baseURL },
+                            set: { provider.baseURL = ProviderInput.cleaned($0) }
+                        ), prompt: Text(verbatim: "https://openrouter.ai/api/v1"))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.leading)
+                            .font(.body.monospaced())
+                    }
+                    APIKeyField(key: Binding(
                         get: { settings.apiKey(for: provider.id) },
                         set: { settings.setAPIKey($0, for: provider.id) }
                     ))
@@ -119,6 +133,43 @@ final class ProviderCheckState: ObservableObject {
             outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data)
         } catch {
             outcome = .unreachable(error.localizedDescription)
+        }
+    }
+}
+
+/// The API key: hidden, or shown on request, with a summary below it so you can see which key it is
+/// and that it is complete. Spaces and line breaks are removed as you type or paste.
+private struct APIKeyField: View {
+    @Binding var key: String
+    @StateObject private var visibility = SheetFlag()
+
+    var body: some View {
+        LabeledContent("API-sleutel") {
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 6) {
+                    Group {
+                        if visibility.isShown {
+                            TextField("API-sleutel", text: $key, prompt: Text("Leeg voor een lokale server"))
+                        } else {
+                            SecureField("API-sleutel", text: $key, prompt: Text("Leeg voor een lokale server"))
+                        }
+                    }
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .multilineTextAlignment(.leading)
+                    .font(.body.monospaced())
+                    Button {
+                        visibility.isShown.toggle()
+                    } label: {
+                        Image(systemName: visibility.isShown ? "eye.slash" : "eye")
+                    }
+                    .buttonStyle(.borderless)
+                    .help(visibility.isShown ? String(localized: "Verberg de sleutel") : String(localized: "Toon de sleutel"))
+                }
+                Text(ProviderInput.keySummary(key) ?? String(localized: "Geen sleutel"))
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 }

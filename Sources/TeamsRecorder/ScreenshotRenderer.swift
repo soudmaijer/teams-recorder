@@ -102,6 +102,11 @@ enum ScreenshotRenderer {
                     size: CGSize(width: 600, height: 300),
                     to: outputDirectory.appendingPathComponent("link-dialog.png")
                 )
+                let providerSettings = SettingsStore(persistent: false)
+                providerSettings.addProvider(name: "OpenRouter", baseURL: "https://openrouter.ai/api/v1")
+                if let demo = providerSettings.providers.first { providerSettings.setAPIKey(" sk-or-v1-demo0000000000000000abcd\n", for: demo.id) }
+                try render(ProvidersTab(settings: providerSettings), size: CGSize(width: 600, height: 520),
+                           to: outputDirectory.appendingPathComponent("providers.png"))
                 let changelog = (try? String(contentsOfFile: "CHANGELOG.md", encoding: .utf8)).map(Changelog.parse) ?? []
                 try render(ReleaseNotesSheet(entries: Array(changelog.prefix(3))), size: CGSize(width: 520, height: 460),
                            to: outputDirectory.appendingPathComponent("release-notes.png"))
