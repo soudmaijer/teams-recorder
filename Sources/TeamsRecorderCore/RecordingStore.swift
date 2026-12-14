@@ -79,6 +79,15 @@ public final class RecordingStore {
         return try? Self.decoder.decode(Summary.self, from: data)
     }
 
+    /// One recording by its id (its folder name), without reading the others. Nil when it is gone or unreadable.
+    public func recording(withID id: String) -> Recording? {
+        let folder = root.appendingPathComponent(id, isDirectory: true)
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent(RecordingFiles.metadata)),
+              let metadata = try? Self.decoder.decode(RecordingMetadata.self, from: data)
+        else { return nil }
+        return Recording(folder: folder, metadata: metadata)
+    }
+
     /// All recordings, newest first. Folders without readable metadata are skipped.
     public func list() -> [Recording] {
         let folders = (try? fileManager.contentsOfDirectory(

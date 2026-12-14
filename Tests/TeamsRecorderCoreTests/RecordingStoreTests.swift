@@ -16,6 +16,14 @@ struct RecordingStoreTests {
         #expect(store.list().first?.metadata == recording.metadata)
     }
 
+    @Test func findsOneRecordingByItsID() throws {
+        let first = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        _ = try store.createRecording(startedAt: Date(timeIntervalSince1970: 1_700_000_100))
+
+        #expect(store.recording(withID: first.id)?.metadata == first.metadata)
+        #expect(store.recording(withID: "missing") == nil)
+    }
+
     @Test func createsUniqueFolderForSameSecond() throws {
         let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
         let first = try store.createRecording(startedAt: startedAt)

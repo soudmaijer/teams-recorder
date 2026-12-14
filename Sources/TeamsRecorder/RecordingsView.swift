@@ -63,6 +63,8 @@ struct RecordingsView: View {
                     if let recording = viewState.recordingToDelete {
                         if viewState.selectedID == recording.id { viewState.selectedID = nil }
                         controller.delete(recording)
+                        transcription.forget(recording)
+                        summaries.forget(recording)
                     }
                     viewState.recordingToDelete = nil
                 }

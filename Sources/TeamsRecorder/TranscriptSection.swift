@@ -21,7 +21,7 @@ struct TranscriptSection: View {
     var body: some View {
         // Reading `revision` makes the section reload after a transcript is saved.
         let transcript = service.revision >= 0 ? service.transcript(for: recording) : nil
-        let names = service.speakerNames(for: recording)
+        let names = service.speakerNames(for: recording, transcript: transcript)
 
         DetailSection(title: "Transcript") {
             VStack(alignment: .leading, spacing: 12) {
@@ -41,7 +41,7 @@ struct TranscriptSection: View {
                                     redo: { options.isShowingDialog = true },
                                     canRedo: hasAudio && !isRunning,
                                     speakers: { options.isShowingSpeakers = true },
-                                    progress: runningProgress)
+                                    progress: service.status[recording.id]?.progressView)
                     // An error of a new run sits above the box (the box reaches down to the player); the progress is top right.
                     controls(hasTranscript: true)
                     .sheet(isPresented: $options.isShowingSpeakers) {
@@ -53,7 +53,7 @@ struct TranscriptSection: View {
                     // A long meeting has hundreds of segments: they scroll in their own box, so the summary stays in reach.
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 12) {
-                            ForEach(Array(transcript.readableSegments.enumerated()), id: \.offset) { _, segment in
+                            ForEach(Array(service.readableSegments(for: recording).enumerated()), id: \.offset) { _, segment in
                                 SegmentRow(segment: segment, label: names.label(for: segment), numbered: names.hasNumberedSpeakers)
                             }
                         }
@@ -75,7 +75,7 @@ struct TranscriptSection: View {
             case .running(let progress):
                 // With a result, the progress sits top right on the line with the buttons.
                 if !hasTranscript {
-                    RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+                    RunningProgressView(progress: progress)
                 }
             case .failed(let error):
                 if !hasTranscript { transcribeButton() }
@@ -106,14 +106,8 @@ struct TranscriptSection: View {
         }
     }
 
-    private var runningProgress: AnyView? {
-        guard case .running(let progress) = service.status[recording.id] else { return nil }
-        return AnyView(RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) })
-    }
-
     private var isRunning: Bool {
-        if case .running = service.status[recording.id] { return true }
-        return false
+        service.status[recording.id]?.isRunning ?? false
     }
 
     private func transcribeButton() -> some View {

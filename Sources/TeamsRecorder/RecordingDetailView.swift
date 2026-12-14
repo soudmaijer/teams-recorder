@@ -65,7 +65,7 @@ struct RecordingDetailView: View {
                     switch selectedTab {
                     case .details:
                         // Reading `revision` updates the delete button once a transcript is saved.
-                        AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.transcript(for: recording) != nil, audio: audio)
+                        AudioSection(recording: recording, hasTranscript: transcription.revision >= 0 && transcription.hasTranscript(recording), audio: audio)
                         participants
                         invitation
                     case .transcript:
@@ -166,7 +166,7 @@ struct RecordingDetailView: View {
     /// Who was there (from the transcript) and who was invited (from the calendar): they can differ.
     private var participants: some View {
         let transcript = transcription.revision >= 0 ? transcription.transcript(for: recording) : nil
-        let names = transcription.speakerNames(for: recording)
+        let names = transcription.speakerNames(for: recording, transcript: transcript)
         let present = transcript?.speakingTime(names: names) ?? []
         // Without a transcript, the names that are known already: you, and the other person of a 1:1 call.
         let known = present.isEmpty ? names.knownPeople : []

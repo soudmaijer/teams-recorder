@@ -22,18 +22,38 @@ public enum EchoFilter {
 
     public static func withoutEcho(_ segments: [TranscriptSegment]) -> [TranscriptSegment] {
         let others = segments.filter { $0.speaker == .others }
+        // Each of their lines is split into words once, and only when one of your lines is close enough to need it.
+        var theirWords: [Int: [String]] = [:]
         return segments.filter { segment in
-            segment.speaker != .me || !others.contains { isEcho(segment, of: $0) }
+            guard segment.speaker == .me else { return true }
+            let myWords = words(segment.text)
+            // Too short to be an echo, whatever they said.
+            guard myWords.joined(separator: " ").count >= minimumLength else { return true }
+            return !others.indices.contains { index in
+                guard isClose(segment, to: others[index]) else { return false }
+                let cached = theirWords[index] ?? Self.words(others[index].text)
+                theirWords[index] = cached
+                return isEcho(segment, myWords: myWords, of: others[index], theirWords: cached)
+            }
         }
     }
 
-    static func isEcho(_ mine: TranscriptSegment, of theirs: TranscriptSegment) -> Bool {
-        let startsClose = abs(theirs.start - mine.start) <= maxStartDistance
-        let overlaps = theirs.start <= mine.end + maxGap && theirs.end >= mine.start - maxGap
-        guard startsClose || overlaps else { return false }
-        let myWords = words(mine.text), theirWords = words(theirs.text)
-        guard myWords.joined(separator: " ").count >= minimumLength else { return false }
-        if startsClose && similarity(myWords, theirWords) >= minimumSimilarity { return true }
+    /// Whether the two lines are near enough in time to be the same sentence.
+    private static func isClose(_ mine: TranscriptSegment, to theirs: TranscriptSegment) -> Bool {
+        startsClose(mine, theirs) || overlaps(mine, theirs)
+    }
+
+    private static func startsClose(_ mine: TranscriptSegment, _ theirs: TranscriptSegment) -> Bool {
+        abs(theirs.start - mine.start) <= maxStartDistance
+    }
+
+    private static func overlaps(_ mine: TranscriptSegment, _ theirs: TranscriptSegment) -> Bool {
+        theirs.start <= mine.end + maxGap && theirs.end >= mine.start - maxGap
+    }
+
+    /// The text comparison, for two lines that are close in time and your line long enough.
+    private static func isEcho(_ mine: TranscriptSegment, myWords: [String], of theirs: TranscriptSegment, theirWords: [String]) -> Bool {
+        if startsClose(mine, theirs) && similarity(myWords, theirWords) >= minimumSimilarity { return true }
         guard myWords.count >= minimumWords else { return false }
         return Double(longestCommonRun(myWords, theirWords)) / Double(myWords.count) >= minimumShare
     }

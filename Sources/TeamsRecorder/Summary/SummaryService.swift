@@ -6,10 +6,7 @@ import TeamsRecorderCore
 /// Summarizes transcripts with the configured chat model.
 @MainActor
 final class SummaryService: ObservableObject {
-    enum Status: Equatable {
-        case running(SummaryProgress)
-        case failed(AppError)
-    }
+    typealias Status = JobStatus<SummaryProgress>
 
     @Published private(set) var status: [String: Status] = [:]
     /// Bumped after a summary is saved, so views reload it.
@@ -20,32 +17,41 @@ final class SummaryService: ObservableObject {
     private let models: ModelLibrary
     private let llamaServer = LlamaServer()
     let hardware = MacHardware.current
-    private var subscriptions: Set<AnyCancellable> = []
+    private var settingsForwarding: AnyCancellable?
+    private let summaries = RecordingCache<Summary>()
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "summary")
 
     init(store: RecordingStore, settings: SettingsStore, models: ModelLibrary) {
         self.store = store
         self.settings = settings
         self.models = models
-        // `choices` comes from Settings and the downloaded models: views that show it must update when those change.
-        Publishers.Merge(settings.objectWillChange, models.objectWillChange)
-            .sink { [weak self] _ in self?.objectWillChange.send() }
-            .store(in: &subscriptions)
+        settingsForwarding = forwardChanges(of: settings, and: models)
     }
 
+    /// The saved summary. It is read from disk once, until it is saved again or forgotten.
     func summary(for recording: Recording) -> Summary? {
-        store.loadSummary(for: recording)
+        summaries.value(for: recording.id) { store.loadSummary(for: recording) }
+    }
+
+    /// Drops what was read for a recording that was deleted, so a new recording with the same folder name starts clean.
+    func forget(_ recording: Recording) {
+        summaries.remove(recording.id)
+    }
+
+    private func summarySaved(for recording: Recording) {
+        forget(recording)
+        revision += 1
     }
 
     /// Find and replace in the saved summary, for example a misheard name.
     func replace(_ find: String, with replacement: String, wholeWords: Bool, in recording: Recording) {
-        guard var summary = store.loadSummary(for: recording) else { return }
+        guard var summary = self.summary(for: recording) else { return }
         let result = TextReplacement.replace(find, with: replacement, in: summary.markdown, wholeWords: wholeWords)
         guard result.count > 0 else { return }
         summary.markdown = result.text
         do {
             try store.saveSummary(summary, for: recording)
-            revision += 1
+            summarySaved(for: recording)
             logger.info("Replaced \(result.count, privacy: .public) matches in a summary")
         } catch {
             status[recording.id] = .failed(ErrorLog.shared.record(error, area: .summary))
@@ -58,7 +64,7 @@ final class SummaryService: ObservableObject {
     }
 
     var isBusy: Bool {
-        status.values.contains { if case .running = $0 { true } else { false } }
+        status.values.contains { $0.isRunning }
     }
 
     /// Chat models this Mac can run, whether downloaded or not.
@@ -108,7 +114,7 @@ final class SummaryService: ObservableObject {
     }
 
     func summarize(_ recording: Recording, using choice: EngineChoice, language: String, focus: String? = nil) {
-        if case .running = status[recording.id] { return }
+        if status[recording.id]?.isRunning == true { return }
         guard let transcript = store.loadTranscript(for: recording) else {
             status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "Maak eerst een transcript."))))
             return
@@ -143,7 +149,7 @@ final class SummaryService: ObservableObject {
                 let markdown = try await summarize(request)
                 try store.saveSummary(Summary(markdown: markdown, engine: engine, createdAt: Date(), language: language, focus: SummaryFocus.cleaned(focus)), for: recording)
                 status[recording.id] = nil
-                revision += 1
+                summarySaved(for: recording)
             } catch {
                 logger.error("Summary failed: \(error.localizedDescription, privacy: .public)")
                 status[recording.id] = .failed(ErrorLog.shared.record(error, area: .summary))

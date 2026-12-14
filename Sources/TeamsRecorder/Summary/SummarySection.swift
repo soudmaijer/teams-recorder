@@ -42,7 +42,7 @@ struct SummarySection: View {
                                     redo: { options.isShowingDialog = true },
                                     canRedo: hasTranscript && !isTranscribing && !isRunning,
                                     replace: isRunning ? nil : { replaceSheet.isShown = true },
-                                    progress: runningProgress)
+                                    progress: service.status[recording.id]?.progressView)
                     .sheet(isPresented: $replaceSheet.isShown) {
                         ReplaceDialog(text: summary.markdown) { find, replacement, wholeWords in
                             service.replace(find, with: replacement, wholeWords: wholeWords, in: recording)
@@ -71,7 +71,7 @@ struct SummarySection: View {
             case .running(let progress):
                 // With a result, the progress sits top right on the line with the buttons.
                 if !hasSummary {
-                    RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) }
+                    RunningProgressView(progress: progress)
                 }
             case .failed(let error):
                 if !hasSummary { summarizeButton() }
@@ -85,14 +85,8 @@ struct SummarySection: View {
         .sheet(isPresented: $options.isShowingDialog) { startDialog }
     }
 
-    private var runningProgress: AnyView? {
-        guard case .running(let progress) = service.status[recording.id] else { return nil }
-        return AnyView(RunningProgressView(fraction: progress.fraction) { progress.text(at: $0) })
-    }
-
     private var isRunning: Bool {
-        if case .running = service.status[recording.id] { return true }
-        return false
+        service.status[recording.id]?.isRunning ?? false
     }
 
     private func summarizeButton() -> some View {

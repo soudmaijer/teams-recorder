@@ -68,4 +68,37 @@ struct EchoFilterTests {
         let me = [RawSegment(start: 9, end: 12, text: "Mark Jansen neemt de notulen vandaag"), RawSegment(start: 13, end: 14, text: "Ja.")]
         #expect(TranscriptMerger.merge(others: others, me: me).map(\.text) == ["Mark Jansen neemt de notulen vandaag.", "Ja."])
     }
+
+    /// The pairwise rule as it was written before words were split once per line.
+    private func referenceIsEcho(_ mine: TranscriptSegment, of theirs: TranscriptSegment) -> Bool {
+        let startsClose = abs(theirs.start - mine.start) <= EchoFilter.maxStartDistance
+        let overlaps = theirs.start <= mine.end + EchoFilter.maxGap && theirs.end >= mine.start - EchoFilter.maxGap
+        guard startsClose || overlaps else { return false }
+        let myWords = EchoFilter.words(mine.text), theirWords = EchoFilter.words(theirs.text)
+        guard myWords.joined(separator: " ").count >= EchoFilter.minimumLength else { return false }
+        if startsClose && EchoFilter.similarity(myWords, theirWords) >= EchoFilter.minimumSimilarity { return true }
+        guard myWords.count >= EchoFilter.minimumWords else { return false }
+        return Double(EchoFilter.longestCommonRun(myWords, theirWords)) / Double(myWords.count) >= EchoFilter.minimumShare
+    }
+
+    @Test func givesTheSameResultAsComparingEveryPair() {
+        let sentences = ["Ik ben op een kantoor, ja.", "Maar ik zal even, wacht even, doe ik even mijn mute uit.", "Ja.",
+                         "Dat is akkoord, dus we gaan door.", "Dus we gaan door met het plan van vorige week.", "Oké, dan stoppen we hier."]
+        var segments: [TranscriptSegment] = []
+        for index in 0..<60 {
+            let start = TimeInterval(index * 3)
+            let speaker: Speaker = index % 3 == 0 ? .me : .others
+            // Yours repeat a nearby sentence of theirs or a piece of it, so both rules take part.
+            let sentence = sentences[(index + (index % 2 == 0 ? 0 : index % 5)) % sentences.count]
+            let text = index % 4 == 0 ? String(sentence.prefix(sentence.count * 3 / 4)) : sentence
+            segments.append(line(speaker, text, start, start + 2 + TimeInterval(index % 4) * 4))
+        }
+        let others = segments.filter { $0.speaker == .others }
+        let expected = segments.filter { segment in
+            segment.speaker != .me || !others.contains { referenceIsEcho(segment, of: $0) }
+        }
+
+        #expect(EchoFilter.withoutEcho(segments) == expected)
+        #expect(expected.count < segments.count)
+    }
 }

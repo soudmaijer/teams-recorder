@@ -6,19 +6,17 @@ import TeamsRecorderCore
 /// Transcribes recordings in the background, one at a time.
 @MainActor
 final class TranscriptionService: ObservableObject {
-    /// True while this recording is waiting for or being transcribed.
+    /// True while a recording is waiting for or being transcribed.
     var isBusy: Bool {
-        status.values.contains { if case .running = $0 { true } else { false } }
+        status.values.contains { $0.isRunning }
     }
 
+    /// True while this recording is waiting for or being transcribed.
     func isRunning(_ recording: Recording) -> Bool {
-        if case .running = status[recording.id] { true } else { false }
+        status[recording.id]?.isRunning ?? false
     }
 
-    enum Status: Equatable {
-        case running(TranscriptionProgress)
-        case failed(AppError)
-    }
+    typealias Status = JobStatus<TranscriptionProgress>
 
     @Published private(set) var status: [String: Status] = [:]
     /// Bumped after a transcript is saved, so views reload it.
@@ -40,21 +38,42 @@ final class TranscriptionService: ObservableObject {
     /// Called after a transcript that was started automatically is saved.
     var onAutomaticTranscript: ((Recording) -> Void)?
     private var isWorking = false
-    private var subscriptions: Set<AnyCancellable> = []
+    private var settingsForwarding: AnyCancellable?
+    private let transcripts = RecordingCache<Transcript>()
+    private let readable = RecordingCache<[TranscriptSegment]>()
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "transcription")
 
     init(store: RecordingStore, settings: SettingsStore, models: ModelLibrary) {
         self.store = store
         self.settings = settings
         self.models = models
-        // `choices` comes from Settings and the downloaded models: views that show it must update when those change.
-        Publishers.Merge(settings.objectWillChange, models.objectWillChange)
-            .sink { [weak self] _ in self?.objectWillChange.send() }
-            .store(in: &subscriptions)
+        settingsForwarding = forwardChanges(of: settings, and: models)
     }
 
+    /// The saved transcript. It is read from disk once, until it is saved again or forgotten.
     func transcript(for recording: Recording) -> Transcript? {
-        store.loadTranscript(for: recording)
+        transcripts.value(for: recording.id) { store.loadTranscript(for: recording) }
+    }
+
+    /// Whether a transcript was saved, without reading it.
+    func hasTranscript(_ recording: Recording) -> Bool {
+        FileManager.default.fileExists(atPath: recording.transcriptFile.path)
+    }
+
+    /// The segments as they are shown (`Transcript.readableSegments`), worked out once per saved transcript.
+    func readableSegments(for recording: Recording) -> [TranscriptSegment] {
+        readable.value(for: recording.id) { transcript(for: recording)?.readableSegments } ?? []
+    }
+
+    /// Drops what was read for a recording that was deleted, so a new recording with the same folder name starts clean.
+    func forget(_ recording: Recording) {
+        transcripts.remove(recording.id)
+        readable.remove(recording.id)
+    }
+
+    private func transcriptSaved(for recording: Recording) {
+        forget(recording)
+        revision += 1
     }
 
     /// What you can pick per meeting: downloaded local models, then the remote models from Settings.
@@ -68,10 +87,10 @@ final class TranscriptionService: ObservableObject {
 
     /// Writes transcript.md again with the current names, and reloads the views.
     func refreshNames(of recording: Recording) {
-        guard let saved = store.list().first(where: { $0.id == recording.id }),
+        guard let saved = store.recording(withID: recording.id),
               let transcript = store.loadTranscript(for: saved) else { return }
         try? store.saveTranscript(transcript, for: saved, names: speakerNames(for: saved, transcript: transcript))
-        revision += 1
+        transcriptSaved(for: saved)
     }
 
     /// Your name and, when known, the other person's, instead of "Ik" and "Anderen".
@@ -106,7 +125,7 @@ final class TranscriptionService: ObservableObject {
     /// - Parameter speakerThreshold: how easily voices merge into one speaker for this meeting; nil uses the setting.
     /// - Parameter automatic: started without a click, after the recording was saved.
     func enqueue(_ recording: Recording, language: TranscriptionLanguage, using choice: EngineChoice, speakerThreshold: Double? = nil, automatic: Bool = false) {
-        guard status[recording.id].map({ if case .running = $0 { true } else { false } }) != true else { return }
+        guard !isRunning(recording) else { return }
         status[recording.id] = .running(TranscriptionProgress())
         queue.append(QueuedTranscription(recording: recording, language: language, choice: choice,
                                          speakerThreshold: speakerThreshold ?? settings.transcription.speakerMergeThreshold, automatic: automatic))
@@ -170,7 +189,7 @@ final class TranscriptionService: ObservableObject {
             )
             try store.saveTranscript(transcript, for: recording, names: speakerNames(for: recording, transcript: transcript))
             status[recording.id] = nil
-            revision += 1
+            transcriptSaved(for: recording)
             logger.info("Transcript saved with \(transcript.segments.count) segments")
             return true
         } catch {
