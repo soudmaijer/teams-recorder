@@ -1,11 +1,12 @@
 import Foundation
 import ServiceManagement
+import TeamsRecorderCore
 
 /// Starts the app when you log in, via the login items of macOS.
 @MainActor
 final class LaunchAtLogin: ObservableObject {
     @Published private(set) var isEnabled = SMAppService.mainApp.status == .enabled
-    @Published private(set) var lastError: String?
+    @Published private(set) var lastError: AppError?
 
     func setEnabled(_ enabled: Bool) {
         do {
@@ -16,7 +17,7 @@ final class LaunchAtLogin: ObservableObject {
             }
             lastError = nil
         } catch {
-            lastError = String(localized: "Wijzigen mislukt: \(error.localizedDescription)")
+            lastError = ErrorLog.shared.record(error, area: .general, fallbackTitle: String(localized: "Wijzigen van Start bij inloggen mislukt"))
         }
         isEnabled = SMAppService.mainApp.status == .enabled
     }

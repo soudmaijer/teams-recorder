@@ -5,7 +5,7 @@ import TeamsRecorderCore
 @MainActor
 final class ModelLibrary: ObservableObject {
     @Published private(set) var downloading: Set<String> = []
-    @Published private(set) var lastError: String?
+    @Published private(set) var lastError: AppError?
     /// Bumped after a removal, so views check again what is on disk.
     @Published private(set) var revision = 0
 
@@ -57,7 +57,7 @@ final class ModelLibrary: ObservableObject {
 
     func removeParakeet() {
         guard let folder = ParakeetEngine.modelFolder else {
-            lastError = String(localized: "De map van Parakeet is niet gevonden.")
+            lastError = ErrorLog.shared.record(AppError(area: .transcription, title: String(localized: "De map van Parakeet is niet gevonden")))
             return
         }
         remove([folder], name: "Parakeet v3")
@@ -92,7 +92,7 @@ final class ModelLibrary: ObservableObject {
             }
             lastError = nil
         } catch {
-            lastError = String(localized: "Verwijderen van \(name) mislukt: \(error.localizedDescription)")
+            lastError = ErrorLog.shared.record(error, area: .transcription, fallbackTitle: String(localized: "Verwijderen van \(name) mislukt"), context: name)
         }
         revision += 1
     }
@@ -121,7 +121,7 @@ final class ModelLibrary: ObservableObject {
             do {
                 try await ParakeetEngine.download()
             } catch {
-                lastError = String(localized: "Download van Parakeet mislukt: \(error.localizedDescription)")
+                lastError = ErrorLog.shared.record(error, area: .transcription, fallbackTitle: String(localized: "Download van Parakeet mislukt"), context: "Parakeet")
             }
             downloading.remove(id)
         }
@@ -147,7 +147,7 @@ final class ModelLibrary: ObservableObject {
                     try FileManager.default.moveItem(at: temporary, to: destination)
                 }
             } catch {
-                lastError = String(localized: "Download van \(id) mislukt: \(error.localizedDescription)")
+                lastError = ErrorLog.shared.record(error, area: .transcription, fallbackTitle: String(localized: "Download van \(id) mislukt"), context: id)
             }
             downloading.remove(id)
         }

@@ -13,7 +13,7 @@ final class Updater: ObservableObject {
         case upToDate
         case downloading(String)
         case waitingForCallToEnd(String)
-        case failed(String)
+        case failed(AppError)
     }
 
     /// True while an update downloads or waits for the call to end.
@@ -70,7 +70,7 @@ final class Updater: ObservableObject {
             request.httpMethod = "HEAD"
             let (_, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse, http.statusCode == 200, let url = http.url else {
-                throw UpdateCheckError()
+                throw Self.updateError(String(localized: "GitHub gaf geen geldig antwoord"), fix: String(localized: "Probeer het later opnieuw."))
             }
             available = UpdateCheck.availableUpdate(redirectedURL: url, currentVersion: currentVersion)
             if var update = available, let current = AppVersion(currentVersion) {
@@ -87,7 +87,7 @@ final class Updater: ObservableObject {
                 }
             }
         } catch {
-            fail(String(localized: "Controle op updates mislukt: \(error.localizedDescription)"))
+            fail(error, title: String(localized: "Controle op updates mislukt"))
         }
     }
 
@@ -113,7 +113,8 @@ final class Updater: ObservableObject {
         guard let update = available else { return }
         let version = update.version.description
         guard let installTarget = installTarget() else {
-            fail(String(localized: "Zet Teams Recorder in de map Programma's om automatisch bij te werken."))
+            fail(Self.updateError(String(localized: "Automatisch bijwerken kan hier niet"),
+                                   fix: String(localized: "Zet Teams Recorder in de map Programma's om automatisch bij te werken.")))
             return
         }
         do {
@@ -130,13 +131,16 @@ final class Updater: ObservableObject {
             AppRelaunch.relaunch(installTarget, inBackground: true)
         } catch {
             stagedApp = nil
-            fail(String(localized: "Bijwerken naar \(version) mislukt: \(error.localizedDescription)"))
+            fail(error, title: String(localized: "Bijwerken naar \(version) mislukt"))
         }
     }
 
-    private func fail(_ message: String) {
-        logger.error("\(message, privacy: .public)")
-        status = .failed(message)
+    private func fail(_ error: Error, title: String? = nil) {
+        status = .failed(ErrorLog.shared.record(error, area: .update, fallbackTitle: title))
+    }
+
+    private static func updateError(_ title: String, fix: String? = nil, detail: String = "") -> AppError {
+        AppError(area: .update, title: title, fix: fix, detail: detail)
     }
 
     /// The running app, when it lives in an Applications folder that we can write to.
@@ -160,7 +164,7 @@ final class Updater: ObservableObject {
         defer { try? run("/usr/bin/hdiutil", ["detach", mountPoint.path, "-force"]) }
 
         guard let appName = try FileManager.default.contentsOfDirectory(atPath: mountPoint.path).first(where: { $0.hasSuffix(".app") }) else {
-            throw UpdateError(String(localized: "Geen app gevonden in de DMG"))
+            throw Self.updateError(String(localized: "De update bevat geen app"), detail: "no .app in the DMG")
         }
         let staged = work.appending(path: appName)
         try run("/usr/bin/ditto", [mountPoint.appending(path: appName).path, staged.path])
@@ -178,11 +182,12 @@ final class Updater: ObservableObject {
               SecCodeCopyStaticCode(selfCode, [], &staticSelf) == errSecSuccess, let staticSelf,
               SecCodeCopyDesignatedRequirement(staticSelf, [], &requirement) == errSecSuccess, let requirement,
               SecStaticCodeCreateWithPath(app as CFURL, [], &candidate) == errSecSuccess, let candidate
-        else { throw UpdateError(String(localized: "Handtekening kon niet worden gelezen")) }
+        else { throw Self.updateError(String(localized: "De handtekening van de update kon niet worden gelezen"), detail: "signature unreadable") }
         let flags = SecCSFlags(rawValue: kSecCSCheckAllArchitectures | kSecCSStrictValidate | kSecCSCheckNestedCode)
         let result = SecStaticCodeCheckValidity(candidate, flags, requirement)
         guard result == errSecSuccess else {
-            throw UpdateError(String(localized: "De update is niet ondertekend met hetzelfde certificaat (\(result))"))
+            throw Self.updateError(String(localized: "De update is niet ondertekend met hetzelfde certificaat"),
+                                   fix: String(localized: "Installeer de update niet. Download de app opnieuw van de officiële release."), detail: "OSStatus \(result)")
         }
     }
 
@@ -199,16 +204,8 @@ final class Updater: ObservableObject {
         try process.run()
         process.waitUntilExit()
         guard process.terminationStatus == 0 else {
-            throw UpdateError(String(localized: "\(URL(fileURLWithPath: tool).lastPathComponent) gaf foutcode \(process.terminationStatus)"))
+            let name = URL(fileURLWithPath: tool).lastPathComponent
+            throw Self.updateError(String(localized: "De update kon niet worden uitgepakt"), detail: "\(name) exit \(process.terminationStatus)")
         }
     }
-}
-
-struct UpdateError: LocalizedError {
-    let errorDescription: String?
-    init(_ message: String) { errorDescription = message }
-}
-
-struct UpdateCheckError: LocalizedError {
-    var errorDescription: String? { String(localized: "GitHub gaf geen geldig antwoord. Probeer het later opnieuw.") }
 }

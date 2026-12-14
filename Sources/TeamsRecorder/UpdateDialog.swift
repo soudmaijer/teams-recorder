@@ -20,10 +20,10 @@ enum UpdateDialog {
             if alert.runModal() == .alertFirstButtonReturn {
                 await updater.install()
             }
-        } else if case let .failed(message) = updater.status {
+        } else if case let .failed(error) = updater.status {
             alert.alertStyle = .warning
             alert.messageText = String(localized: "Controle op updates mislukt")
-            alert.informativeText = message
+            alert.informativeText = [error.title, error.fix].compactMap { $0 }.joined(separator: "\n")
             alert.runModal()
         } else {
             alert.messageText = String(localized: "Geen update")

@@ -29,7 +29,7 @@ final class GraphAccount: NSObject, ObservableObject {
     /// A sign-in is running.
     @Published private(set) var isBusy = false
     @Published private(set) var status: String?
-    @Published private(set) var error: String?
+    @Published private(set) var error: AppError?
     /// Shown while the device code flow waits for the user.
     @Published private(set) var deviceCode: GraphDeviceCode?
 
@@ -122,7 +122,7 @@ final class GraphAccount: NSObject, ObservableObject {
     func signIn() {
         guard !isBusy else { return }
         cancelSignIn()
-        guard let config = setup.config else { return show(error: configurationProblem) }
+        guard let config = setup.config else { return show(error: configurationProblem.map { AppError(area: .calendar, title: $0) }) }
         isBusy = true
         show(status: nil)
         switch method {
@@ -152,7 +152,7 @@ final class GraphAccount: NSObject, ObservableObject {
             try await redeem(config: config, body: config.codeRedemptionBody(code: code, verifier: pkce.verifier, redirectURI: redirectURI))
             show(status: String(localized: "Account toegevoegd."))
         } catch {
-            show(error: Self.message(for: error))
+            show(error: ErrorLog.shared.record(error, area: .calendar))
         }
     }
 
@@ -168,7 +168,7 @@ final class GraphAccount: NSObject, ObservableObject {
         self.session = session
         if !session.start() {
             isBusy = false
-            show(error: String(localized: "Het aanmeldvenster kon niet worden geopend."))
+            show(error: ErrorLog.shared.record(AppError(area: .calendar, title: String(localized: "Het aanmeldvenster kon niet worden geopend."))))
         }
     }
 
@@ -183,7 +183,7 @@ final class GraphAccount: NSObject, ObservableObject {
             try await redeem(config: config, body: config.codeRedemptionBody(code: code, verifier: pkce.verifier))
             show(status: String(localized: "Account toegevoegd."))
         } catch {
-            show(error: Self.message(for: error))
+            show(error: ErrorLog.shared.record(error, area: .calendar))
         }
     }
 
@@ -212,7 +212,7 @@ final class GraphAccount: NSObject, ObservableObject {
         } catch is CancellationError {
             show(status: String(localized: "Aanmelden afgebroken."))
         } catch {
-            show(error: Self.message(for: error))
+            show(error: ErrorLog.shared.record(error, area: .calendar))
         }
     }
 
@@ -297,11 +297,7 @@ final class GraphAccount: NSObject, ObservableObject {
         GraphApp.allCases.first { $0.presetClientID == clientID }.map(title) ?? title(.custom)
     }
 
-    private static func message(for error: Error) -> String {
-        (error as? GraphError)?.message ?? error.localizedDescription
-    }
-
-    private func show(status: String? = nil, error: String? = nil) {
+    private func show(status: String? = nil, error: AppError? = nil) {
         self.status = status
         self.error = error
     }

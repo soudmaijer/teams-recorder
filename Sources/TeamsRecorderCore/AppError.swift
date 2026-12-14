@@ -37,8 +37,21 @@ public struct AppError: Error, Equatable, Codable, Sendable {
     }
 
     /// Maps a technical failure to a clear title with a fix. Unknown errors get a generic title plus the detail.
-    public static func from(_ error: Error, area: ErrorArea) -> AppError {
+    /// `fallbackTitle` replaces the generic title of the area, for a failure that names what the app was doing.
+    public static func from(_ error: Error, area: ErrorArea, fallbackTitle: String? = nil) -> AppError {
+        let mapped = translate(error, area: area)
+        guard let fallbackTitle, mapped.title == genericTitle(for: area) else { return mapped }
+        return AppError(area: area, title: fallbackTitle, fix: mapped.fix, detail: mapped.detail)
+    }
+
+    /// The same error with context in the detail, such as the name of the model that failed.
+    public func with(context: String) -> AppError {
+        AppError(area: area, title: title, fix: fix, detail: detail.isEmpty ? context : "\(context): \(detail)")
+    }
+
+    private static func translate(_ error: Error, area: ErrorArea) -> AppError {
         if let error = error as? AppError { return error }
+        if let graph = error as? GraphError { return from(graph, area: area) }
         if let failure = error as? ExternalToolFailure { return from(failure, area: area) }
         if let missing = error as? ModelMissing {
             return AppError(area: area, title: String(localized: "Model \(missing.name) ontbreekt"),
@@ -46,6 +59,7 @@ public struct AppError: Error, Equatable, Codable, Sendable {
         }
         if let request = error as? ChatRequestError { return from(request, area: area) }
         if let url = error as? URLError { return from(url, area: area) }
+        if let file = fileSystemError(error, area: area) { return file }
         let message = (error as? UserMessage)?.userMessage
         return AppError(area: area, title: message ?? genericTitle(for: area), detail: technicalDetail(of: error))
     }
@@ -105,8 +119,38 @@ public struct AppError: Error, Equatable, Codable, Sendable {
         case .cannotConnectToHost, .cannotFindHost, .dnsLookupFailed:
             return AppError(area: area, title: String(localized: "Kan de server niet bereiken"),
                             fix: String(localized: "Controleer het adres in Instellingen › Providers en je netwerk."), detail: detail)
+        case .badServerResponse:
+            return AppError(area: area, title: String(localized: "De server gaf een onverwacht antwoord"),
+                            fix: String(localized: "Probeer het later opnieuw."), detail: detail)
         default:
             return AppError(area: area, title: genericTitle(for: area), detail: detail)
+        }
+    }
+
+    /// Microsoft errors: the code and AADSTS number only. The description can hold tenant and app IDs, so it never leaves this type.
+    private static func from(_ error: GraphError, area: ErrorArea) -> AppError {
+        let detail = ["Graph error: \(error.code.prefix(60))", error.aadstsCode].compactMap { $0 }.joined(separator: " ")
+        if error.requiresSignIn || error.code == "InvalidAuthenticationToken" {
+            return AppError(area: area, title: String(localized: "Je bent niet meer aangemeld bij Outlook"),
+                            fix: String(localized: "Log opnieuw in bij Outlook."), detail: detail)
+        }
+        return AppError(area: area, title: String(localized: "Outlook gaf een foutmelding"), fix: error.explanation, detail: detail)
+    }
+
+    /// A full disk or a folder the app may not write to, as the Cocoa or POSIX error that the file system gives.
+    private static func fileSystemError(_ error: Error, area: ErrorArea) -> AppError? {
+        let ns = error as NSError
+        let detail = "\(ns.domain) \(ns.code)"
+        switch (ns.domain, ns.code) {
+        case (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError), (NSPOSIXErrorDomain, Int(ENOSPC)):
+            return AppError(area: area, title: String(localized: "De schijf is vol"),
+                            fix: String(localized: "Maak ruimte vrij en probeer het opnieuw."), detail: detail)
+        case (NSCocoaErrorDomain, NSFileWriteNoPermissionError), (NSCocoaErrorDomain, NSFileReadNoPermissionError),
+             (NSPOSIXErrorDomain, Int(EACCES)), (NSPOSIXErrorDomain, Int(EPERM)):
+            return AppError(area: area, title: String(localized: "Geen toegang tot de map of het bestand"),
+                            fix: String(localized: "Controleer de rechten van de map in Finder."), detail: detail)
+        default:
+            return nil
         }
     }
 

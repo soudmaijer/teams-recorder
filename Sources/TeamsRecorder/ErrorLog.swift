@@ -18,8 +18,9 @@ final class ErrorLog: ObservableObject {
 
     /// Translates the error, stores it and returns it for the screen that shows it.
     @discardableResult
-    func record(_ error: Error, area: ErrorArea) -> AppError {
-        record(AppError.from(error, area: area))
+    func record(_ error: Error, area: ErrorArea, fallbackTitle: String? = nil, context: String? = nil) -> AppError {
+        let translated = AppError.from(error, area: area, fallbackTitle: fallbackTitle)
+        return record(context.map(translated.with(context:)) ?? translated)
     }
 
     @discardableResult

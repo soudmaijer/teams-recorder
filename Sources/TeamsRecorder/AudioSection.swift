@@ -6,7 +6,7 @@ import TeamsRecorderCore
 final class AudioFiles: ObservableObject {
     @Published private(set) var exists: Bool
     @Published private(set) var size: Int64
-    @Published private(set) var lastError: String?
+    @Published private(set) var lastError: AppError?
     @Published var isConfirmingDelete = false
     private let recording: Recording
     private let store: RecordingStore
@@ -23,7 +23,7 @@ final class AudioFiles: ObservableObject {
             try store.deleteAudio(of: recording)
             lastError = nil
         } catch {
-            lastError = String(localized: "Audio verwijderen mislukt: \(error.localizedDescription)")
+            lastError = ErrorLog.shared.record(error, area: .recording, fallbackTitle: String(localized: "Audio verwijderen mislukt"))
         }
         exists = store.hasAudio(recording)
         size = store.audioSize(of: recording)
@@ -52,7 +52,7 @@ struct AudioSection: View {
                 Text("Audio verwijderd").foregroundStyle(.secondary)
             }
             if let error = audio.lastError {
-                Text(error).foregroundStyle(.red)
+                ErrorView(error: error)
             }
         }
         .confirmationDialog("Audio van deze meeting verwijderen?", isPresented: $audio.isConfirmingDelete) {

@@ -10,7 +10,7 @@ import TeamsRecorderCore
 final class RecordingController: ObservableObject {
     @Published private(set) var activeRecording: Recording?
     @Published private(set) var recordings: [Recording] = []
-    @Published private(set) var lastError: String?
+    @Published private(set) var lastError: AppError?
     /// A Teams call runs, but you stopped its recording by hand: it is not recorded until you say so.
     @Published private(set) var isCallWithoutRecording = false
 
@@ -53,7 +53,8 @@ final class RecordingController: ObservableObject {
     private func start() async {
         logPermissions()
         if !(await MicrophoneRecorder.requestPermission()) {
-            report(String(localized: "Geen toegang tot de microfoon. Alleen het Teams-geluid wordt opgenomen."))
+            report(AppError(area: .recording, title: String(localized: "Geen toegang tot de microfoon"),
+                            fix: String(localized: "Alleen het Teams-geluid wordt opgenomen. Sta de microfoon toe in Systeeminstellingen › Privacy en beveiliging.")))
         }
         if !(await calendar.requestAccess()) {
             logger.warning("No calendar access, meetings get no subject or participants from the calendar")
@@ -151,7 +152,7 @@ final class RecordingController: ObservableObject {
             refreshRecordings()
             Notifier.show(String(localized: "Opname gestart"), recording.metadata.displayTitle)
         } catch {
-            report(String(localized: "Opname starten mislukt: \(error.localizedDescription)"))
+            report(error, title: String(localized: "Opname starten mislukt"))
             tapRecorder?.stop()
             tapRecorder = nil
             // Do not leave the empty recording createRecording made behind in the list.
@@ -245,7 +246,7 @@ final class RecordingController: ObservableObject {
             watcher.start()
             muteWatcher = watcher
         } catch {
-            report(String(localized: "Microfoon opnemen mislukt: \(error.localizedDescription)"))
+            report(error, title: String(localized: "Microfoon opnemen mislukt"))
         }
     }
 
@@ -256,7 +257,7 @@ final class RecordingController: ObservableObject {
             try store.delete(recording)
             logger.notice("Recording deleted by hand")
         } catch {
-            report(String(localized: "Verwijderen van de opname mislukt: \(error.localizedDescription)"))
+            report(error, title: String(localized: "Verwijderen van de opname mislukt"))
         }
         refreshRecordings()
     }
@@ -290,7 +291,7 @@ final class RecordingController: ObservableObject {
             logger.notice("Recording discarded by hand")
             Notifier.show(String(localized: "Opname verwijderd"), recording.metadata.displayTitle)
         } catch {
-            report(String(localized: "Verwijderen van de opname mislukt: \(error.localizedDescription)"))
+            report(error, title: String(localized: "Verwijderen van de opname mislukt"))
         }
         isCallWithoutRecording = stateMachine.isInCall
         refreshRecordings()
@@ -325,13 +326,16 @@ final class RecordingController: ObservableObject {
         do {
             try store.save(recording)
         } catch {
-            report(String(localized: "Opslaan van metadata mislukt: \(error.localizedDescription)"))
+            report(error, title: String(localized: "Opslaan van metadata mislukt"))
         }
     }
 
-    private func report(_ message: String) {
-        logger.error("\(message, privacy: .public)")
-        lastError = message
+    private func report(_ error: Error, title: String) {
+        lastError = ErrorLog.shared.record(error, area: .recording, fallbackTitle: title)
+    }
+
+    private func report(_ error: AppError) {
+        lastError = ErrorLog.shared.record(error)
     }
 }
 

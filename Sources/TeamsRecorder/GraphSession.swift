@@ -19,7 +19,7 @@ final class GraphSession: ObservableObject, Identifiable {
     @Published private(set) var needsSignIn = false
     @Published private(set) var isBusy = false
     @Published private(set) var status: String?
-    @Published private(set) var error: String?
+    @Published private(set) var error: AppError?
     /// Technical details of the last test, behind a Details button.
     @Published private(set) var details: String?
 
@@ -147,7 +147,7 @@ final class GraphSession: ObservableObject, Identifiable {
             details = details(events: events)
         } catch {
             failed(error)
-            show(error: (error as? GraphError)?.message ?? error.localizedDescription)
+            show(error: ErrorLog.shared.record(error, area: .calendar))
         }
     }
 
@@ -166,7 +166,7 @@ final class GraphSession: ObservableObject, Identifiable {
         return lines.joined(separator: "\n")
     }
 
-    private func show(status: String? = nil, error: String? = nil) {
+    private func show(status: String? = nil, error: AppError? = nil) {
         self.status = status
         self.error = error
         details = nil

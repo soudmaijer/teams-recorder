@@ -155,7 +155,7 @@ final class ProviderCheckState: ObservableObject {
             let (data, response) = try await URLSession.shared.data(for: request)
             outcome = ProviderCheck.outcome(status: (response as? HTTPURLResponse)?.statusCode ?? 0, body: data, api: provider.kind(for: model))
         } catch {
-            outcome = .unreachable(error.localizedDescription)
+            outcome = .unreachable(ErrorLog.shared.record(error, area: .general).title)
         }
     }
 }

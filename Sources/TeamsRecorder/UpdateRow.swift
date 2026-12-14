@@ -50,7 +50,7 @@ struct UpdateRow: View {
         case .checking: String(localized: "Controleren…")
         case .downloading(let version): String(localized: "Versie \(version) downloaden…")
         case .waitingForCallToEnd(let version): String(localized: "Versie \(version) wordt geïnstalleerd na de call")
-        case .failed(let message): message
+        case .failed(let error): [error.title, error.fix].compactMap { $0 }.joined(separator: "\n")
         }
     }
 }

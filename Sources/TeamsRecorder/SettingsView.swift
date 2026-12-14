@@ -32,7 +32,7 @@ struct SettingsView: View {
                     set: { launchAtLogin.setEnabled($0) }
                 ))
                 if let error = launchAtLogin.lastError {
-                    Text(error).foregroundStyle(.red)
+                    ErrorView(error: error)
                 }
                 DockRow()
                 LanguageRow()
@@ -111,7 +111,7 @@ struct SettingsView: View {
                     )
                 }
                 if let error = models.lastError {
-                    Text(error).foregroundStyle(.red)
+                    ErrorView(error: error)
                 }
             }
 

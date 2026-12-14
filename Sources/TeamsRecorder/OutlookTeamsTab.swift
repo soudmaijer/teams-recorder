@@ -91,7 +91,7 @@ struct OutlookTeamsTab: View {
                     Text(status).textSelection(.enabled)
                 }
                 if let error = account.error {
-                    Text(error).foregroundStyle(.red).textSelection(.enabled)
+                    ErrorView(error: error)
                 }
             }
         }
@@ -142,7 +142,7 @@ private struct GraphAccountRow: View {
             }
         }
         if let error = session.error {
-            Text(error).foregroundStyle(.red).textSelection(.enabled)
+            ErrorView(error: error)
         }
     }
 }

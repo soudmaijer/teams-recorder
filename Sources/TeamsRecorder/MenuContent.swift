@@ -16,7 +16,7 @@ struct MenuContent: View {
             Text("Wacht op een Teams-call")
         }
         if let error = controller.lastError {
-            Text(error)
+            Text(error.title)
         }
         Divider()
         // Always first, whether or not a call is recorded: you find them without looking.
