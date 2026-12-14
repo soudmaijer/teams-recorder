@@ -79,6 +79,17 @@ public enum ProviderInput {
         text.filter { !$0.isWhitespace && !$0.isNewline }
     }
 
+    /// The headers as lines, sorted, with every key value shortened: `api-key: sk-abc…7890`.
+    public static func headerLines(_ headers: [String: String]) -> [String] {
+        headers.keys.sorted { $0.lowercased() < $1.lowercased() }.map { name in
+            let value = headers[name] ?? ""
+            if name == "anthropic-version" { return "\(name): \(value)" }
+            let secret = value.hasPrefix("Bearer ") ? String(value.dropFirst(7)) : value
+            let shown = secret.count > 12 ? "\(secret.prefix(6))…\(secret.suffix(4))" : String(repeating: "•", count: secret.count)
+            return "\(name): \(value.hasPrefix("Bearer ") ? "Bearer " : "")\(shown)"
+        }
+    }
+
     /// "sk-or-…a1b2 · 73 tekens": enough to see which key it is and whether it is complete, without showing it.
     public static func keySummary(_ key: String) -> String? {
         guard !key.isEmpty else { return nil }

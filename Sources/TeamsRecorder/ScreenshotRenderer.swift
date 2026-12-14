@@ -108,7 +108,7 @@ enum ScreenshotRenderer {
                 providerSettings.addProvider(name: "Gateway", baseURL: "https://gateway.example/anthropic")
                 providerSettings.providers[providerSettings.providers.count - 1].api = .anthropicMessages
                 providerSettings.providers[providerSettings.providers.count - 1].keyHeader = "api-key"
-                try render(ProvidersTab(settings: providerSettings), size: CGSize(width: 600, height: 900),
+                try render(ProvidersTab(settings: providerSettings), size: CGSize(width: 600, height: 1350),
                            to: outputDirectory.appendingPathComponent("providers.png"))
                 let changelog = (try? String(contentsOfFile: "CHANGELOG.md", encoding: .utf8)).map(Changelog.parse) ?? []
                 try render(ReleaseNotesSheet(entries: Array(changelog.prefix(3))), size: CGSize(width: 520, height: 460),

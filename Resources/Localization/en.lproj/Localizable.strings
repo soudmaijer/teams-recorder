@@ -454,3 +454,7 @@
 "Bijvoorbeeld: api-key" = "For example: api-key";
 "API" = "API";
 "Alleen als je gateway de sleutel ook in een eigen header wil." = "Only when your gateway also wants the key in a header of its own.";
+
+"Sleutel ook sturen in header" = "Also send the key in header";
+"Alleen als je gateway daarom vraagt. Vul de naam van de header in, niet de sleutel." = "Only when your gateway asks for it. Enter the name of the header, not the key.";
+"Wordt verstuurd" = "Sent with each request";

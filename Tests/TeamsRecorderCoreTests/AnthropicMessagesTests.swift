@@ -80,3 +80,16 @@ struct AnthropicMessagesTests {
         #expect(ProviderAPI.forPreset(baseURL: "https://openrouter.ai/api/v1") == .chatCompletions)
     }
 }
+
+struct HeaderLinesTests {
+    @Test func showsWhatIsSentWithoutTheKey() {
+        let provider = Provider(id: "g", name: "G", baseURL: "https://gateway.example/anthropic", api: .anthropicMessages, keyHeader: "api-key")
+        #expect(ProviderInput.headerLines(provider.authHeaders(apiKey: "sk-demo-0123456789")) == [
+            "anthropic-version: 2023-06-01",
+            "api-key: sk-dem…6789",
+            "x-api-key: sk-dem…6789",
+        ])
+        let openAI = Provider(id: "o", name: "O", baseURL: "https://x.example/v1")
+        #expect(ProviderInput.headerLines(openAI.authHeaders(apiKey: "short")) == ["Authorization: Bearer •••••"])
+    }
+}

@@ -41,7 +41,7 @@ struct ProvidersTab: View {
                         set: { settings.setAPIKey($0, for: provider.id) }
                     ))
                     LabeledContent {
-                        TextField("Extra sleutel-header", text: Binding(
+                        TextField("Sleutel ook sturen in header", text: Binding(
                             get: { provider.keyHeader ?? "" },
                             set: { provider.keyHeader = ProviderInput.cleaned($0).isEmpty ? nil : ProviderInput.cleaned($0) }
                         ), prompt: Text("Bijvoorbeeld: api-key"))
@@ -50,9 +50,10 @@ struct ProvidersTab: View {
                             .multilineTextAlignment(.leading)
                             .font(.body.monospaced())
                     } label: {
-                        Text("Extra sleutel-header")
-                        Text("Alleen als je gateway de sleutel ook in een eigen header wil.")
+                        Text("Sleutel ook sturen in header")
+                        Text("Alleen als je gateway daarom vraagt. Vul de naam van de header in, niet de sleutel.")
                     }
+                    SentHeadersView(headers: provider.authHeaders(apiKey: settings.apiKey(for: provider.id)))
                     HStack {
                         ProviderCheckButton(provider: provider, apiKey: settings.apiKey(for: provider.id))
                         Spacer()
@@ -190,6 +191,26 @@ private struct APIKeyField: View {
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+}
+
+/// What the app sends with each request, with the key shortened, so you can compare it with your gateway's example.
+private struct SentHeadersView: View {
+    let headers: [String: String]
+
+    var body: some View {
+        LabeledContent("Wordt verstuurd") {
+            VStack(alignment: .trailing, spacing: 2) {
+                if headers.isEmpty {
+                    Text("Geen sleutel").foregroundStyle(.secondary)
+                }
+                ForEach(ProviderInput.headerLines(headers), id: \.self) { line in
+                    Text(verbatim: line)
+                }
+            }
+            .font(.caption.monospaced())
+            .textSelection(.enabled)
         }
     }
 }
