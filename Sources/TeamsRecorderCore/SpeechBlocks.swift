@@ -46,31 +46,26 @@ public enum SpeechBlocks {
     }
 }
 
-/// Progress over all blocks of one whisper-cli run. whisper-cli reports 0–100% per file, starting again for each block.
-/// A short block reports only "100%", so the start of each file moves to the next block as well.
+/// Progress over all blocks of one whisper-cli run. whisper-cli reports 0-100% per file, starting again for each block.
+/// It runs with `-np`, which hides the per-file "processing" line, and a short block reports only "100%".
+/// So a line after a finished block, or a drop in percentage, belongs to the next block.
 public struct BlockProgress: Sendable {
     private let durations: [TimeInterval]
     private let total: TimeInterval
     private var block = 0
     private var last = 0.0
-    private var filesStarted = 0
 
     public init(blocks: [SpeechBlocks.Block]) {
         durations = blocks.map(\.duration)
         total = max(durations.reduce(0, +), 0.001)
     }
 
-    /// whisper-cli started the next file: from the second file on, that is the next block.
-    public mutating func fileStarted() -> Double {
-        filesStarted += 1
-        if filesStarted > 1, block < durations.count - 1 { block += 1 }
-        last = 0
-        return min(1, durations.prefix(block).reduce(0, +) / total)
-    }
-
     /// The fraction of all blocks done, from the fraction of the current block.
     public mutating func update(blockFraction: Double) -> Double {
-        if blockFraction < last, block < durations.count - 1 { block += 1 }
+        if last >= 1 || blockFraction < last, block < durations.count - 1 {
+            block += 1
+            last = 0
+        }
         last = blockFraction
         let done = durations.prefix(block).reduce(0, +)
         return min(1, (done + durations[min(block, durations.count - 1)] * blockFraction) / total)

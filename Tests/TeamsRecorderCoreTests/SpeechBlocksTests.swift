@@ -52,17 +52,9 @@ struct SpeechBlocksTests {
     @Test func shortBlocksThatOnlyReportFullProgressStillAdvance() {
         var progress = BlockProgress(blocks: [SpeechBlocks.Block(start: 0, end: 10), SpeechBlocks.Block(start: 20, end: 30),
                                               SpeechBlocks.Block(start: 40, end: 60)])
-        #expect(progress.fileStarted() == 0)
         #expect(progress.update(blockFraction: 1) == 0.25)
-        #expect(progress.fileStarted() == 0.25)
         #expect(progress.update(blockFraction: 1) == 0.5)
-        #expect(progress.fileStarted() == 0.5)
-        #expect(progress.update(blockFraction: 0) == 0.5)
+        #expect(progress.update(blockFraction: 0.5) == 0.75)
         #expect(progress.update(blockFraction: 1) == 1)
-    }
-
-    @Test func recognisesTheLineThatStartsAFile() {
-        #expect(WhisperProgress.startsFile(line: "main: processing '/tmp/block-0001.wav' (32000 samples, 2.0 sec)"))
-        #expect(!WhisperProgress.startsFile(line: "whisper_print_progress_callback: progress = 100%"))
     }
 }

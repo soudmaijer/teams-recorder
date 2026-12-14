@@ -60,7 +60,6 @@ struct WhisperCppTranscriber: Transcriber {
 
         let tracker = BlockProgressTracker(blocks: blocks, report: progress)
         _ = try await whisper.run(WhisperArguments.transcribe(model: model, blocks: files, language: language)) { line in
-            if WhisperProgress.startsFile(line: line) { tracker.fileStarted() }
             if let fraction = WhisperProgress.fraction(fromLine: line) { tracker.update(fraction) }
         }
         return try zip(blocks, files).flatMap { block, file in
@@ -99,13 +98,6 @@ private final class BlockProgressTracker: @unchecked Sendable {
     init(blocks: [SpeechBlocks.Block], report: @escaping @Sendable (Double) -> Void) {
         progress = BlockProgress(blocks: blocks)
         self.report = report
-    }
-
-    func fileStarted() {
-        lock.lock()
-        let fraction = progress.fileStarted()
-        lock.unlock()
-        report(fraction)
     }
 
     func update(_ blockFraction: Double) {

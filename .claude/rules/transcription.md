@@ -28,5 +28,5 @@ paths:
 - With several recognized other speakers, a line of the others without a number shows "Onbekend" in gray. Speaker recognition skips short bits ("Ja.", "Nee."); the app does not guess who said them (user decision).
 - Local chat models can be split GGUFs (`LocalChatModel.repositoryFiles`): several files go to `Models/<id>/`, llama-server opens the first. A single file stays at the top of `Models/`.
 - `readsLongMeetingsWhole` models (Qwen4 35B-A3B) skip the half-hour parts and read a long meeting in one request up to the largest context. Measured on a synthetic 82k-token training (M4 Pro, 48 GB, llama.cpp 1.1.1, q8_0 cache, thinking off): Qwen4 168 s, 451 words, feedback of 5/5 students correct, 21 GB RSS; Gemma 4 12B in one request 664 s, 237 words, 4/5. Needs llama.cpp 1.1.1 or newer. `isExperimental` models are offered but never recommended until measured on real meetings.
-- whisper-cli progress advances per file on `main: processing '` lines. Short blocks report only 100%.
+- whisper-cli runs with `-np`, which hides the per-file `main: processing` line. Short blocks report only 100%, so the next progress line after 100% (or a drop in percentage) starts the next block. Test progress parsing with the exact arguments the app passes.
 - After a Homebrew update a tool can fail to load (dyld). Verify with a short trial run before blaming the app.
