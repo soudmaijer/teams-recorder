@@ -2,6 +2,12 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.8.9 (2026-12-14)
+
+- The transcription progress bar moves on again for short stretches of speech. It used to stop at a few percent while transcription kept running.
+- Errors in Transcript and Samenvatting show a short, clear message with a fix, for example "Run: brew upgrade whisper.cpp" after a Homebrew update. Details and a copy button show the technical text.
+- New Settings tab Foutlog: the last 200 errors, with time, area, message and fix. It never stores meeting titles, names, transcript text, keys or server responses.
+
 ## 0.8.8 (2026-12-14)
 
 - Mute detection finds the Teams mute button directly, which is faster and more reliable.
