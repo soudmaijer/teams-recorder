@@ -2,6 +2,11 @@
 
 Wat er per versie veranderd is. De nieuwste versie staat bovenaan.
 
+## 0.8.3 (2026-12-14)
+
+- Verbindingstest bij Anthropic-gateways vraagt één token aan je samenvattingsmodel, zodat gateways die per model controleren niet meer "sleutel geweigerd" geven. Een geweigerde sleutel toont de foutcode.
+- Een basis-URL met "anthropic" erin kiest vanzelf de Anthropic-API. Een slash, `/v1` of `/v1/messages` aan het eind maakt niet meer uit.
+
 ## 0.8.2 (2026-12-14)
 
 - Providers: knop "Verbinding testen" controleert het adres en de API-sleutel.
