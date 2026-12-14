@@ -6,6 +6,8 @@ cd "$(dirname "$0")/.."
 VERSION="${1:?Usage: $0 <version>}"
 
 plutil -replace CFBundleShortVersionString -string "$VERSION" Resources/Info.plist
+# The same build number: the About panel then shows "0.9.5" instead of "0.9.5 (1)".
+plutil -replace CFBundleVersion -string "$VERSION" Resources/Info.plist
 ./scripts/build-app.sh universal
 
 STAGING=$(mktemp -d)
