@@ -58,6 +58,11 @@ enum TeamsWindowReader {
         return TeamsParticipants.otherNames(fromTileLabels: labels)
     }
 
+    /// Whether the user is muted in Teams, read from the own video tile. Nil when unknown.
+    static func selfMuteState() -> Bool? {
+        TeamsParticipants.selfMuteState(fromTileLabels: tileLabels())
+    }
+
     /// The accessibility descriptions of the Teams video tiles.
     private static func tileLabels() -> [String] {
         guard AXIsProcessTrusted(),

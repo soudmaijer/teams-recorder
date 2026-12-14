@@ -29,6 +29,8 @@ final class MicrophoneRecorder: @unchecked Sendable {
     private var deviceListeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
     private var recovery: ChannelRecovery?
     private let onUpdate: @Sendable (ChannelUpdate) -> Void
+    /// Set while the user is muted in Teams: the audio thread then writes silence.
+    let muteFlag = MuteFlag()
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "microphone")
 
     init(onUpdate: @escaping @Sendable (ChannelUpdate) -> Void) {
@@ -182,12 +184,14 @@ final class MicrophoneRecorder: @unchecked Sendable {
         }
         let file = self.file
         let source = engineSource
+        let muteFlag = self.muteFlag
         file?.expect(source: source)
         // installTap raises an Objective-C exception for any check it does not like. Catch it here,
         // so a failed start is a retry instead of a crash.
         var tapError: NSError?
         let installed = ObjCTry({
             input.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+                if muteFlag.isMuted { Self.silence(buffer) }
                 if case .tookOver = file?.write(buffer, from: source) {
                     self?.queue.async { self?.stopOutgoingEngines() }
                 }
@@ -213,6 +217,22 @@ final class MicrophoneRecorder: @unchecked Sendable {
             guard !engine.isRunning || choiceDiffers() else { return }
             logger.notice("Microphone configuration changed, restarting")
             recovery?.deviceChanged()
+        }
+    }
+
+    /// Zeroes the samples in place. The frame count stays, so the track keeps its timeline.
+    private static func silence(_ buffer: AVAudioPCMBuffer) {
+        let frames = Int(buffer.frameLength)
+        if let channels = buffer.floatChannelData {
+            let count = buffer.format.isInterleaved ? 1 : Int(buffer.format.channelCount)
+            let samplesPerChannel = buffer.format.isInterleaved ? frames * Int(buffer.format.channelCount) : frames
+            for channel in 0..<count {
+                MuteSilencer.apply(muted: true, to: UnsafeMutableBufferPointer(start: channels[channel], count: samplesPerChannel))
+            }
+        } else {
+            for audioBuffer in UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList) {
+                if let data = audioBuffer.mData { memset(data, 0, Int(audioBuffer.mDataByteSize)) }
+            }
         }
     }
 

@@ -30,6 +30,11 @@ private struct ChannelRow: View {
                 Text(device)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if state.isMutedInTeams {
+                    Text("Gedempt in Teams: microfoon wordt niet opgenomen")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                }
             }
         }
     }

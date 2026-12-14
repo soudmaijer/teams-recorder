@@ -37,6 +37,23 @@ public enum TeamsParticipants {
         return nil
     }
 
+    /// Whether the user is muted in Teams, read from the mute field of the "Video over mezelf" tile.
+    /// True: muted. False: not muted. Nil: no self tile, or the tile has no mute field.
+    /// Fields are compared whole, so "Niet gedempt" never counts as "Gedempt".
+    public static func selfMuteState(fromTileLabels labels: [String]) -> Bool? {
+        let selfMarkers = ["video over mezelf", "video van mezelf", "video about myself"]
+        for label in labels {
+            let fields = label.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+            guard let first = fields.first, selfMarkers.contains(where: first.hasPrefix) else { continue }
+            for field in fields {
+                if field == "gedempt" || field == "muted" { return true }
+                if field == "niet gedempt" || field == "unmuted" { return false }
+            }
+            return nil
+        }
+        return nil
+    }
+
     /// The names of the other people in the call: every tile name except the user's own.
     public static func otherNames(fromTileLabels labels: [String]) -> [String] {
         let mine = selfName(fromTileLabels: labels)?.lowercased()

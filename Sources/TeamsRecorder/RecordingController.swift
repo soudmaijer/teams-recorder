@@ -28,6 +28,7 @@ final class RecordingController: ObservableObject {
     private var pollTimer: Timer?
     private var tapRecorder: TeamsAudioTapRecorder?
     private var microphoneRecorder: MicrophoneRecorder?
+    private var muteWatcher: TeamsMuteWatcher?
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "recording")
 
     /// `watchForCalls` is false only when rendering screenshots with demo data.
@@ -240,6 +241,9 @@ final class RecordingController: ObservableObject {
         do {
             try microphone.start(outputURL: outputURL)
             microphoneRecorder = microphone
+            let watcher = TeamsMuteWatcher(flag: microphone.muteFlag, onChange: channels.updater(for: \.microphone))
+            watcher.start()
+            muteWatcher = watcher
         } catch {
             report(String(localized: "Microfoon opnemen mislukt: \(error.localizedDescription)"))
         }
@@ -294,6 +298,8 @@ final class RecordingController: ObservableObject {
 
     private func stopAudio() {
         tapRecorder?.stop()
+        muteWatcher?.stop()
+        muteWatcher = nil
         microphoneRecorder?.stop()
         tapRecorder = nil
         microphoneRecorder = nil
