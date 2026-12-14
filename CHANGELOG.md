@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.5 (2026-12-14)
+
+- The menu bar icon is the app logo. The dot turns red while recording.
+
 ## 0.9.4 (2026-12-14)
 
 - Automatic transcript and summary after a recording (Settings › General › After recording). Both are off by default and use the default models.

@@ -44,7 +44,7 @@ struct TeamsRecorderApp: App {
         MenuBarExtra {
             MenuContent(controller: controller, updater: updater)
         } label: {
-            Image(systemName: controller.activeRecording == nil ? "waveform" : "record.circle.fill")
+            Image(nsImage: MenuBarIcon.image(isRecording: controller.activeRecording != nil))
                 .modifier(RecordingsWindowOpener())
         }
 
