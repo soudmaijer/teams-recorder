@@ -1,4 +1,4 @@
-# Teams Recorder
+<h1><img src="docs/icon.png" width="64" height="64" alt="" align="absmiddle"> Teams Recorder</h1>
 
 A native macOS menu bar app that records every Microsoft Teams call automatically, so you never forget to record or transcribe a meeting. Recordings stay on your Mac. Transcripts and summaries are made on demand, locally or with a remote provider of your choice.
 
