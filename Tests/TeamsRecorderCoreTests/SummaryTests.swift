@@ -59,11 +59,15 @@ struct SummaryInstructionsTests {
     @Test func defaultIsEnglishWhateverTheAppLanguage() {
         #expect(SummaryPrompt.defaultInstructions.hasPrefix("You summarize a recorded"))
         #expect(SummaryPrompt.defaultInstructions.contains(#""Me" (or "Ik")"#))
+        #expect(SummaryPrompt.defaultInstructions.contains("- Do not expand abbreviations"))
+        #expect(SummaryPrompt.defaultInstructions.contains("- Do not guess names."))
+        #expect(SummaryPrompt.defaultInstructions.contains("- Do not make anything up."))
     }
 
     @Test func everyUneditedEarlierDefaultBecomesTheEnglishDefault() {
         for stored in [SummaryPrompt.dutchInstructions, SummaryPrompt.previousDutchInstructions,
-                       SummaryPrompt.englishInstructionsBeforeLabels, SummaryPrompt.olderEnglishInstructions, SummaryPrompt.englishInstructions] {
+                       SummaryPrompt.englishInstructionsBeforeLabels, SummaryPrompt.olderEnglishInstructions,
+                       SummaryPrompt.englishInstructionsWithExactHeadings, SummaryPrompt.englishInstructionsBeforeRuleBullets, SummaryPrompt.englishInstructions] {
             #expect(SummaryPrompt.resolved(stored) == SummaryPrompt.englishInstructions)
         }
     }

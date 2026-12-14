@@ -32,7 +32,8 @@ public enum SummaryLanguage {
     /// (English for languages without their own), and the language sentence names the language.
     /// The prompt sentence that fixes the output language, in English so every model reads it the same way.
     public static func sentence(for language: String) -> String {
-        "Write the whole summary, headings included, in \(name(of: language))."
+        "Write the whole summary, headings included, in \(name(of: language)). "
+            + "Translate the headings given above into \(name(of: language)) as well; keep their order and Markdown level."
     }
 
     /// The language's English name, for prompts: "Dutch", "English".

@@ -33,11 +33,13 @@ struct SummaryLanguageTests {
         #expect(fromOldDutchDefault.hasPrefix("You summarize a recorded"))
         #expect(fromOldDutchDefault.contains("## Topics discussed"))
         #expect(fromOldDutchDefault.contains("headings included, in Dutch."))
+        #expect(fromOldDutchDefault.contains("Translate the headings given above into Dutch"))
+        #expect(!fromOldDutchDefault.contains("exactly these headings"))
     }
 
     @Test func editedInstructionsStayAndGetTheLanguage() {
         let edited = SummaryLanguage.instructions("Vat kort samen.", language: "en")
-        #expect(edited == "Vat kort samen.\n\nWrite the whole summary, headings included, in English.\n\n" + SummaryLanguage.onlyWhatWasSaid)
+        #expect(edited == "Vat kort samen.\n\n" + SummaryLanguage.sentence(for: "en") + "\n\n" + SummaryLanguage.onlyWhatWasSaid)
     }
 
     @Test func everyPromptForbidsInventing() {

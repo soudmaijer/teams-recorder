@@ -90,7 +90,7 @@ struct LongTranscriptTests {
         #expect(messages[0].content == "Vat samen.")
         #expect(messages[1].content.contains("Notes on part 1 of 2:\n\nEerste."))
         #expect(messages[1].content.contains("Notes on part 2 of 2:\n\nTweede."))
-        #expect(messages[1].content.hasSuffix("in English."))
+        #expect(messages[1].content.hasSuffix(SummaryLanguage.sentence(for: "en")))
     }
 
     @Test func partNotesAreWrittenInTheSummaryLanguage() {
