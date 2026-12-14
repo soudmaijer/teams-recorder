@@ -2,6 +2,12 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.8.8 (2026-12-14)
+
+- Mute detection finds the Teams mute button directly, which is faster and more reliable.
+- Mute detection understands Teams in Dutch, English, German, French and Spanish. German, French and Spanish are not yet checked in a real call.
+- When the app finds the mute button but does not recognise its language, the Microfoon row says the mute state is unknown and the microphone records as normal.
+
 ## 0.8.7 (2026-12-14)
 
 - While you are muted in Teams, the microphone track records silence. The track keeps running, so both tracks stay aligned.
