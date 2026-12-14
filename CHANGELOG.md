@@ -2,6 +2,13 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.8.4 (2026-12-14)
+
+- Summary: headings are written in the language of the summary, also with Claude models.
+- Summary: the instructions have separate rules: make nothing up, do not expand abbreviations or explain unknown terms, do not guess names.
+- Settings: every text field (model ID, your name, client ID, tenant ID, speakers, find and replace) now looks like an input field.
+- The changelog and release notes are in English.
+
 ## 0.8.3 (2026-12-14)
 
 - The connection test for Anthropic gateways asks your summary model for one token, so gateways that check per model no longer report "key rejected". A rejected key shows the error code.
