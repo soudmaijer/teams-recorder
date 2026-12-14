@@ -69,8 +69,18 @@ final class RecordingController: ObservableObject {
         logger.info("Watching Teams for calls")
     }
 
+    /// Reads every recording from disk. Use after launch or when the folder may have changed outside the app.
     func refreshRecordings() {
         recordings = store.list()
+    }
+
+    /// Updates one recording in the list without reading the disk again.
+    private func updateList(with recording: Recording) {
+        recordings = RecordingList.upserting(recording, into: recordings)
+    }
+
+    private func removeFromList(_ recording: Recording) {
+        recordings = RecordingList.removing(recording, from: recordings)
     }
 
     /// The calendar meetings a recording can be linked to afterwards: Outlook first, then the macOS calendar.
@@ -91,7 +101,7 @@ final class RecordingController: ObservableObject {
         linked.metadata.link(to: meeting)
         save(linked)
         if activeRecording?.id == recording.id { activeRecording = linked }
-        refreshRecordings()
+        updateList(with: linked)
         logger.info("Linked a recording to a meeting with \(meeting.invitees.count, privacy: .public) invitees")
     }
 
@@ -100,7 +110,7 @@ final class RecordingController: ObservableObject {
         renamed.metadata.title = title.trimmingCharacters(in: .whitespaces)
         save(renamed)
         if activeRecording?.id == recording.id { activeRecording = renamed }
-        refreshRecordings()
+        updateList(with: renamed)
     }
 
     /// An empty name goes back to the suggestion (the only invitee, or the title of an ad-hoc call).
@@ -109,7 +119,7 @@ final class RecordingController: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         changed.metadata.othersName = trimmed.isEmpty ? nil : trimmed
         save(changed)
-        refreshRecordings()
+        updateList(with: changed)
     }
 
     /// The names of the recognized other participants ("Spreker 2"), all in one save.
@@ -117,7 +127,7 @@ final class RecordingController: ObservableObject {
         var changed = recording
         changed.metadata.setSpeakerNames(names)
         save(changed)
-        refreshRecordings()
+        updateList(with: changed)
     }
 
     private func poll() {
@@ -127,7 +137,9 @@ final class RecordingController: ObservableObject {
         case .callEnded: stopRecording()
         case nil: resolveMeetingOrFillTitle()
         }
-        isCallWithoutRecording = stateMachine.isInCall && activeRecording == nil
+        let callWithoutRecording = stateMachine.isInCall && activeRecording == nil
+        // @Published fires on every assignment, so only assign a changed value.
+        if isCallWithoutRecording != callWithoutRecording { isCallWithoutRecording = callWithoutRecording }
     }
 
     private func startRecording() {
@@ -149,16 +161,18 @@ final class RecordingController: ObservableObject {
             startMicrophone(outputURL: recording.microphoneAudioFile)
             activeRecording = recording
             lastError = nil
-            refreshRecordings()
+            updateList(with: recording)
             Notifier.show(String(localized: "Opname gestart"), recording.metadata.displayTitle)
         } catch {
             report(error, title: String(localized: "Opname starten mislukt"))
             tapRecorder?.stop()
             tapRecorder = nil
             // Do not leave the empty recording createRecording made behind in the list.
-            if let created { try? store.delete(created) }
+            if let created {
+                try? store.delete(created)
+                removeFromList(created)
+            }
             activeRecording = nil
-            refreshRecordings()
         }
     }
 
@@ -211,7 +225,7 @@ final class RecordingController: ObservableObject {
             recording.metadata.isAdHoc = false
             save(recording)
             activeRecording = recording
-            refreshRecordings()
+            updateList(with: recording)
             logger.info("Matched \(source.rawValue, privacy: .public) meeting with \(meeting.invitees.count, privacy: .public) invitees")
         }
     }
@@ -234,7 +248,7 @@ final class RecordingController: ObservableObject {
         }
         save(recording)
         activeRecording = recording
-        refreshRecordings()
+        updateList(with: recording)
     }
 
     private func startMicrophone(outputURL: URL) {
@@ -255,11 +269,11 @@ final class RecordingController: ObservableObject {
         guard recording.id != activeRecording?.id else { return }
         do {
             try store.delete(recording)
+            removeFromList(recording)
             logger.notice("Recording deleted by hand")
         } catch {
             report(error, title: String(localized: "Verwijderen van de opname mislukt"))
         }
-        refreshRecordings()
     }
 
     /// Stops recording the current call before it ends. The next call is recorded again.
@@ -288,13 +302,13 @@ final class RecordingController: ObservableObject {
         activeRecording = nil
         do {
             try store.delete(recording)
+            removeFromList(recording)
             logger.notice("Recording discarded by hand")
             Notifier.show(String(localized: "Opname verwijderd"), recording.metadata.displayTitle)
         } catch {
             report(error, title: String(localized: "Verwijderen van de opname mislukt"))
         }
         isCallWithoutRecording = stateMachine.isInCall
-        refreshRecordings()
     }
 
     /// Called once the audio of a finished recording is trimmed and ready to transcribe.
@@ -326,7 +340,7 @@ final class RecordingController: ObservableObject {
         }
         Notifier.show(String(localized: "Opname opgeslagen"), "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
         activeRecording = nil
-        refreshRecordings()
+        updateList(with: recording)
     }
 
     private func save(_ recording: Recording) {
