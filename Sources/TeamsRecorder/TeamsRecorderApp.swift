@@ -42,7 +42,7 @@ struct TeamsRecorderApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(controller: controller, updater: updater)
+            MenuContent(controller: controller, updater: updater, transcription: transcription, summaries: summaries)
         } label: {
             Image(nsImage: MenuBarIcon.image(isRecording: controller.activeRecording != nil))
                 .modifier(RecordingsWindowOpener())

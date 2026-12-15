@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.8 (2026-12-15)
+
+- The menu bar menu shows a "Running" section with the transcriptions and summaries that are running or queued, with their progress. Click one to open the recordings window.
+
 ## 0.9.7 (2026-12-14)
 
 - New experimental summary model: LuceQwen4 35B Fast (needs 48 GB of memory).

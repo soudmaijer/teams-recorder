@@ -1,9 +1,12 @@
 import AppKit
 import SwiftUI
+import TeamsRecorderCore
 
 struct MenuContent: View {
     @ObservedObject var controller: RecordingController
     @ObservedObject var updater: Updater
+    @ObservedObject var transcription: TranscriptionService
+    @ObservedObject var summaries: SummaryService
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
 
@@ -18,6 +21,7 @@ struct MenuContent: View {
         if let error = controller.lastError {
             Text(error.title)
         }
+        runningJobs
         Divider()
         // Always first, whether or not a call is recorded: you find them without looking.
         Button("Opnames tonen") {
@@ -56,5 +60,23 @@ struct MenuContent: View {
         Divider()
         Button("Over Teams Recorder") { AboutPanel.show() }
         Button("Teams Recorder stoppen") { NSApp.terminate(nil) }
+    }
+
+    /// What is being transcribed or summarized now, or waits for its turn. Hidden when nothing runs.
+    @ViewBuilder private var runningJobs: some View {
+        let jobs = RunningJobs.list(transcriptions: transcription.status, summaries: summaries.status, at: Date())
+        if !jobs.isEmpty {
+            Divider()
+            Text("Bezig")
+            ForEach(jobs, id: \.self) { job in
+                Button("\(job.kind.label): \(title(of: job)) · \(job.progress)" as String) {
+                    WindowFront.bring(identifierContaining: "recordings") { openWindow(id: "recordings") }
+                }
+            }
+        }
+    }
+
+    private func title(of job: RunningJob) -> String {
+        controller.recordings.first { $0.id == job.recordingID }?.metadata.displayTitle ?? String(localized: "Teams-call")
     }
 }
