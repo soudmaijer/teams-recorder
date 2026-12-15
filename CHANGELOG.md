@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.9 (2026-12-15)
+
+- Fixed a crash when the microphone could not start at the beginning of a recording.
+
 ## 0.9.8 (2026-12-15)
 
 - The menu bar menu shows a "Running" section with the transcriptions and summaries that are running or queued, with their progress. Click one to open the recordings window.

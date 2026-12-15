@@ -49,7 +49,14 @@ final class MicrophoneRecorder: @unchecked Sendable {
             prepareEngine(echoCancellation: MicrophonePreference().echoCancellation)
             return tapFormat()
         }
-        let file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "microphone", onLevel: { onUpdate(.level($0)) })
+        let file: ContinuousAudioFile
+        do {
+            file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "microphone", onLevel: { onUpdate(.level($0)) })
+        } catch {
+            // The prepared engine can still get a notice from macOS: releasing it with this recorder crashed the app.
+            releaseEnginesLater()
+            throw error
+        }
         self.file = file
         let recovery = ChannelRecovery(
             queue: queue,
@@ -81,9 +88,16 @@ final class MicrophoneRecorder: @unchecked Sendable {
         }
         file?.close()
         file = nil
+        releaseEnginesLater()
+    }
+
+    /// Keeps the engines alive for a while: macOS can still deliver a queued notice to a stopped engine,
+    /// and releasing it at once crashes the app. A new, empty engine takes the current one's place.
+    private func releaseEnginesLater() {
         let retired = queue.sync { () -> [AVAudioEngine] in
             let engines = retiredEngines + [engine]
             retiredEngines = []
+            engine = AVAudioEngine()
             return engines
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { _ = retired }
