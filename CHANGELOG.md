@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.11 (2026-12-17)
+
+- A small floating recorder shows while a call is recorded: the recording time, a stop button, and per channel the device and a level meter. It folds to a dot with two meters and remembers where you put it.
+
 ## 0.9.10 (2026-12-17)
 
 - Fixed the microphone not being recorded since echo cancellation was added. When macOS reports no usable format with echo cancellation, the microphone now records without it.

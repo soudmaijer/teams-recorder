@@ -513,3 +513,6 @@
 "Automatisch samenvatten kan niet: kies een standaardmodel." = "Automatisch samenvatten kan niet: kies een standaardmodel.";
 "Experimenteel: Qwen4 35B-A3B met korter nadenken, sneller" = "Experimenteel: Qwen4 35B-A3B met korter nadenken, sneller";
 "Bezig" = "Bezig";
+"Uitklappen" = "Uitklappen";
+"Inklappen" = "Inklappen";
+"Stop" = "Stop";

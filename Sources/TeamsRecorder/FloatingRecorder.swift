@@ -1,0 +1,155 @@
+import AppKit
+import Combine
+import SwiftUI
+import TeamsRecorderCore
+
+/// A small panel above all windows while a call is recorded: which devices are recorded, and how loud.
+/// It folds to a dot with two meters, and remembers where it was put.
+@MainActor
+final class FloatingRecorder {
+    private let controller: RecordingController
+    private let state = FloatingRecorderState()
+    private var panel: NSPanel?
+    private var recordingWatch: AnyCancellable?
+
+    init(controller: RecordingController) {
+        self.controller = controller
+        recordingWatch = controller.$activeRecording
+            .map { $0 != nil }
+            .removeDuplicates()
+            .sink { [weak self] isRecording in
+                if isRecording { self?.show() } else { self?.hide() }
+            }
+    }
+
+    private func show() {
+        let panel = self.panel ?? makePanel()
+        self.panel = panel
+        panel.orderFrontRegardless()
+    }
+
+    private func hide() {
+        panel?.orderOut(nil)
+    }
+
+    private func makePanel() -> NSPanel {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .fullSizeContentView, .borderless], backing: .buffered, defer: true)
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        panel.isMovableByWindowBackground = true
+        panel.hidesOnDeactivate = false
+        panel.isOpaque = false
+        panel.backgroundColor = .clear
+        panel.hasShadow = true
+        let host = NSHostingController(rootView: FloatingRecorderView(controller: controller, channels: controller.channels, state: state))
+        host.sizingOptions = .preferredContentSize
+        panel.contentViewController = host
+        // Top right of the screen until it is moved; then where it was left.
+        if !panel.setFrameUsingName("FloatingRecorder"), let screen = NSScreen.main {
+            panel.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.maxX - 300, y: screen.visibleFrame.maxY - 12))
+        }
+        panel.setFrameAutosaveName("FloatingRecorder")
+        return panel
+    }
+}
+
+/// View state lives in an ObservableObject: the Command Line Tools lack the SwiftUI macro plugin that `@State` needs.
+final class FloatingRecorderState: ObservableObject {
+    @Published var isCollapsed = UserDefaults.standard.bool(forKey: "floatingRecorderCollapsed") {
+        didSet { UserDefaults.standard.set(isCollapsed, forKey: "floatingRecorderCollapsed") }
+    }
+}
+
+struct FloatingRecorderView: View {
+    @ObservedObject var controller: RecordingController
+    @ObservedObject var channels: LiveChannels
+    @ObservedObject var state: FloatingRecorderState
+
+    var body: some View {
+        Group {
+            if state.isCollapsed { collapsed } else { expanded }
+        }
+        .padding(10)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        .fixedSize()
+    }
+
+    private var collapsed: some View {
+        HStack(spacing: 6) {
+            RecordingDot()
+            MiniMeter(level: channels.teams.level)
+            MiniMeter(level: channels.microphone.level, isMuted: channels.microphone.teamsMute == .muted)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { state.isCollapsed = false }
+        .help("Uitklappen")
+    }
+
+    private var expanded: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                RecordingDot()
+                if let startedAt = controller.activeRecording?.metadata.startedAt {
+                    TimelineView(.periodic(from: startedAt, by: 1)) { context in
+                        Text(RecordingClock.text(context.date.timeIntervalSince(startedAt)))
+                            .monospacedDigit()
+                    }
+                }
+                Spacer()
+                Button("Stop") { controller.stopRecordingByHand() }
+                    .controlSize(.small)
+                Button { state.isCollapsed = true } label: { Image(systemName: "chevron.up") }
+                    .buttonStyle(.borderless)
+                    .help("Inklappen")
+            }
+            FloatingChannelRow(systemImage: "speaker.wave.2", state: channels.teams)
+            FloatingChannelRow(systemImage: "mic", state: channels.microphone)
+        }
+        .frame(width: 260)
+    }
+}
+
+private struct FloatingChannelRow: View {
+    let systemImage: String
+    let state: ChannelState
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Image(systemName: state.teamsMute == .muted ? "mic.slash" : systemImage)
+                .foregroundStyle(state.teamsMute == .muted ? .orange : .secondary)
+                .frame(width: 16)
+            Text(state.deviceName ?? String(localized: "Wacht op audio…"))
+                .font(.caption)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .frame(width: 120, alignment: .leading)
+            MiniMeter(level: state.level, isMuted: state.teamsMute == .muted)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+private struct RecordingDot: View {
+    var body: some View {
+        Circle().fill(.red).frame(width: 8, height: 8)
+    }
+}
+
+private struct MiniMeter: View {
+    let level: Float
+    var isMuted = false
+
+    var body: some View {
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.quaternary)
+                Capsule()
+                    .fill(isMuted ? .orange : .green)
+                    .frame(width: geometry.size.width * CGFloat(level))
+                    .animation(.linear(duration: 0.1), value: level)
+            }
+        }
+        .frame(minWidth: 24, idealWidth: 24, maxWidth: 120)
+        .frame(height: 6)
+    }
+}

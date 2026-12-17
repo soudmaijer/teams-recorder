@@ -513,3 +513,6 @@
 "Automatisch samenvatten kan niet: kies een standaardmodel." = "Cannot summarize automatically: choose a default model.";
 "Experimenteel: Qwen4 35B-A3B met korter nadenken, sneller" = "Experimental: Qwen4 35B-A3B with shorter thinking, faster";
 "Bezig" = "Running";
+"Uitklappen" = "Expand";
+"Inklappen" = "Collapse";
+"Stop" = "Stop";

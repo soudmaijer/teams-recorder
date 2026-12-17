@@ -136,6 +136,18 @@ enum ScreenshotRenderer {
                 )
             }
             try render(MenuMockup(), size: CGSize(width: 600, height: 320), to: outputDirectory.appendingPathComponent("menu.png"))
+            let demoChannels = LiveChannels()
+            demoChannels.teams = ChannelState(deviceName: "MacBook Pro-luidsprekers", sampleRate: 48_000, level: 0.55)
+            demoChannels.microphone = ChannelState(deviceName: "AirPods Pro", sampleRate: 24_000, level: 0.3)
+            for collapsed in [false, true] {
+                let state = FloatingRecorderState()
+                let wasCollapsed = state.isCollapsed
+                state.isCollapsed = collapsed
+                try render(FloatingRecorderView(controller: controller, channels: demoChannels, state: state).padding(10),
+                           size: CGSize(width: 320, height: 130),
+                           to: outputDirectory.appendingPathComponent(collapsed ? "floating-collapsed.png" : "floating.png"))
+                state.isCollapsed = wasCollapsed
+            }
             try? FileManager.default.removeItem(at: root)
             print("Screenshots written to \(outputDirectory.path)")
             exit(0)

@@ -12,6 +12,7 @@ struct TeamsRecorderApp: App {
     @StateObject private var updater: Updater
     @StateObject private var graphAccount: GraphAccount
     @StateObject private var upcoming: UpcomingMeetingsStore
+    private let floatingRecorder: FloatingRecorder
 
     init() {
         if let index = CommandLine.arguments.firstIndex(of: "--screenshots"), index + 1 < CommandLine.arguments.count {
@@ -26,6 +27,7 @@ struct TeamsRecorderApp: App {
         controller.outlookEventsBetween = { [weak graphAccount] start, end in await graphAccount?.meetingEvents(from: start, to: end) ?? [] }
         let updater = Updater(isRecording: { [weak controller] in controller?.activeRecording != nil })
         updater.start()
+        floatingRecorder = FloatingRecorder(controller: controller)
         _controller = StateObject(wrappedValue: controller)
         _updater = StateObject(wrappedValue: updater)
         _graphAccount = StateObject(wrappedValue: graphAccount)
