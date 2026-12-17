@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.10 (2026-12-17)
+
+- Fixed the microphone not being recorded since echo cancellation was added. When macOS reports no usable format with echo cancellation, the microphone now records without it.
+
 ## 0.9.9 (2026-12-15)
 
 - Fixed a crash when the microphone could not start at the beginning of a recording.

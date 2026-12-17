@@ -47,6 +47,14 @@ final class MicrophoneRecorder: @unchecked Sendable {
         let onUpdate = self.onUpdate
         let format = queue.sync { () -> AVAudioFormat in
             prepareEngine(echoCancellation: MicrophonePreference().echoCancellation)
+            let format = tapFormat()
+            guard voiceProcessing, !Self.isUsable(format) else { return format }
+            // With voice processing on, macOS can report a format without channels, and no file can be made for it.
+            logger.notice("Echo cancellation off: the microphone reported \(format.sampleRate) Hz, \(format.channelCount) channels with it")
+            retiredEngines.append(engine)
+            engine = AVAudioEngine()
+            engineSource += 1
+            prepareEngine(echoCancellation: false)
             return tapFormat()
         }
         let file: ContinuousAudioFile
@@ -115,6 +123,10 @@ final class MicrophoneRecorder: @unchecked Sendable {
             logger.notice("Echo cancellation off: the microphone could not be chosen with it")
             selectDevice()
         }
+    }
+
+    private static func isUsable(_ format: AVAudioFormat) -> Bool {
+        format.sampleRate > 0 && format.channelCount > 0
     }
 
     /// Voice processing changes the format the input node delivers (often mono, at another rate).
@@ -239,7 +251,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
         // in that format fails. A device that just disappeared reports 0 Hz or 0 channels: throwing lets
         // the recovery retry once the device has settled.
         let format = tapFormat()
-        guard format.sampleRate > 0, format.channelCount > 0 else {
+        guard Self.isUsable(format) else {
             throw CoreAudioError(status: kAudioHardwareBadDeviceError, operation: "Microfoon starten")
         }
         let file = self.file
