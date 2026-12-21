@@ -11,6 +11,7 @@ final class FloatingRecorder {
     private let state = FloatingRecorderState()
     private var panel: NSPanel?
     private var recordingWatch: AnyCancellable?
+    private var collapseWatch: AnyCancellable?
 
     init(controller: RecordingController) {
         self.controller = controller
@@ -41,15 +42,32 @@ final class FloatingRecorder {
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
-        let host = NSHostingController(rootView: FloatingRecorderView(controller: controller, channels: controller.channels, state: state))
-        host.sizingOptions = .preferredContentSize
-        panel.contentViewController = host
+        // The panel is sized by hand. Letting the hosting view resize the window on every
+        // layout pass (sizingOptions) recursed until the stack ran out (crash in 0.9.11).
+        let host = NSHostingView(rootView: FloatingRecorderView(controller: controller, channels: controller.channels, state: state))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.setContentSize(host.fittingSize)
         // Top right of the screen until it is moved; then where it was left.
         if !panel.setFrameUsingName("FloatingRecorder"), let screen = NSScreen.main {
             panel.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.maxX - 300, y: screen.visibleFrame.maxY - 12))
         }
         panel.setFrameAutosaveName("FloatingRecorder")
+        collapseWatch = state.$isCollapsed
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak panel, weak host] _ in
+                guard let panel, let host else { return }
+                Self.fit(panel, to: host.fittingSize)
+            }
         return panel
+    }
+
+    /// Resizes while keeping the top left corner in place, so the panel folds towards its corner.
+    private static func fit(_ panel: NSPanel, to size: NSSize) {
+        let topLeft = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
+        panel.setContentSize(size)
+        panel.setFrameTopLeftPoint(topLeft)
     }
 }
 

@@ -2,6 +2,10 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.12 (2026-12-21)
+
+- Fix: de app crashte bij het starten van een opname. De zwevende recorder paste zijn venstergrootte steeds opnieuw aan, tot de stack vol was. Het paneel zet zijn grootte nu zelf, alleen bij openen, inklappen en uitklappen.
+
 ## 0.9.11 (2026-12-17)
 
 - A small floating recorder shows while a call is recorded: the recording time, a stop button, and per channel the device and a level meter. It folds to a dot with two meters and remembers where you put it.
