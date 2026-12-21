@@ -2,6 +2,11 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.13 (2026-12-21)
+
+- Fix: de zwevende recorder was in 0.9.12 onzichtbaar (0 bij 0 punten). Het paneel meet zijn inhoud nu apart.
+- Elke release opent eerst het echte paneel met demo-data en stopt als het crasht of geen maat heeft.
+
 ## 0.9.12 (2026-12-21)
 
 - Fix: de app crashte bij het starten van een opname. De zwevende recorder paste zijn venstergrootte steeds opnieuw aan, tot de stack vol was. Het paneel zet zijn grootte nu zelf, alleen bij openen, inklappen en uitklappen.

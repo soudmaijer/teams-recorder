@@ -5,6 +5,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 VERSION="${1:?Usage: $0 <version>}"
 
+# Opens the real floating recorder panel with demo data; a release stops if it crashes or has no size.
+swift build -q
+.build/debug/TeamsRecorder --check-floating
+
 plutil -replace CFBundleShortVersionString -string "$VERSION" Resources/Info.plist
 # The same build number: the About panel then shows "0.9.5" instead of "0.9.5 (1)".
 plutil -replace CFBundleVersion -string "$VERSION" Resources/Info.plist

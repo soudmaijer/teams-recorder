@@ -34,6 +34,14 @@ final class FloatingRecorder {
     }
 
     private func makePanel() -> NSPanel {
+        let view = FloatingRecorderView(controller: controller, channels: controller.channels, state: state)
+        let (panel, watch) = Self.makePanel(view: view, state: state, autosaveName: "FloatingRecorder")
+        collapseWatch = watch
+        return panel
+    }
+
+    /// Builds the panel; `FloatingRecorderCheck` uses this too, so the check opens the same window as the app.
+    static func makePanel(view: FloatingRecorderView, state: FloatingRecorderState, autosaveName: String?) -> (NSPanel, AnyCancellable) {
         let panel = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .fullSizeContentView, .borderless], backing: .buffered, defer: true)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -44,23 +52,25 @@ final class FloatingRecorder {
         panel.hasShadow = true
         // The panel is sized by hand. Letting the hosting view resize the window on every
         // layout pass (sizingOptions) recursed until the stack ran out (crash in 0.9.11).
-        let host = NSHostingView(rootView: FloatingRecorderView(controller: controller, channels: controller.channels, state: state))
+        let host = NSHostingView(rootView: view)
         host.sizingOptions = []
         panel.contentView = host
-        panel.setContentSize(host.fittingSize)
+        // With sizingOptions empty, host.fittingSize is zero: measure the view separately.
+        let measure = { NSHostingController(rootView: view).sizeThatFits(in: NSSize(width: 1_000, height: 1_000)) }
+        panel.setContentSize(measure())
         // Top right of the screen until it is moved; then where it was left.
-        if !panel.setFrameUsingName("FloatingRecorder"), let screen = NSScreen.main {
+        if !(autosaveName.map { panel.setFrameUsingName($0) } ?? false), let screen = NSScreen.main {
             panel.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.maxX - 300, y: screen.visibleFrame.maxY - 12))
         }
-        panel.setFrameAutosaveName("FloatingRecorder")
-        collapseWatch = state.$isCollapsed
+        if let autosaveName { panel.setFrameAutosaveName(autosaveName) }
+        let watch = state.$isCollapsed
             .dropFirst()
             .receive(on: DispatchQueue.main)
-            .sink { [weak panel, weak host] _ in
-                guard let panel, let host else { return }
-                Self.fit(panel, to: host.fittingSize)
+            .sink { [weak panel] _ in
+                guard let panel else { return }
+                fit(panel, to: measure())
             }
-        return panel
+        return (panel, watch)
     }
 
     /// Resizes while keeping the top left corner in place, so the panel folds towards its corner.
@@ -73,8 +83,14 @@ final class FloatingRecorder {
 
 /// View state lives in an ObservableObject: the Command Line Tools lack the SwiftUI macro plugin that `@State` needs.
 final class FloatingRecorderState: ObservableObject {
-    @Published var isCollapsed = UserDefaults.standard.bool(forKey: "floatingRecorderCollapsed") {
-        didSet { UserDefaults.standard.set(isCollapsed, forKey: "floatingRecorderCollapsed") }
+    private let persistent: Bool
+    @Published var isCollapsed: Bool {
+        didSet { if persistent { UserDefaults.standard.set(isCollapsed, forKey: "floatingRecorderCollapsed") } }
+    }
+
+    init(persistent: Bool = true) {
+        self.persistent = persistent
+        isCollapsed = persistent && UserDefaults.standard.bool(forKey: "floatingRecorderCollapsed")
     }
 }
 
@@ -82,6 +98,10 @@ struct FloatingRecorderView: View {
     @ObservedObject var controller: RecordingController
     @ObservedObject var channels: LiveChannels
     @ObservedObject var state: FloatingRecorderState
+    /// Start of the recording for the clock; the check and the screenshots set it, the app reads the controller.
+    var demoStartedAt: Date?
+
+    private var startedAt: Date? { demoStartedAt ?? controller.activeRecording?.metadata.startedAt }
 
     var body: some View {
         Group {
@@ -107,7 +127,7 @@ struct FloatingRecorderView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 RecordingDot()
-                if let startedAt = controller.activeRecording?.metadata.startedAt {
+                if let startedAt {
                     TimelineView(.periodic(from: startedAt, by: 1)) { context in
                         Text(RecordingClock.text(context.date.timeIntervalSince(startedAt)))
                             .monospacedDigit()

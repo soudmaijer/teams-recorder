@@ -18,6 +18,9 @@ struct TeamsRecorderApp: App {
         if let index = CommandLine.arguments.firstIndex(of: "--screenshots"), index + 1 < CommandLine.arguments.count {
             ScreenshotRenderer.run(outputDirectory: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
         }
+        if CommandLine.arguments.contains("--check-floating") {
+            FloatingRecorderCheck.run()
+        }
         let store = RecordingStore()
         let settings = SettingsStore()
         let models = ModelLibrary()
