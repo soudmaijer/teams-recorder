@@ -102,7 +102,7 @@ Each meeting is stored in its own folder under `~/Library/Application Support/Te
 | `transcript.json`, `transcript.md` | Transcript with timestamps and speakers. |
 | `summary.json`, `summary.md` | Summary. |
 
-Local whisper and summary models are downloaded from Settings into `~/Library/Application Support/TeamsRecorder/Models/`, Parakeet into `~/Library/Application Support/FluidAudio/Models/`. A local summary model runs only while it is used: the app stops llama-server after 5 minutes without use. API keys are stored in the macOS Keychain.
+Local whisper and summary models are downloaded from Settings into `~/Library/Application Support/TeamsRecorder/Models/`, Parakeet into `~/Library/Application Support/FluidAudio/Models/`. A local summary model runs only while it is used: the app stops llama-server after 5 minutes without use. API keys are stored in the macOS Keychain (service `nl.sourcelabs.teamsrecorder.keys`) through a small helper inside the app, `Contents/Helpers/TeamsRecorderKeychain`. The helper stays the same in every version, so macOS asks once per key and not after each update; it only answers to Teams Recorder.
 
 Long meetings: the model gets a compact transcript (one timestamp per speaker block, no markup). A built-in model runs with a 32k context; when the transcript does not fit, it gets 64k or 128k if this Mac has the memory (24 GB or 32 GB and up, with a q8_0 cache). When that is not enough, or a provider refuses the length, the transcript is summarized in parts and the notes are combined into one summary.
 
@@ -116,7 +116,7 @@ The tab **Outlook / Teams** prepares access to Microsoft Graph, so the app can l
 
 **Testen** shows the chosen combination, the granted permissions, your name and mail (`/me`) and today's events (`/me/calendarView`). Errors show Microsoft's exact message and, for known codes (such as `AADSTS53003`, `65001`, `65002`, `50020`, `90072`, `70020`), what to do.
 
-The refresh token is stored in the Keychain (service `nl.sourcelabs.teamsrecorder`, account `graph-refresh-token`), together with the client ID and tenant that issued it in the app's preferences; a refresh always uses those. Changing the app or tenant signs you out. The access token stays in memory. **Afmelden** removes the refresh token. The choices are stored in the app's preferences.
+The refresh token is stored in the Keychain (service `nl.sourcelabs.teamsrecorder.keys`, account `graph-refresh-token`), together with the client ID and tenant that issued it in the app's preferences; a refresh always uses those. Changing the app or tenant signs you out. The access token stays in memory. **Afmelden** removes the refresh token. The choices are stored in the app's preferences.
 
 <img src="docs/screenshots/outlook-teams.png" alt="Settings: Outlook / Teams tab with app, tenant and sign-in method" width="420">
 
@@ -129,7 +129,7 @@ Recording a conversation can require the consent of everyone in it. In the EU, i
 Swift 6 is enough: the Xcode Command Line Tools work, Xcode is not required.
 
 ```bash
-swift test                                # unit tests
+./scripts/test.sh                         # unit tests
 ./scripts/create-signing-certificate.sh   # once: local signing certificate
 ./scripts/build-app.sh                    # build/Teams Recorder.app for this Mac
 open "build/Teams Recorder.app"

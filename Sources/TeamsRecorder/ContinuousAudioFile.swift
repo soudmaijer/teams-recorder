@@ -11,7 +11,10 @@ import TeamsRecorderCore
 final class ContinuousAudioFile: @unchecked Sendable {
     private let lock = NSLock()
     private let logger: Logger
-    private let startedAt = Date()
+    /// The start of the call, the same for both tracks: that keeps them in step.
+    private let startedAt: Date
+    /// Audio was missed before the next buffer. True at first: a device takes up to seconds to start.
+    private var missesTime = true
     private var file: AVAudioFile?
     private var converter: AVAudioConverter?
     private var writtenFrames: Int64 = 0
@@ -26,8 +29,9 @@ final class ContinuousAudioFile: @unchecked Sendable {
     }
 
     /// `onLevel` gets the loudness about ten times a second, from the audio thread.
-    init(outputURL: URL, format: AVAudioFormat, logCategory: String, onLevel: @escaping @Sendable (Float) -> Void) throws {
+    init(outputURL: URL, format: AVAudioFormat, startedAt: Date, logCategory: String, onLevel: @escaping @Sendable (Float) -> Void) throws {
         self.onLevel = onLevel
+        self.startedAt = startedAt
         logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: logCategory)
         // Always 48 kHz: AAC cannot store 16 kHz at this bit rate, and a Bluetooth headset in call
         // mode delivers 16 kHz. Audio in any other rate is converted.
@@ -46,22 +50,16 @@ final class ContinuousAudioFile: @unchecked Sendable {
             interleaved: format.isInterleaved
         )
         file = audioFile
-        if format != audioFile.processingFormat {
-            converter = AVAudioConverter(from: format, to: audioFile.processingFormat)
-        }
     }
 
     static let fileSampleRate: Double = 48_000
 
-    /// Call when the device under the file changes. Fills the missed time with silence.
-    func continueWith(format: AVAudioFormat) {
+    /// Call when the audio starts again after an interruption. The missed time becomes silence with the next audio.
+    func resume() {
         lock.withLock {
-            guard let file else { return }
-            converter = format == file.processingFormat ? nil : AVAudioConverter(from: format, to: file.processingFormat)
-            writeSilence(to: file)
+            missesTime = true
             lastBufferAt = Date()
         }
-        logger.notice("Continues in format \(format.description, privacy: .public)")
     }
 
     func write(_ buffer: AVAudioPCMBuffer) {
@@ -71,7 +69,11 @@ final class ContinuousAudioFile: @unchecked Sendable {
 
     /// The next buffer from `source` takes over from the source that writes now.
     func expect(source: Int) {
-        lock.withLock { handover.expect(source) }
+        lock.withLock {
+            handover.expect(source)
+            // A new device gets its time to start before the silence counts as a failure.
+            lastBufferAt = Date()
+        }
     }
 
     /// Writes a buffer from one of several sources, such as the old and the new microphone during a
@@ -84,8 +86,8 @@ final class ContinuousAudioFile: @unchecked Sendable {
             case .drop: break
             case .write: writeLocked(buffer)
             case .tookOver:
-                // Fills the time when no source delivered, such as an unplugged headset.
-                if let file { writeSilence(to: file) }
+                // No source may have delivered for a while, such as after unplugging a headset.
+                missesTime = true
                 writeLocked(buffer)
             }
             return decision
@@ -101,11 +103,17 @@ final class ContinuousAudioFile: @unchecked Sendable {
     private func writeLocked(_ original: AVAudioPCMBuffer) {
         guard let file, let buffer = FirstChannel.reduce(original) else { return }
         lastBufferAt = Date()
+        if missesTime {
+            missesTime = false
+            writeSilence(to: file, before: buffer)
+        }
         if buffer.format == file.processingFormat {
             converter = nil
         } else if converter?.inputFormat != buffer.format {
             // Another device, or the format changed before the change was reported.
             converter = AVAudioConverter(from: buffer.format, to: file.processingFormat)
+            // A stereo microphone in a mono file: mix both, the voice can be on either side.
+            converter?.downmix = buffer.format.channelCount > file.processingFormat.channelCount
         }
         guard let output = converted(buffer, to: file.processingFormat) else { return }
         do {
@@ -157,10 +165,11 @@ final class ContinuousAudioFile: @unchecked Sendable {
     }
 
     /// Called with the lock held.
-    private func writeSilence(to file: AVAudioFile) {
+    private func writeSilence(to file: AVAudioFile, before buffer: AVAudioPCMBuffer) {
         let format = file.processingFormat
         var missing = AudioTimeline.missingFrames(
-            elapsedSeconds: Date().timeIntervalSince(startedAt),
+            // The buffer holds the sound up to now, so the silence ends where it begins.
+            elapsedSeconds: Date().timeIntervalSince(startedAt) - Double(buffer.frameLength) / buffer.format.sampleRate,
             writtenFrames: writtenFrames,
             sampleRate: format.sampleRate
         )

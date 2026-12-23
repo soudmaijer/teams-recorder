@@ -3,7 +3,8 @@ import Foundation
 
 /// Finds the Core Audio process objects that belong to Microsoft Teams.
 enum TeamsAudioProcesses {
-    static let bundleIDPrefix = "com.microsoft.teams2"
+    /// The app and its helper processes: their identifiers start with that of the app.
+    static let bundleIDPrefix = TeamsWindowReader.bundleID
 
     struct Process {
         let objectID: AudioObjectID

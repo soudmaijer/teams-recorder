@@ -9,7 +9,7 @@ struct ChannelState: Equatable {
     var level: Float = 0
     /// The user's mute state in Teams. While muted, this channel records silence.
     var teamsMute = TeamsMuteState.unknown
-    /// The channel could not start: nothing of it is recorded.
+    /// The channel could not start or restart: nothing of it is recorded.
     var hasFailed = false
 
     /// The device, or why there is none.
@@ -24,6 +24,8 @@ enum ChannelUpdate: Sendable {
     case device(name: String, sampleRate: Double)
     case level(Float)
     case muteState(TeamsMuteState)
+    /// Every attempt to start or restart the channel failed.
+    case failed
 }
 
 /// The channels of the running recording, for the meters in the detail view.
@@ -46,10 +48,14 @@ final class LiveChannels: ObservableObject {
                 case let .device(name, sampleRate):
                     self[keyPath: keyPath].deviceName = name
                     self[keyPath: keyPath].sampleRate = sampleRate
+                    self[keyPath: keyPath].hasFailed = false
                 case let .level(level):
                     self[keyPath: keyPath].level = level
                 case let .muteState(state):
                     self[keyPath: keyPath].teamsMute = state
+                case .failed:
+                    self[keyPath: keyPath].hasFailed = true
+                    self[keyPath: keyPath].level = 0
                 }
             }
         }

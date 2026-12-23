@@ -29,7 +29,9 @@ else
 fi
 
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$APP/Contents/Helpers"
+# Copied as it is, never built or signed again: macOS ties the Keychain permission to this exact binary.
+cp Resources/TeamsRecorderKeychain "$APP/Contents/Helpers/TeamsRecorderKeychain"
 mv "$BINARY" "$APP/Contents/MacOS/TeamsRecorder"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp -R Resources/Localization/*.lproj "$APP/Contents/Resources/"

@@ -2,36 +2,42 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.16 (2026-12-23)
+
+- Fixed the cause of microphone restarts with echo cancellation on: the app also set the microphone as the speaker device. You could hear these restarts during a call.
+- macOS no longer asks for your Keychain password after every update. After this update it asks one last time for each saved key: choose "Always Allow".
+- The microphone and Teams tracks now share one start time, so they stay in step when a device starts late.
+- When a track cannot be recorded anymore, the floating recorder shows it in red.
+
 ## 0.9.15 (2026-12-23)
 
-- De menubalk toont naast het icoon welke taak loopt, zoals "Transcriptie 45%".
-- Fix: de app reageerde seconden niet bij het starten en stoppen van een opname.
-- Fix: de ingeklapte zwevende recorder klapt weer uit met een klik, en je kunt hem overal vastpakken om te verplaatsen.
+- The menu bar shows the running job next to the icon, such as "Transcription 45%".
+- Fixed the app not reacting for seconds when a recording starts or stops.
+- Fixed the folded floating recorder: a click unfolds it again, and you can drag it from anywhere.
 
 ## 0.9.14 (2026-12-23)
 
-- Fix: de microfoon werd niet opgenomen als echo-onderdrukking aan stond. macOS levert dan meer dan 2 kanalen, en daar kon de app geen bestand voor maken.
-- Fix: een microfoon die niet start, geeft nu een melding en staat in rood in de zwevende recorder.
-- Fix: Teams-geluid dat pas na het begin van de call start, wordt nu ook opgenomen.
-- Fix: het wegknippen van stilte kortte het lange spoor in als het andere spoor eerder stopte.
-- Fix: een update wacht op lopende calls, transcripties en samenvattingen. Afsluiten tijdens een call rondt de opname af.
-- Fix: na unmuten in Teams valt nog maar ongeveer 0,1 seconde weg in plaats van een hele.
-- Fix: sprekernamen blijven bij de juiste persoon als je opnieuw transcribeert.
-- Fix: een door het model afgekapte samenvatting vervangt de oude niet meer. Een leeg transcript wordt niet samengevat.
-- Fix: een meetingtitel wordt ook zonder Enter bewaard.
-- Fix: geannuleerde en afgewezen afspraken tellen niet meer mee, en een chatnaam wordt geen titel meer.
-- Ollama: past een transcript niet in de context, dan vat de app het in delen samen.
-- De zwevende recorder volgt het licht/donker-thema en staat standaard rechtsboven.
-- install.sh wacht tot een lopende opname klaar is.
+- Fixed the microphone not being recorded with echo cancellation on. macOS then delivers more than 2 channels, and the app could not create a file for that.
+- A microphone that does not start now shows a notification, and appears in red in the floating recorder.
+- Teams audio that starts after the beginning of the call is now recorded too.
+- Trimming silence no longer shortens the longer track when the other one stopped earlier.
+- An update waits for running calls, transcriptions and summaries. Quitting during a call finishes the recording.
+- After you unmute in Teams, about 0.1 second is lost instead of a whole second.
+- Speaker names stay with the right person when you transcribe again.
+- A summary the model cut off no longer replaces the previous one. An empty transcript is not summarized.
+- A meeting title is saved without pressing Enter.
+- Cancelled and declined events no longer count, and the name of a chat no longer becomes the meeting title.
+- Ollama: when a transcript does not fit the context, the app summarizes it in parts.
+- The floating recorder follows the light or dark theme and starts at the top right.
+- install.sh waits until a running recording is done.
 
 ## 0.9.13 (2026-12-21)
 
-- Fix: de zwevende recorder was in 0.9.12 onzichtbaar (0 bij 0 punten). Het paneel meet zijn inhoud nu apart.
-- Elke release opent eerst het echte paneel met demo-data en stopt als het crasht of geen maat heeft.
+- Fixed the floating recorder being invisible in 0.9.12.
 
 ## 0.9.12 (2026-12-21)
 
-- Fix: de app crashte bij het starten van een opname. De zwevende recorder paste zijn venstergrootte steeds opnieuw aan, tot de stack vol was. Het paneel zet zijn grootte nu zelf, alleen bij openen, inklappen en uitklappen.
+- Fixed a crash at the start of a recording, caused by the floating recorder resizing itself endlessly.
 
 ## 0.9.11 (2026-12-17)
 

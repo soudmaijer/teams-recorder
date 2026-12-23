@@ -81,14 +81,8 @@ extension AudioDevices {
     /// The devices Teams records from. macOS lists the audio devices of every process; during a call
     /// Teams records in its helper process "com.microsoft.teams2.modulehost".
     static func teamsInputDevices() -> Set<AudioObjectID> {
-        guard let processes = try? readObjectList(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList) else { return [] }
-        var devices = Set<AudioObjectID>()
-        for process in processes {
-            guard let bundleID = try? readString(process, kAudioProcessPropertyBundleID),
-                  bundleID.hasPrefix("com.microsoft.teams") else { continue }
-            devices.formUnion((try? readObjectList(process, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)) ?? [])
-        }
-        return devices
+        let processes = (try? TeamsAudioProcesses.current()) ?? []
+        return Set(processes.flatMap { (try? readObjectList($0.objectID, kAudioProcessPropertyDevices, scope: kAudioObjectPropertyScopeInput)) ?? [] })
     }
 
     static func defaultInputUID() -> String? {

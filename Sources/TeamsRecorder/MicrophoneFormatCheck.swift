@@ -19,6 +19,9 @@ enum MicrophoneFormatCheck {
         }
     }
 
+    /// The call started this long before the first audio: the file must begin with that much silence.
+    private static let secondsLate = 1.0
+
     private struct Failure: Error { let message: String }
 
     private static func check(channels: UInt32, sampleRate: Double) throws {
@@ -33,7 +36,7 @@ enum MicrophoneFormatCheck {
             : AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels)!
         // The file is only complete once every reference to it is gone, hence the pool.
         try autoreleasepool {
-        let file = try ContinuousAudioFile(outputURL: url, format: format, logCategory: "check", onLevel: { _ in })
+        let file = try ContinuousAudioFile(outputURL: url, format: format, startedAt: Date().addingTimeInterval(-secondsLate), logCategory: "check", onLevel: { _ in })
         file.expect(source: 1)
         // Two seconds of a 440 Hz tone, in blocks of a tenth of a second.
         let frames = AVAudioFrameCount(sampleRate / 10)
@@ -58,8 +61,10 @@ enum MicrophoneFormatCheck {
         try written.read(into: content)
         let seconds = Double(content.frameLength) / written.processingFormat.sampleRate
         let peak = (0..<Int(content.frameLength)).map { abs(content.floatChannelData![0][$0]) }.max() ?? 0
-        guard abs(seconds - 2) < 0.3, peak > 0.3 else {
-            throw Failure(message: "\(name): \(seconds) s, peak \(peak)")
+        // Half a second in, the call has started but the microphone has not.
+        let early = abs(content.floatChannelData![0][Int(written.processingFormat.sampleRate / 2)])
+        guard abs(seconds - 2 - secondsLate) < 0.3, peak > 0.3, early < 0.01 else {
+            throw Failure(message: "\(name): \(seconds) s, peak \(peak), early sound \(early)")
         }
     }
 }

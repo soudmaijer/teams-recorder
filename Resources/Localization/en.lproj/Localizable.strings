@@ -523,3 +523,4 @@
 "Deze call wordt niet opgenomen." = "This call is not recorded.";
 "Het model stopte halverwege: het antwoord is te lang voor dit model. Kies een ander model." = "The model stopped halfway: the answer is too long for this model. Choose another model.";
 "De context van Ollama is te klein voor deze meeting (%lld tokens). Start Ollama met OLLAMA_CONTEXT_LENGTH=32768." = "The Ollama context is too small for this meeting (%lld tokens). Start Ollama with OLLAMA_CONTEXT_LENGTH=32768.";
+"Een sleutel kon niet worden bewaard in de sleutelhanger." = "A key could not be saved in the Keychain.";

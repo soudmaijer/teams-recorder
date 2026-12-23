@@ -49,21 +49,24 @@ final class CallAudio: @unchecked Sendable {
     }
 
     private func startOnQueue(_ files: Files) -> StartResult {
+        // One start for both tracks: each fills the time its device needs with silence.
+        let startedAt = Date()
         let tap = TeamsAudioTapRecorder(onUpdate: onTeams)
         do {
-            try tap.start(processObjectIDs: try TeamsAudioProcesses.current().map(\.objectID), outputURL: files.teams)
+            try tap.start(processObjectIDs: try TeamsAudioProcesses.current().map(\.objectID), outputURL: files.teams, startedAt: startedAt)
         } catch {
             tap.stop()
             return .failed(error)
         }
         self.tap = tap
 
-        let microphone = MicrophoneRecorder(onUpdate: onMicrophone)
+        let microphone: MicrophoneRecorder
         do {
-            try microphone.start(outputURL: files.microphone)
+            microphone = try MicrophoneRecorder(outputURL: files.microphone, startedAt: startedAt, onUpdate: onMicrophone)
         } catch {
             return .started(microphoneError: error)
         }
+        microphone.start()
         self.microphone = microphone
         let watcher = TeamsMuteWatcher(flag: microphone.muteFlag, onChange: onMicrophone)
         watcher.start()

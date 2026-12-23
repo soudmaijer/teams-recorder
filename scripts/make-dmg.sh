@@ -10,6 +10,8 @@ swift build -q
 .build/debug/TeamsRecorder --check-floating
 # Writes audio in every format a microphone can report, and reads it back.
 .build/debug/TeamsRecorder --check-audio-formats
+# Saves a key with one version of a made-up app and reads it with the next, without a Keychain prompt.
+./scripts/check-keychain-helper.sh
 
 plutil -replace CFBundleShortVersionString -string "$VERSION" Resources/Info.plist
 # The same build number: the About panel then shows "0.9.5" instead of "0.9.5 (1)".

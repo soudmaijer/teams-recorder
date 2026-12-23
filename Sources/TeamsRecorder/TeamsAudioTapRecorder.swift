@@ -19,7 +19,7 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
     private var aggregateDeviceID = AudioObjectID(kAudioObjectUnknown)
     private var ioProcID: AudioDeviceIOProcID?
     private var file: ContinuousAudioFile?
-    private var listeners: [(AudioObjectID, AudioObjectPropertyAddress, AudioObjectPropertyListenerBlock)] = []
+    private lazy var watcher = DeviceWatcher(queue: controlQueue)
     private let onUpdate: @Sendable (ChannelUpdate) -> Void
     private var outputDeviceName = ""
     private var recovery: ChannelRecovery?
@@ -28,10 +28,10 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         self.onUpdate = onUpdate
     }
 
-    func start(processObjectIDs: [AudioObjectID], outputURL: URL) throws {
+    func start(processObjectIDs: [AudioObjectID], outputURL: URL, startedAt: Date) throws {
         try controlQueue.sync {
             self.processObjectIDs = processObjectIDs
-            let format = try startTap(outputURL: outputURL)
+            let format = try startTap(newFile: (outputURL, startedAt))
             logger.notice("Recording Teams audio in format \(format.description, privacy: .public)")
         }
         let recovery = ChannelRecovery(
@@ -39,33 +39,26 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
             logCategory: "tap",
             channelName: String(localized: "De Teams-audio"),
             restart: { [weak self] in try self?.restartOnNewDevice() },
-            secondsWithoutAudio: { [weak self] in self?.file?.secondsWithoutAudio ?? 0 }
+            secondsWithoutAudio: { [weak self] in self?.file?.secondsWithoutAudio ?? 0 },
+            onGiveUp: { [onUpdate] in onUpdate(.failed) }
         )
         self.recovery = recovery
         recovery.startWatching()
-        listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice)
-        listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultSystemOutputDevice)
-        listenForNewProcesses()
+        controlQueue.sync {
+            restartOnChange(of: DeviceWatcher.system, kAudioHardwarePropertyDefaultOutputDevice)
+            restartOnChange(of: DeviceWatcher.system, kAudioHardwarePropertyDefaultSystemOutputDevice)
+            watcher.watch(DeviceWatcher.system, kAudioHardwarePropertyProcessObjectList) { [weak self] in self?.checkProcesses() }
+            // A process can have started between the tap and this listener.
+            checkProcesses()
+        }
     }
 
     /// Teams can start the process that plays the call after the recording started. A tap keeps the
     /// processes it was made with, so without a new tap that sound is recorded as silence.
-    private func listenForNewProcesses() {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        var address = globalAddress(kAudioHardwarePropertyProcessObjectList)
-        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
-            guard let self, self.file != nil, self.hasNewProcesses() else { return }
-            self.logger.notice("Teams started another audio process")
-            self.recovery?.deviceChanged()
-        }
-        if AudioObjectAddPropertyListenerBlock(system, &address, controlQueue, block) == noErr {
-            listeners.append((system, address, block))
-        }
-        // A process can have started between the first tap and this listener.
-        controlQueue.async { [weak self] in
-            guard let self, self.file != nil, self.hasNewProcesses() else { return }
-            self.recovery?.deviceChanged()
-        }
+    private func checkProcesses() {
+        guard file != nil, hasNewProcesses() else { return }
+        logger.notice("Teams started another audio process")
+        recovery?.deviceChanged()
     }
 
     /// Runs on the control queue.
@@ -77,12 +70,8 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
     func stop() {
         recovery?.stopWatching()
         recovery = nil
-        for (objectID, address, block) in listeners {
-            var address = address
-            AudioObjectRemovePropertyListenerBlock(objectID, &address, controlQueue, block)
-        }
-        listeners = []
         controlQueue.sync {
+            watcher.stop()
             stopTap()
             file?.close()
             file = nil
@@ -91,7 +80,7 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
 
     /// Creates the tap and its device. On the first call, also creates the file. Runs on the control queue.
     @discardableResult
-    private func startTap(outputURL: URL? = nil) throws -> AVAudioFormat {
+    private func startTap(newFile: (url: URL, startedAt: Date)? = nil) throws -> AVAudioFormat {
         let tapDescription = CATapDescription(stereoMixdownOfProcesses: processObjectIDs)
         tapDescription.uuid = UUID()
         tapDescription.muteBehavior = .unmuted
@@ -114,11 +103,11 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
             throw CoreAudioError(status: -1, operation: String(localized: "Lezen van tap-formaat"))
         }
 
-        if let outputURL {
+        if let newFile {
             let onUpdate = self.onUpdate
-            file = try ContinuousAudioFile(outputURL: outputURL, format: format, logCategory: "tap", onLevel: { onUpdate(.level($0)) })
+            file = try ContinuousAudioFile(outputURL: newFile.url, format: format, startedAt: newFile.startedAt, logCategory: "tap", onLevel: { onUpdate(.level($0)) })
         } else {
-            file?.continueWith(format: format)
+            file?.resume()
         }
         let file = self.file
         let logger = self.logger
@@ -143,21 +132,17 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
             String(localized: "Aanmaken van IO-proc")
         )
         try checkStatus(AudioDeviceStart(aggregateDeviceID, ioProcID), String(localized: "Starten van tap-opname"))
-        listen(to: tapID, kAudioTapPropertyFormat)
+        restartOnChange(of: tapID, kAudioTapPropertyFormat)
         // A headset changes its rate when it switches between call mode and music mode.
-        listen(to: aggregateDeviceID, kAudioDevicePropertyNominalSampleRate)
+        restartOnChange(of: aggregateDeviceID, kAudioDevicePropertyNominalSampleRate)
         onUpdate(.device(name: outputDeviceName, sampleRate: format.sampleRate))
         return format
     }
 
     /// Runs on the control queue.
     private func stopTap() {
-        listeners.removeAll { listener in
-            guard listener.0 == tapID || listener.0 == aggregateDeviceID else { return false }
-            var address = listener.1
-            AudioObjectRemovePropertyListenerBlock(listener.0, &address, controlQueue, listener.2)
-            return true
-        }
+        watcher.forget(tapID)
+        watcher.forget(aggregateDeviceID)
         if aggregateDeviceID != kAudioObjectUnknown {
             AudioDeviceStop(aggregateDeviceID, ioProcID)
             if let ioProcID { AudioDeviceDestroyIOProcID(aggregateDeviceID, ioProcID) }
@@ -187,14 +172,11 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         }
     }
 
-    private func listen(to objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) {
-        var address = globalAddress(selector)
-        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+    /// Runs on the control queue.
+    private func restartOnChange(of objectID: AudioObjectID, _ selector: AudioObjectPropertySelector) {
+        watcher.watch(objectID, selector) { [weak self] in
             self?.logger.notice("Audio device changed (property \(Int(selector)))")
             self?.recovery?.deviceChanged()
-        }
-        if AudioObjectAddPropertyListenerBlock(objectID, &address, controlQueue, block) == noErr {
-            listeners.append((objectID, address, block))
         }
     }
 

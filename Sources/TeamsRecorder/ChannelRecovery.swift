@@ -17,18 +17,25 @@ final class ChannelRecovery: @unchecked Sendable {
     private let channelName: String
     private let restart: () throws -> Void
     private let secondsWithoutAudio: () -> TimeInterval
+    private let onGiveUp: () -> Void
     private var pending: DispatchWorkItem?
     private var watchdog: DispatchSourceTimer?
     private var attempts = 0
     private var gaveUp = false
 
     /// `restart` and `secondsWithoutAudio` run on `queue`.
-    init(queue: DispatchQueue, logCategory: String, channelName: String, restart: @escaping () throws -> Void, secondsWithoutAudio: @escaping () -> TimeInterval) {
+    init(queue: DispatchQueue, logCategory: String, channelName: String, restart: @escaping () throws -> Void, secondsWithoutAudio: @escaping () -> TimeInterval, onGiveUp: @escaping () -> Void) {
         self.queue = queue
         self.logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: logCategory)
         self.channelName = channelName
         self.restart = restart
         self.secondsWithoutAudio = secondsWithoutAudio
+        self.onGiveUp = onGiveUp
+    }
+
+    /// The first start: the same as a restart, but at once. Returns when it was tried.
+    func startNow() {
+        queue.sync { attemptRestart() }
     }
 
     func startWatching() {
@@ -78,14 +85,15 @@ final class ChannelRecovery: @unchecked Sendable {
         attempts += 1
         do {
             try restart()
-            logger.notice("Continues after a restart (attempt \(self.attempts))")
+            logger.notice("Started (attempt \(self.attempts))")
             attempts = 0
         } catch {
-            logger.error("Restart attempt \(self.attempts) failed: \(error.localizedDescription, privacy: .public)")
+            logger.error("Start attempt \(self.attempts) failed: \(error.localizedDescription, privacy: .public)")
             if attempts < Self.maximumAttempts {
                 schedule(after: Self.retryDelay)
             } else {
                 gaveUp = true
+                onGiveUp()
                 let name = channelName
                 DispatchQueue.main.async {
                     Notifier.show(String(localized: "Opname onderbroken"), String(localized: "\(name) wordt niet meer opgenomen. Stop en start de app om verder op te nemen."))
