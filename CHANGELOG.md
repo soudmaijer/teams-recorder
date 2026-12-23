@@ -2,6 +2,11 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.17 (2026-12-23)
+
+- When the microphone delivers no audio with echo cancellation on, the app now records it without echo cancellation after about 4 seconds.
+- When you switch to a microphone that delivers no audio, the app now notices and starts it again. The previous microphone keeps recording until then.
+
 ## 0.9.16 (2026-12-23)
 
 - Fixed the cause of microphone restarts with echo cancellation on: the app also set the microphone as the speaker device. You could hear these restarts during a call.
