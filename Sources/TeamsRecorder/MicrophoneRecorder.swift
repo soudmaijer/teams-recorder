@@ -75,7 +75,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
 
     /// The one route to a running microphone, for the first start and every restart.
     private func startEngine() throws {
-        try switcher.start()
+        try switcher.start(afterSilence: file.secondsWithoutAudio > ChannelRecovery.stallSeconds)
         guard let engine = switcher.current else { return }
         onUpdate(.device(name: engine.device?.device.name ?? String(localized: "Microfoon"), sampleRate: engine.sampleRate))
     }
@@ -87,7 +87,7 @@ final class MicrophoneRecorder: @unchecked Sendable {
             onBuffer: { [weak self, file, muteFlag] buffer, source in
                 if muteFlag.isMuted { Self.silence(buffer) }
                 if case .tookOver = file.write(buffer, from: source) {
-                    self?.queue.async { self?.switcher.stopOutgoing() }
+                    self?.queue.async { self?.switcher.delivered(source: source) }
                 }
             },
             onConfigurationChange: { [weak self] source in

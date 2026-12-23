@@ -16,6 +16,9 @@ public final class EngineSwitcher<Engine: RecordingEngine> {
     private let wantsEchoCancellation: () -> Bool
     private let makeEngine: (_ echoCancellation: Bool) -> Engine
     public private(set) var current: Engine?
+    private var currentCancelsEcho = false
+    /// Whether the current engine delivered audio. macOS can start one that never does.
+    private var currentDelivered = false
     /// The source number of the newest engine; 0 before the first.
     public private(set) var source = 0
     /// Engines that keep recording until the new one delivers audio, so a switch leaves no gap.
@@ -30,12 +33,16 @@ public final class EngineSwitcher<Engine: RecordingEngine> {
 
     /// Starts a new engine and lets it take over. Echo cancellation never costs the recording: when the engine
     /// does not start with it, another one starts without. When that fails too, the old engine, if any, goes on.
-    public func start() throws {
+    ///
+    /// `afterSilence`: no audio came for too long. An engine with echo cancellation that never delivered any then
+    /// counts as one that did not start, and the next one goes without.
+    public func start(afterSilence: Bool = false) throws {
+        let echoCancellationIsSilent = afterSilence && current != nil && currentCancelsEcho && !currentDelivered
         if let current {
-            if current.isRunning { outgoing.append(current) } else { retire(current) }
+            if current.isRunning && currentDelivered { outgoing.append(current) } else { retire(current) }
             self.current = nil
         }
-        if wantsEchoCancellation(), (try? startEngine(echoCancellation: true)) != nil { return }
+        if wantsEchoCancellation(), !echoCancellationIsSilent, (try? startEngine(echoCancellation: true)) != nil { return }
         try startEngine(echoCancellation: false)
     }
 
@@ -45,14 +52,22 @@ public final class EngineSwitcher<Engine: RecordingEngine> {
         do {
             try engine.start(source: source)
             current = engine
+            currentCancelsEcho = echoCancellation
+            currentDelivered = false
         } catch {
             retire(engine)
             throw error
         }
     }
 
-    /// Call when the new engine delivered its first audio.
-    public func stopOutgoing() {
+    /// Call when an engine delivered its first audio: the ones before it can stop.
+    public func delivered(source: Int) {
+        guard source == self.source, current != nil else { return }
+        currentDelivered = true
+        stopOutgoing()
+    }
+
+    private func stopOutgoing() {
         outgoing.forEach(retire)
         outgoing = []
     }

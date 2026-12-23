@@ -76,9 +76,10 @@ struct EngineSwitcherTests {
     @Test func theOldEngineRecordsUntilTheNewOneDelivers() throws {
         let lab = Lab()
         try lab.switcher.start()
+        lab.switcher.delivered(source: 1)
         try lab.switcher.start()
         #expect(lab.made[0].isRunning)
-        lab.switcher.stopOutgoing()
+        lab.switcher.delivered(source: lab.switcher.source)
         #expect(!lab.made[0].isRunning)
         #expect(lab.made[1].isRunning)
     }
@@ -86,6 +87,7 @@ struct EngineSwitcherTests {
     @Test func theOldEngineGoesOnWhenNothingElseStarts() throws {
         let lab = Lab()
         try lab.switcher.start()
+        lab.switcher.delivered(source: 1)
         lab.echoFails = true
         lab.plainFails = true
         #expect(throws: FakeEngine.StartFailed.self) { try lab.switcher.start() }
@@ -94,7 +96,7 @@ struct EngineSwitcherTests {
         lab.plainFails = false
         try lab.switcher.start()
         #expect(lab.made[0].isRunning)
-        lab.switcher.stopOutgoing()
+        lab.switcher.delivered(source: lab.switcher.source)
         #expect(lab.made.filter(\.isRunning).count == 1)
     }
 
@@ -116,5 +118,58 @@ struct EngineSwitcherTests {
         #expect(stopped.count == lab.made.count)
         #expect(lab.made.filter(\.isRunning).isEmpty)
         #expect(lab.switcher.current == nil)
+    }
+
+    @Test func echoCancellationThatDeliversNothingIsLeftOut() throws {
+        let lab = Lab()
+        try lab.switcher.start()
+        try lab.switcher.start(afterSilence: true)
+        #expect(lab.made.map(\.echoCancellation) == [true, false])
+        #expect(lab.made.map(\.isRunning) == [false, true])
+    }
+
+    @Test func afterASwitchTheOldMicrophoneRecordsUntilTheOneWithoutEchoCancellationDelivers() throws {
+        let lab = Lab()
+        try lab.switcher.start()
+        lab.switcher.delivered(source: 1)
+        try lab.switcher.start()
+        try lab.switcher.start(afterSilence: true)
+        #expect(lab.made.map(\.echoCancellation) == [true, true, false])
+        #expect(lab.made.map(\.isRunning) == [true, false, true])
+        lab.switcher.delivered(source: 3)
+        #expect(lab.made.map(\.isRunning) == [false, false, true])
+    }
+
+    @Test func echoCancellationThatWorkedIsTriedAgainAfterSilence() throws {
+        let lab = Lab()
+        try lab.switcher.start()
+        lab.switcher.delivered(source: 1)
+        try lab.switcher.start(afterSilence: true)
+        #expect(lab.made.map(\.echoCancellation) == [true, true])
+    }
+
+    @Test func anotherDeviceBeforeTheFirstAudioKeepsEchoCancellation() throws {
+        let lab = Lab()
+        try lab.switcher.start()
+        try lab.switcher.start()
+        #expect(lab.made.map(\.echoCancellation) == [true, true])
+    }
+
+    @Test func anotherDeviceLaterGetsEchoCancellationAgain() throws {
+        let lab = Lab()
+        try lab.switcher.start()
+        try lab.switcher.start(afterSilence: true)
+        lab.switcher.delivered(source: 2)
+        try lab.switcher.start()
+        #expect(lab.made.map(\.echoCancellation) == [true, false, true])
+    }
+
+    @Test func aLateNoticeOfAReplacedEngineChangesNothing() throws {
+        let lab = Lab()
+        try lab.switcher.start()
+        try lab.switcher.start()
+        lab.switcher.delivered(source: 1)
+        try lab.switcher.start(afterSilence: true)
+        #expect(lab.made.map(\.echoCancellation) == [true, true, false])
     }
 }

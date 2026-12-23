@@ -10,7 +10,8 @@ final class ChannelRecovery: @unchecked Sendable {
     private static let settleDelay: TimeInterval = 0.5
     private static let retryDelay: TimeInterval = 1
     private static let maximumAttempts = 10
-    private static let stallSeconds: TimeInterval = 4
+    /// No audio for this long means the channel does not record.
+    static let stallSeconds: TimeInterval = 4
 
     private let queue: DispatchQueue
     private let logger: Logger

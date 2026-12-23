@@ -11,6 +11,7 @@ enum MicrophoneFormatCheck {
                     try check(channels: channels, sampleRate: sampleRate)
                 }
             }
+            try checkSilentReplacement()
             print("Audio format check passed")
             exit(0)
         } catch {
@@ -21,6 +22,25 @@ enum MicrophoneFormatCheck {
 
     /// The call started this long before the first audio: the file must begin with that much silence.
     private static let secondsLate = 1.0
+
+    /// A new microphone that delivers nothing must be noticed, also while the old one goes on.
+    private static func checkSilentReplacement() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("FormatCheck-\(UUID().uuidString).aac")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 1)!
+        let file = try ContinuousAudioFile(outputURL: url, format: format, startedAt: Date(), logCategory: "check", onLevel: { _ in })
+        defer { file.close() }
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 480)!
+        buffer.frameLength = 480
+        file.expect(source: 1)
+        file.write(buffer, from: 1)
+        file.expect(source: 2)
+        Thread.sleep(forTimeInterval: 0.2)
+        file.write(buffer, from: 1)
+        guard file.secondsWithoutAudio >= 0.2 else { throw Failure(message: "a silent new microphone goes unnoticed") }
+        file.write(buffer, from: 2)
+        guard file.secondsWithoutAudio < 0.1 else { throw Failure(message: "a new microphone that delivers counts as silent") }
+    }
 
     private struct Failure: Error { let message: String }
 

@@ -23,7 +23,8 @@ final class ContinuousAudioFile: @unchecked Sendable {
     private var lastBufferAt = Date()
     private var handover = SourceHandover()
 
-    /// How long ago the last audio arrived. A long time means the device stopped delivering.
+    /// How long ago the device in use delivered audio. A long time means it stopped, or never began. Audio of the
+    /// previous device, which goes on during a switch, does not count.
     var secondsWithoutAudio: TimeInterval {
         lock.withLock { Date().timeIntervalSince(lastBufferAt) }
     }
@@ -102,7 +103,7 @@ final class ContinuousAudioFile: @unchecked Sendable {
     /// Called with the lock held.
     private func writeLocked(_ original: AVAudioPCMBuffer) {
         guard let file, let buffer = FirstChannel.reduce(original) else { return }
-        lastBufferAt = Date()
+        if !handover.isWaiting { lastBufferAt = Date() }
         if missesTime {
             missesTime = false
             writeSilence(to: file, before: buffer)

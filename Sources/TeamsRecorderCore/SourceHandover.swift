@@ -14,13 +14,16 @@ public struct SourceHandover: Sendable {
 
     /// The next buffer of `source` takes over from the active source.
     public mutating func expect(_ source: Int) {
-        if active == nil { active = source } else { incoming = source }
+        incoming = source
     }
+
+    /// The newest source did not deliver yet, even when the one before it still does.
+    public var isWaiting: Bool { incoming != nil }
 
     public enum Decision: Equatable, Sendable {
         /// Write the buffer.
         case write
-        /// Write the buffer: this source took over, and the previous one can stop.
+        /// Write the buffer: the first of this source. The previous one, if any, can stop.
         case tookOver(previous: Int?)
         /// Drop the buffer: it comes from a source that was replaced, or not yet expected.
         case drop

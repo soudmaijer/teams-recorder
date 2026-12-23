@@ -31,7 +31,7 @@ Each part has one job. Put a change in the part that has that job, not where the
 |---|---|
 | `CallAudio` | The only entry point: starts and stops both tracks in order, off the main thread, with one start time |
 | `MicrophoneRecorder` | Decides when another microphone engine is needed |
-| `EngineSwitcher` (Core) | Makes, replaces and stops engines, and starts without echo cancellation when it fails with it. First start and restart are the same route |
+| `EngineSwitcher` (Core) | Makes, replaces and stops engines, and starts without echo cancellation when it fails, or stays silent, with it. First start and restart are the same route |
 | `MicrophoneEngine` | One engine on one device: everything macOS wants for the format, the tap and voice processing |
 | `TeamsAudioTapRecorder` | The Teams track |
 | `ChannelRecovery` | When to try again, and when to give up, for both tracks |
