@@ -27,7 +27,9 @@ paths:
 
 - Core Audio property reads and Accessibility tree walks run off the main actor. The 2 s poll reads on a detached task (`TeamsReading`), then handles the result on the main actor. `PollGate` skips a tick while the previous read still runs, so readings stay in order.
 - The window and tile reads in the poll run only when a recording waits for its meeting or title.
-- Exceptions on the main actor: `startRecording` (the audio tap needs the process IDs at once) and `recordCurrentCall` (one read after a click).
+- Audio devices are opened and closed in `CallAudio`, on its own queue: that takes seconds. Only quitting waits for it.
+- Exception on the main actor: `recordCurrentCall` (one read after a click).
+- `TeamsRecorder --check-responsiveness` (release build) measures how long the main thread is stuck per action in the meetings window.
 
 ## Shared code
 

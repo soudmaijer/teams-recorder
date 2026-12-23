@@ -41,18 +41,21 @@ final class FloatingRecorder {
     }
 
     /// Builds the panel; `FloatingRecorderCheck` uses this too, so the check opens the same window as the app.
-    static func makePanel(view: FloatingRecorderView, state: FloatingRecorderState, autosaveName: String?) -> (NSPanel, AnyCancellable) {
-        let panel = NSPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .fullSizeContentView, .borderless], backing: .buffered, defer: true)
+    static func makePanel(view: FloatingRecorderView, state: FloatingRecorderState, autosaveName: String?) -> (FloatingPanel, AnyCancellable) {
+        var wasCollapsed = false
+        let panel = FloatingPanel(contentRect: .zero, styleMask: [.nonactivatingPanel, .fullSizeContentView, .borderless], backing: .buffered, defer: true)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        panel.isMovableByWindowBackground = true
+        panel.onPress = { wasCollapsed = state.isCollapsed }
+        // Not after the click that folded it.
+        panel.onClick = { if wasCollapsed { state.isCollapsed = false } }
         panel.hidesOnDeactivate = false
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
         // The panel is sized by hand. Letting the hosting view resize the window on every
         // layout pass (sizingOptions) recursed until the stack ran out (crash in 0.9.11).
-        let host = NSHostingView(rootView: view)
+        let host = FirstClickHostingView(rootView: view)
         host.sizingOptions = []
         panel.contentView = host
         // With sizingOptions empty, host.fittingSize is zero: measure the view separately.
@@ -62,7 +65,12 @@ final class FloatingRecorder {
         if !(autosaveName.map { panel.setFrameUsingName($0) } ?? false), let screen = NSScreen.main {
             panel.setFrameTopLeftPoint(NSPoint(x: screen.visibleFrame.maxX - 300, y: screen.visibleFrame.maxY - 12))
         }
-        if let autosaveName { panel.setFrameAutosaveName(autosaveName) }
+        if let autosaveName {
+            panel.setFrameAutosaveName(autosaveName)
+            panel.onMoved = { [weak panel] in panel?.saveFrame(usingName: autosaveName) }
+        }
+        // The stored size can be of the other form (folded or not).
+        fit(panel, to: measure())
         let watch = state.$isCollapsed
             .dropFirst()
             .receive(on: DispatchQueue.main)
@@ -74,11 +82,68 @@ final class FloatingRecorder {
     }
 
     /// Resizes while keeping the top left corner in place, so the panel folds towards its corner.
+    /// Unfolded near an edge it would be partly off screen, so it moves inside.
     private static func fit(_ panel: NSPanel, to size: NSSize) {
         let topLeft = NSPoint(x: panel.frame.minX, y: panel.frame.maxY)
         panel.setContentSize(size)
-        panel.setFrameTopLeftPoint(topLeft)
+        var origin = NSPoint(x: topLeft.x, y: topLeft.y - panel.frame.height)
+        if let visible = (panel.screen ?? NSScreen.main)?.visibleFrame {
+            origin.x = max(visible.minX, min(origin.x, visible.maxX - panel.frame.width))
+            origin.y = max(visible.minY, min(origin.y, visible.maxY - panel.frame.height))
+        }
+        panel.setFrameOrigin(origin)
     }
+}
+
+/// Moves with a drag from anywhere, buttons included, and reports a click. SwiftUI's gestures and macOS's own
+/// background dragging do not work reliably in a panel that never becomes the active window.
+final class FloatingPanel: NSPanel {
+    var onPress: (() -> Void)?
+    var onClick: (() -> Void)?
+    var onMoved: (() -> Void)?
+    /// Where in the panel the button went down, in panel coordinates.
+    private var pressed: NSPoint?
+    private var isDragging = false
+    /// Less than this is a click with an unsteady hand.
+    private static let dragDistance: CGFloat = 4
+
+    override func sendEvent(_ event: NSEvent) {
+        switch event.type {
+        case .leftMouseDown:
+            pressed = event.locationInWindow
+            isDragging = false
+            onPress?()
+            super.sendEvent(event)
+        case .leftMouseDragged:
+            guard let pressed else { return super.sendEvent(event) }
+            let distance = NSPoint(x: event.locationInWindow.x - pressed.x, y: event.locationInWindow.y - pressed.y)
+            guard isDragging || hypot(distance.x, distance.y) >= Self.dragDistance else { return }
+            isDragging = true
+            setFrameOrigin(NSPoint(x: frame.origin.x + distance.x, y: frame.origin.y + distance.y))
+        case .leftMouseUp:
+            let wasDragging = isDragging, wasPressed = pressed != nil
+            pressed = nil
+            isDragging = false
+            if wasDragging {
+                // Released outside the panel as far as a pressed button knows: a drag from Stop must not stop.
+                if let outside = NSEvent.mouseEvent(with: .leftMouseUp, location: NSPoint(x: -10_000, y: -10_000), modifierFlags: [],
+                                                    timestamp: event.timestamp, windowNumber: windowNumber, context: nil,
+                                                    eventNumber: event.eventNumber, clickCount: 1, pressure: 0) { super.sendEvent(outside) }
+                onMoved?()
+            } else {
+                super.sendEvent(event)
+                if wasPressed { onClick?() }
+            }
+        default:
+            super.sendEvent(event)
+        }
+    }
+}
+
+/// Reacts to the first click, though the panel is never the active window.
+private final class FirstClickHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override var mouseDownCanMoveWindow: Bool { false }
 }
 
 /// View state lives in an ObservableObject: the Command Line Tools lack the SwiftUI macro plugin that `@State` needs.
@@ -121,7 +186,9 @@ struct FloatingRecorderView: View {
             MiniMeter(level: channels.microphone.level, isMuted: channels.microphone.teamsMute == .muted)
         }
         .contentShape(Rectangle())
-        .onTapGesture { state.isCollapsed = false }
+        // A click is handled by the panel (`FloatingPanel`); this is for VoiceOver.
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { state.isCollapsed = false }
         .help("Uitklappen")
     }
 

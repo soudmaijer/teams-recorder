@@ -21,6 +21,9 @@ struct TeamsRecorderApp: App {
         if CommandLine.arguments.contains("--check-audio-formats") {
             MicrophoneFormatCheck.run()
         }
+        if CommandLine.arguments.contains("--check-responsiveness") {
+            ResponsivenessCheck.run()
+        }
         if CommandLine.arguments.contains("--check-floating") {
             FloatingRecorderCheck.run()
         }
@@ -59,8 +62,13 @@ struct TeamsRecorderApp: App {
         MenuBarExtra {
             MenuContent(controller: controller, updater: updater, transcription: transcription, summaries: summaries)
         } label: {
-            Image(nsImage: MenuBarIcon.image(isRecording: controller.activeRecording != nil))
-                .modifier(RecordingsWindowOpener())
+            HStack {
+                Image(nsImage: MenuBarIcon.image(isRecording: controller.activeRecording != nil))
+                if let text = RunningJobs.menuBarText(RunningJobs.list(transcriptions: transcription.status, summaries: summaries.status, at: Date())) {
+                    Text(text)
+                }
+            }
+            .modifier(RecordingsWindowOpener())
         }
 
         Window("Opnames", id: "recordings") {

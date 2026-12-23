@@ -18,6 +18,8 @@ public struct RunningJob: Hashable, Sendable {
     public let kind: Kind
     public let startedAt: Date
     public let progress: String
+    /// 0 to 1, nil when not known.
+    public let fraction: Double?
 }
 
 public enum RunningJobs {
@@ -29,10 +31,19 @@ public enum RunningJobs {
             + jobs(summaries, kind: .summary, startedAt: \.startedAt, at: now)
     }
 
+    /// Next to the icon in the menu bar: "Transcriptie 45%", with "+1" when another job runs or waits. Nil without jobs.
+    /// Short, because macOS hides menu bar items that do not fit beside the notch.
+    public static func menuBarText(_ jobs: [RunningJob]) -> String? {
+        // Waiting jobs have no fraction, so a job that is under way goes first.
+        guard let shown = jobs.first(where: { $0.fraction != nil }) ?? jobs.first else { return nil }
+        let progress = shown.fraction.map { " \(Int(($0 * 100).rounded()))%" } ?? "…"
+        return shown.kind.label + progress + (jobs.count > 1 ? " +\(jobs.count - 1)" : "")
+    }
+
     private static func jobs<Progress>(_ status: [String: JobStatus<Progress>], kind: RunningJob.Kind,
                                        startedAt: KeyPath<Progress, Date>, at now: Date) -> [RunningJob] {
         status.compactMap { id, status in
-            status.progress.map { RunningJob(recordingID: id, kind: kind, startedAt: $0[keyPath: startedAt], progress: $0.text(at: now)) }
+            status.progress.map { RunningJob(recordingID: id, kind: kind, startedAt: $0[keyPath: startedAt], progress: $0.text(at: now), fraction: $0.fraction) }
         }
         .sorted { ($0.startedAt, $0.recordingID) < ($1.startedAt, $1.recordingID) }
     }

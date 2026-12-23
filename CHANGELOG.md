@@ -2,6 +2,12 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.15 (2026-12-23)
+
+- De menubalk toont naast het icoon welke taak loopt, zoals "Transcriptie 45%".
+- Fix: de app reageerde seconden niet bij het starten en stoppen van een opname.
+- Fix: de ingeklapte zwevende recorder klapt weer uit met een klik, en je kunt hem overal vastpakken om te verplaatsen.
+
 ## 0.9.14 (2026-12-23)
 
 - Fix: de microfoon werd niet opgenomen als echo-onderdrukking aan stond. macOS levert dan meer dan 2 kanalen, en daar kon de app geen bestand voor maken.
