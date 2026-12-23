@@ -35,7 +35,7 @@ final class FloatingRecorder {
 
     private func makePanel() -> NSPanel {
         let view = FloatingRecorderView(controller: controller, channels: controller.channels, state: state)
-        let (panel, watch) = Self.makePanel(view: view, state: state, autosaveName: "FloatingRecorder")
+        let (panel, watch) = Self.makePanel(view: view, state: state, autosaveName: "FloatingRecorderPosition")
         collapseWatch = watch
         return panel
     }
@@ -108,7 +108,9 @@ struct FloatingRecorderView: View {
             if state.isCollapsed { collapsed } else { expanded }
         }
         .padding(10)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 10))
+        // The window colour of the chosen theme, not a see-through material that takes on what is behind it.
+        .background(Color(nsColor: .windowBackgroundColor), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color(nsColor: .separatorColor)))
         .fixedSize()
     }
 
@@ -156,8 +158,9 @@ private struct FloatingChannelRow: View {
             Image(systemName: state.teamsMute == .muted ? "mic.slash" : systemImage)
                 .foregroundStyle(state.teamsMute == .muted ? .orange : .secondary)
                 .frame(width: 16)
-            Text(state.deviceName ?? String(localized: "Wacht op audio…"))
+            Text(state.deviceLabel)
                 .font(.caption)
+                .foregroundStyle(state.hasFailed ? .red : .primary)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .frame(width: 120, alignment: .leading)

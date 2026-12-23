@@ -22,6 +22,7 @@ struct RecordingDetailView: View {
     @StateObject private var linkSheet = SheetFlag()
 
     @StateObject private var titleEditor: TitleEditor
+    @FocusState private var isTitleFocused: Bool
     @StateObject private var audio: AudioFiles
     /// The tab stays the same when you open another meeting.
     @AppStorage("detailTab") private var selectedTab = DetailTab.details
@@ -134,7 +135,11 @@ struct RecordingDetailView: View {
             TextField("Teams-call", text: $titleEditor.title)
                 .textFieldStyle(.plain)
                 .font(.largeTitle.bold())
-                .onSubmit { onRename(titleEditor.title) }
+                .focused($isTitleFocused)
+                .onSubmit(saveTitle)
+                .onChange(of: isTitleFocused) { _, isFocused in if !isFocused { saveTitle() } }
+                // Also when you go to another meeting while typing.
+                .onDisappear(perform: saveTitle)
                 // Linking a calendar meeting can change the title.
                 .onChange(of: metadata.title) { _, title in titleEditor.title = title ?? "" }
             HStack(spacing: 16) {
@@ -145,6 +150,11 @@ struct RecordingDetailView: View {
             }
             .foregroundStyle(.secondary)
         }
+    }
+
+    private func saveTitle() {
+        guard titleEditor.title != metadata.title ?? "" else { return }
+        onRename(titleEditor.title)
     }
 
     private var timeRange: String {

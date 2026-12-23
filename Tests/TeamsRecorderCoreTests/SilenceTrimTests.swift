@@ -29,6 +29,11 @@ struct SilenceTrimTests {
         #expect(SilenceTrim.keptRange(spans: [nil, 10...50], duration: 60) == 9...51)
     }
 
+    @Test func aTrackThatStoppedEarlyDoesNotShortenTheOther() {
+        // The microphone stopped at 600 s; the others spoke until 3590 s.
+        #expect(SilenceTrim.keptRange(spans: [10...3590, 12...600], duration: 3600) == 9...3591)
+    }
+
     @Test func doesNotRewriteForASmallTrim() {
         #expect(SilenceTrim.keptRange(spans: [0.5...59.5], duration: 60) == nil)
     }

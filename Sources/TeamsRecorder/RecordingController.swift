@@ -30,6 +30,13 @@ final class RecordingController: ObservableObject {
     private var tapRecorder: TeamsAudioTapRecorder?
     private var microphoneRecorder: MicrophoneRecorder?
     private var muteWatcher: TeamsMuteWatcher?
+    /// Failed starts in the running call. An audio device that is just changing often works a moment later.
+    private var failedStarts = 0
+    private static let maximumStarts = 5
+    private var trimsRunning = 0
+
+    /// A call runs or its audio is still being saved: the app must not restart for an update.
+    var isBusy: Bool { activeRecording != nil || isCallWithoutRecording || trimsRunning > 0 }
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "recording")
 
     /// `watchForCalls` is false only when rendering screenshots with demo data.
@@ -57,17 +64,18 @@ final class RecordingController: ObservableObject {
             report(AppError(area: .recording, title: String(localized: "Geen toegang tot de microfoon"),
                             fix: String(localized: "Alleen het Teams-geluid wordt opgenomen. Sta de microfoon toe in Systeeminstellingen › Privacy en beveiliging.")))
         }
-        if !(await calendar.requestAccess()) {
-            logger.warning("No calendar access, meetings get no subject or participants from the calendar")
-        }
         // No prompt for Accessibility here: macOS forgets it after each update, and asking at every start is a nuisance.
         // Settings shows the status and asks when you click the button.
         Notifier.requestPermission()
 
+        // Before the calendar prompt: a call must be recorded while that prompt waits for an answer.
         pollTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.poll() }
         }
         logger.info("Watching Teams for calls")
+        if !(await calendar.requestAccess()) {
+            logger.warning("No calendar access, meetings get no subject or participants from the calendar")
+        }
     }
 
     /// Reads every recording from disk. Use after launch or when the folder may have changed outside the app.
@@ -107,7 +115,8 @@ final class RecordingController: ObservableObject {
     }
 
     func rename(_ recording: Recording, to title: String) {
-        var renamed = recording
+        // The title field also saves when it disappears, which is after the recording was deleted.
+        guard var renamed = recordings.first(where: { $0.id == recording.id }) else { return }
         renamed.metadata.title = title.trimmingCharacters(in: .whitespaces)
         save(renamed)
         if activeRecording?.id == recording.id { activeRecording = renamed }
@@ -120,6 +129,7 @@ final class RecordingController: ObservableObject {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         changed.metadata.othersName = trimmed.isEmpty ? nil : trimmed
         save(changed)
+        if activeRecording?.id == recording.id { activeRecording = changed }
         updateList(with: changed)
     }
 
@@ -128,6 +138,7 @@ final class RecordingController: ObservableObject {
         var changed = recording
         changed.metadata.setSpeakerNames(names)
         save(changed)
+        if activeRecording?.id == recording.id { activeRecording = changed }
         updateList(with: changed)
     }
 
@@ -156,9 +167,19 @@ final class RecordingController: ObservableObject {
     private func handle(_ reading: TeamsReading) {
         let event = stateMachine.update(teamsUsesMicrophone: reading.usesMicrophone, at: reading.readAt)
         switch event {
-        case .callStarted: startRecording()
-        case .callEnded: stopRecording()
-        case nil: resolveMeetingOrFillTitle(reading)
+        case .callStarted:
+            failedStarts = 0
+            startRecording()
+        case .callEnded:
+            failedStarts = 0
+            stopRecording()
+        case nil:
+            if activeRecording == nil, stateMachine.isInCall, (1..<Self.maximumStarts).contains(failedStarts) {
+                logger.notice("Trying again to record the call")
+                startRecording()
+            } else {
+                resolveMeetingOrFillTitle(reading)
+            }
         }
         let callWithoutRecording = stateMachine.isInCall && activeRecording == nil
         // @Published fires on every assignment, so only assign a changed value.
@@ -181,13 +202,20 @@ final class RecordingController: ObservableObject {
             try tap.start(processObjectIDs: teamsProcesses.map(\.objectID), outputURL: recording.teamsAudioFile)
             tapRecorder = tap
 
+            // Before the microphone starts: its error must stay visible.
+            lastError = nil
             startMicrophone(outputURL: recording.microphoneAudioFile)
             activeRecording = recording
-            lastError = nil
+            failedStarts = 0
             updateList(with: recording)
             Notifier.show(String(localized: "Opname gestart"), recording.metadata.displayTitle)
         } catch {
             report(error, title: String(localized: "Opname starten mislukt"))
+            failedStarts += 1
+            if failedStarts == Self.maximumStarts {
+                Notifier.show(String(localized: "Opname starten mislukt"), String(localized: "Deze call wordt niet opgenomen."))
+            }
+            meetingResolution = nil
             tapRecorder?.stop()
             tapRecorder = nil
             // Do not leave the empty recording createRecording made behind in the list.
@@ -288,6 +316,8 @@ final class RecordingController: ObservableObject {
             muteWatcher = watcher
         } catch {
             report(error, title: String(localized: "Microfoon opnemen mislukt"))
+            channels.microphone.hasFailed = true
+            Notifier.show(String(localized: "Microfoon opnemen mislukt"), String(localized: "Alleen het Teams-geluid wordt opgenomen."))
         }
     }
 
@@ -361,13 +391,26 @@ final class RecordingController: ObservableObject {
         logger.info("Call ended, saved \(recording.id)")
         let audioFiles = recording.audioFiles
         let onSaved = onRecordingSaved
-        Task.detached(priority: .utility) {
-            AudioTrimmer.trim(audioFiles)
-            await MainActor.run { onSaved?(recording) }
+        let id = recording.id, saved = recording
+        trimsRunning += 1
+        Task {
+            await Task.detached(priority: .utility) { AudioTrimmer.trim(audioFiles) }.value
+            // Read again: it can have been renamed or linked while the audio was trimmed.
+            onSaved?(store.recording(withID: id) ?? saved)
+            trimsRunning -= 1
         }
         Notifier.show(String(localized: "Opname opgeslagen"), "\(recording.metadata.displayTitle) · \(RecordingFormat.duration(recording.metadata, isActive: false))")
         activeRecording = nil
         updateList(with: recording)
+    }
+
+    /// Closes the running recording when the app quits. Trimming and transcribing would not finish in time.
+    func finishBeforeQuit() {
+        guard var recording = activeRecording else { return }
+        stopAudio()
+        recording.metadata.endedAt = Date()
+        save(recording)
+        activeRecording = nil
     }
 
     private func save(_ recording: Recording) {

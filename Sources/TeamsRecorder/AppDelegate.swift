@@ -13,6 +13,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.async { RecordingsWindow.show() }
     }
 
+    /// Closes a running recording.
+    @MainActor static var beforeQuit: (() -> Void)?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        Self.beforeQuit?()
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         RecordingsWindow.show()
         return false

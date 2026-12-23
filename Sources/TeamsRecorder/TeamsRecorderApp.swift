@@ -18,6 +18,9 @@ struct TeamsRecorderApp: App {
         if let index = CommandLine.arguments.firstIndex(of: "--screenshots"), index + 1 < CommandLine.arguments.count {
             ScreenshotRenderer.run(outputDirectory: URL(fileURLWithPath: CommandLine.arguments[index + 1]))
         }
+        if CommandLine.arguments.contains("--check-audio-formats") {
+            MicrophoneFormatCheck.run()
+        }
         if CommandLine.arguments.contains("--check-floating") {
             FloatingRecorderCheck.run()
         }
@@ -28,8 +31,16 @@ struct TeamsRecorderApp: App {
         let graphAccount = GraphAccount()
         controller.outlookEvents = { [weak graphAccount] start in await graphAccount?.meetingEvents(aroundCallStart: start) ?? [] }
         controller.outlookEventsBetween = { [weak graphAccount] start, end in await graphAccount?.meetingEvents(from: start, to: end) ?? [] }
-        let updater = Updater(isRecording: { [weak controller] in controller?.activeRecording != nil })
+        let transcription = TranscriptionService(store: store, settings: settings, models: models)
+        let summaries = SummaryService(store: store, settings: settings, models: models)
+        // An update restarts the app, which would end these jobs.
+        let updater = Updater(isBusy: { [weak controller, weak transcription, weak summaries] in
+            controller?.isBusy == true
+                || transcription?.status.values.contains(where: \.isRunning) == true
+                || summaries?.status.values.contains(where: \.isRunning) == true
+        })
         updater.start()
+        AppDelegate.beforeQuit = { [weak controller] in controller?.finishBeforeQuit() }
         floatingRecorder = FloatingRecorder(controller: controller)
         _controller = StateObject(wrappedValue: controller)
         _updater = StateObject(wrappedValue: updater)
@@ -37,9 +48,8 @@ struct TeamsRecorderApp: App {
         _upcoming = StateObject(wrappedValue: UpcomingMeetingsStore(graphAccount: graphAccount))
         _settings = StateObject(wrappedValue: settings)
         _models = StateObject(wrappedValue: models)
-        let transcription = TranscriptionService(store: store, settings: settings, models: models)
-        let summaries = SummaryService(store: store, settings: settings, models: models)
         controller.onRecordingSaved = { [weak transcription] in transcription?.transcribeAutomatically($0) }
+        transcription.onSpeakersRenumbered = { [weak controller] in controller?.setSpeakerNames($0, to: $1) }
         transcription.onAutomaticTranscript = { [weak summaries] in summaries?.summarizeAutomatically($0) }
         _transcription = StateObject(wrappedValue: transcription)
         _summaries = StateObject(wrappedValue: summaries)

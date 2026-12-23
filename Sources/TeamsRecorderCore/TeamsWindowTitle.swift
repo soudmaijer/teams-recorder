@@ -11,10 +11,17 @@ public enum TeamsWindowTitle {
         "microsoft teams-vergadering", "microsoft teams meeting",
     ]
 
+    /// Screens of the main Teams window. What follows them is a chat or a file, such as "Chat | Sanne de Boer".
+    static let sections: Set<String> = [
+        "chat", "activiteit", "activity", "agenda", "calendar", "oproepen", "calls", "bestanden", "files",
+        "apps", "meldingen", "notifications",
+    ]
+
     /// The meeting title among the titles of the open Teams windows, if any.
     /// Teams adds suffixes like " | Microsoft Teams"; those are removed.
     public static func meetingTitle(from windowTitles: [String]) -> String? {
         windowTitles
+            .filter { !isSection($0) }
             .map(clean)
             .first { !genericTitles.contains($0.lowercased()) }
     }
@@ -22,6 +29,11 @@ public enum TeamsWindowTitle {
     /// Whether a title is a Teams screen rather than a meeting.
     static func isGeneric(_ title: String) -> Bool {
         genericTitles.contains(title.trimmingCharacters(in: .whitespaces).lowercased())
+    }
+
+    private static func isSection(_ title: String) -> Bool {
+        let first = title.components(separatedBy: " | ").first ?? ""
+        return sections.contains(first.trimmingCharacters(in: .whitespaces).lowercased())
     }
 
     static func clean(_ title: String) -> String {

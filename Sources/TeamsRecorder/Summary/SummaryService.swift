@@ -119,6 +119,11 @@ final class SummaryService: ObservableObject {
             status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "Maak eerst een transcript."))))
             return
         }
+        // A model asked to summarize nothing invents a meeting.
+        guard !transcript.segments.isEmpty else {
+            status[recording.id] = .failed(ErrorLog.shared.record(AppError(area: .summary, title: String(localized: "Het transcript is leeg: er is niets om samen te vatten."))))
+            return
+        }
         let configuration = settings.summary
         let managedModel = choice.isLocal ? LocalChatModel.named(choice.model) : nil
         let provider = settings.provider(id: choice.source)
@@ -143,7 +148,10 @@ final class SummaryService: ObservableObject {
             provider: provider
         )
 
-        Task {
+        // Built-in models share one llama-server, so their summaries wait for each other.
+        let previous = managedModel == nil ? nil : lastLocalSummary
+        let work = Task {
+            await previous?.value
             do {
                 logger.info("Summarizing \(recording.id, privacy: .public) with \(engine, privacy: .public)")
                 let markdown = try await summarize(request)
@@ -155,7 +163,11 @@ final class SummaryService: ObservableObject {
                 status[recording.id] = .failed(ErrorLog.shared.record(error, area: .summary))
             }
         }
+        if managedModel != nil { lastLocalSummary = work }
     }
+
+    /// The newest summary with a built-in model; the next one starts after it.
+    private var lastLocalSummary: Task<Void, Never>?
 
     /// Everything one summary needs, gathered before the work starts.
     private struct SummaryRequest {
@@ -208,6 +220,15 @@ final class SummaryService: ObservableObject {
 
         var client = ChatCompletionClient(baseURL: request.baseURL, model: request.model, apiKey: request.apiKey)
         if let provider = request.provider { client.provider = provider }
+        if let contextSize = await client.ollamaContextSize() {
+            logger.notice("Ollama runs \(request.model, privacy: .public) with a context of \(contextSize)")
+            switch OllamaContext.plan(transcriptTokens: ContextPlanner.estimatedTokens(transcript), contextSize: contextSize) {
+            case .whole: break
+            case .inParts(let partTokens): return try await summarizeInParts(request, client: client, partTokens: partTokens)
+            case .contextTooSmall:
+                throw ChatCompletionParser.Failure(message: String(localized: "De context van Ollama is te klein voor deze meeting (\(contextSize) tokens). Start Ollama met OLLAMA_CONTEXT_LENGTH=32768."))
+            }
+        }
         do {
             return try await complete(wholeMessages(request, transcript), with: client, for: request.recording.id)
         } catch ChatRequestError.contextTooLong {

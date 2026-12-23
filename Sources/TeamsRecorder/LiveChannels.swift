@@ -9,6 +9,14 @@ struct ChannelState: Equatable {
     var level: Float = 0
     /// The user's mute state in Teams. While muted, this channel records silence.
     var teamsMute = TeamsMuteState.unknown
+    /// The channel could not start: nothing of it is recorded.
+    var hasFailed = false
+
+    /// The device, or why there is none.
+    var deviceLabel: String {
+        if hasFailed { return String(localized: "Wordt niet opgenomen") }
+        return deviceName ?? String(localized: "Wacht op audio…")
+    }
 }
 
 /// A message from a recorder about its channel. Sent from audio threads.

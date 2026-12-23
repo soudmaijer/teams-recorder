@@ -2,6 +2,22 @@
 
 What changed in each version. The newest version is at the top.
 
+## 0.9.14 (2026-12-23)
+
+- Fix: de microfoon werd niet opgenomen als echo-onderdrukking aan stond. macOS levert dan meer dan 2 kanalen, en daar kon de app geen bestand voor maken.
+- Fix: een microfoon die niet start, geeft nu een melding en staat in rood in de zwevende recorder.
+- Fix: Teams-geluid dat pas na het begin van de call start, wordt nu ook opgenomen.
+- Fix: het wegknippen van stilte kortte het lange spoor in als het andere spoor eerder stopte.
+- Fix: een update wacht op lopende calls, transcripties en samenvattingen. Afsluiten tijdens een call rondt de opname af.
+- Fix: na unmuten in Teams valt nog maar ongeveer 0,1 seconde weg in plaats van een hele.
+- Fix: sprekernamen blijven bij de juiste persoon als je opnieuw transcribeert.
+- Fix: een door het model afgekapte samenvatting vervangt de oude niet meer. Een leeg transcript wordt niet samengevat.
+- Fix: een meetingtitel wordt ook zonder Enter bewaard.
+- Fix: geannuleerde en afgewezen afspraken tellen niet meer mee, en een chatnaam wordt geen titel meer.
+- Ollama: past een transcript niet in de context, dan vat de app het in delen samen.
+- De zwevende recorder volgt het licht/donker-thema en staat standaard rechtsboven.
+- install.sh wacht tot een lopende opname klaar is.
+
 ## 0.9.13 (2026-12-21)
 
 - Fix: de zwevende recorder was in 0.9.12 onzichtbaar (0 bij 0 punten). Het paneel meet zijn inhoud nu apart.

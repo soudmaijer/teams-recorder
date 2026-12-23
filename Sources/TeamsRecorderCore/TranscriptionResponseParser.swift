@@ -18,7 +18,8 @@ public enum TranscriptionResponseParser {
     }
 
     /// OpenAI-compatible `verbose_json`: `{"text": "...", "duration": s, "segments": [{"start": s, "end": s, "text": "..."}]}`.
-    /// Providers that return no segments yield one segment covering the whole chunk.
+    /// Providers that return no segments yield one segment at the start of the chunk, as long as its words take to say:
+    /// a segment over the whole chunk would count as mistimed and move to its end (`SegmentTiming`).
     public static func parseOpenAI(_ data: Data, chunkDuration: TimeInterval) throws -> [RawSegment] {
         struct Output: Decodable {
             struct Segment: Decodable { let start: Double; let end: Double; let text: String }
@@ -29,6 +30,8 @@ public enum TranscriptionResponseParser {
         if let segments = output.segments, !segments.isEmpty {
             return segments.map { RawSegment(start: $0.start, end: $0.end, text: $0.text) }
         }
-        return output.text.isEmpty ? [] : [RawSegment(start: 0, end: chunkDuration, text: output.text)]
+        guard !output.text.isEmpty else { return [] }
+        let words = Double(output.text.split(separator: " ").count)
+        return [RawSegment(start: 0, end: min(chunkDuration, max(1, words / SegmentTiming.wordsPerSecond)), text: output.text)]
     }
 }

@@ -1,3 +1,4 @@
+import AVFoundation
 import Combine
 import Foundation
 import OSLog
@@ -138,7 +139,8 @@ final class TranscriptionService: ObservableObject {
         while !queue.isEmpty {
             let next = queue.removeFirst()
             let saved = await transcribe(next.recording, language: next.language, choice: next.choice, speakerThreshold: next.speakerThreshold)
-            if saved && next.automatic { onAutomaticTranscript?(next.recording) }
+            // Read again: the title or the names can have changed while it was transcribed.
+            if saved && next.automatic { onAutomaticTranscript?(store.recording(withID: next.recording.id) ?? next.recording) }
         }
         isWorking = false
     }
@@ -154,6 +156,8 @@ final class TranscriptionService: ObservableObject {
                 TrackContext(audio: recording.teamsAudioFile, recording: recording, speaker: .others, startedAt: startedAt, workDirectory: workDirectory),
                 TrackContext(audio: recording.microphoneAudioFile, recording: recording, speaker: .me, startedAt: startedAt, workDirectory: workDirectory),
             ]
+            let available = tracks.filter { Self.hasAudio($0.audio) }
+            guard !available.isEmpty else { throw AudioMissing() }
             let results: [TrackResult]
             let engine: String
             if AutomaticEngine.isAutomatic(choice) {
@@ -187,7 +191,13 @@ final class TranscriptionService: ObservableObject {
                 createdAt: Date(),
                 tracks: usedTracks.isEmpty ? nil : usedTracks
             )
-            try store.saveTranscript(transcript, for: recording, names: speakerNames(for: recording, transcript: transcript))
+            // Audio deleted while this ran gives an empty track: keep the transcript there is.
+            guard available.allSatisfy({ Self.hasAudio($0.audio) }) else { throw AudioMissing() }
+            var latest = store.recording(withID: recording.id) ?? recording
+            let renumbered = renumberedNames(of: latest, for: transcript)
+            if let renumbered { latest.metadata.setSpeakerNames(renumbered) }
+            try store.saveTranscript(transcript, for: latest, names: speakerNames(for: latest, transcript: transcript))
+            if let renumbered { onSpeakersRenumbered?(latest, renumbered) }
             status[recording.id] = nil
             transcriptSaved(for: recording)
             logger.info("Transcript saved with \(transcript.segments.count) segments")
@@ -197,6 +207,17 @@ final class TranscriptionService: ObservableObject {
             status[recording.id] = .failed(ErrorLog.shared.record(error, area: .transcription))
             return false
         }
+    }
+
+    /// Saves the speaker names after a new transcript gave the speakers other numbers.
+    var onSpeakersRenumbered: ((Recording, [Int: String]) -> Void)?
+
+    /// The names under their new numbers, with an empty name for a number that loses its name. Nil without names.
+    private func renumberedNames(of recording: Recording, for transcript: Transcript) -> [Int: String]? {
+        let names = SpeakerNames.forMeeting(recording.metadata, myName: nil).numbered
+        guard !names.isEmpty, let old = store.loadTranscript(for: recording) else { return nil }
+        return names.mapValues { _ in "" }
+            .merging(SpeakerNames.carriedOver(names, from: old, to: transcript)) { _, carried in carried }
     }
 
     /// Your lines that the microphone picked up from the speakers, found by comparing the loudness of
@@ -218,6 +239,17 @@ final class TranscriptionService: ObservableObject {
             ErrorLog.shared.record(error, area: .transcription)
             return segments
         }
+    }
+
+    private struct AudioMissing: LocalizedError, UserMessage {
+        var userMessage: String? { String(localized: "De audio van deze meeting ontbreekt of is leeg.") }
+        var errorDescription: String? { userMessage }
+    }
+
+    /// False for a missing file, and for one without audio, such as from a microphone that never started.
+    private static func hasAudio(_ url: URL) -> Bool {
+        guard let file = try? AVAudioFile(forReading: url) else { return false }
+        return file.length > 0
     }
 
     /// One track of a recording and where its temporary files go.
@@ -247,7 +279,7 @@ final class TranscriptionService: ObservableObject {
 
     /// Picks Parakeet or whisper for one track: from the chosen language, or by detecting it first.
     private func transcribeAutomatically(_ track: TrackContext, language: TranscriptionLanguage, engines: AutomaticEngines) async throws -> TrackResult {
-        guard FileManager.default.fileExists(atPath: track.audio.path) else { return TrackResult(segments: [], track: nil) }
+        guard Self.hasAudio(track.audio) else { return TrackResult(segments: [], track: nil) }
         var plan = AutomaticEngine.plan(for: language)
         if plan == nil {
             status[track.recording.id] = .running(TranscriptionProgress(phase: .detectingLanguage, speaker: track.speaker, startedAt: track.startedAt))
@@ -294,7 +326,7 @@ final class TranscriptionService: ObservableObject {
     }
 
     private func transcribeTrack(_ track: TrackContext, with transcriber: Transcriber, language: String) async throws -> [RawSegment] {
-        guard FileManager.default.fileExists(atPath: track.audio.path) else { return [] }
+        guard Self.hasAudio(track.audio) else { return [] }
         let id = track.recording.id
         let speaker = track.speaker, startedAt = track.startedAt
         status[id] = .running(TranscriptionProgress(phase: .preparing, speaker: speaker, startedAt: startedAt))
@@ -325,6 +357,7 @@ final class TranscriptionService: ObservableObject {
         guard let provider = settings.provider(id: choice.source), let baseURL = URL(string: provider.baseURL) else {
             throw RemoteTranscriber.Failure(message: String(localized: "De provider van dit model bestaat niet meer. Kies een ander model."))
         }
-        return RemoteTranscriber(baseURL: baseURL, model: choice.model, apiKey: settings.apiKey(for: provider.id), converter: converter)
+        return RemoteTranscriber(baseURL: baseURL, model: choice.model, apiKey: settings.apiKey(for: provider.id),
+                                 extraHeaders: provider.authHeaders(apiKey: settings.apiKey(for: provider.id), model: choice.model), converter: converter)
     }
 }

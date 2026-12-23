@@ -16,7 +16,8 @@ enum AudioTrimmer {
             let readers = try existing.map { try AVAudioFile(forReading: $0) }
             guard !readers.isEmpty else { return }
             let spans = try readers.map { try soundSpan(of: $0) }
-            let duration = readers.map { Double($0.length) / $0.processingFormat.sampleRate }.min() ?? 0
+            // The longest track: a microphone that stopped halfway must not cost the rest of the Teams audio.
+            let duration = readers.map { Double($0.length) / $0.processingFormat.sampleRate }.max() ?? 0
             guard let kept = SilenceTrim.keptRange(spans: spans, duration: duration) else {
                 logger.notice("Nothing to trim")
                 return
@@ -44,7 +45,7 @@ enum AudioTrimmer {
             forWriting: copyURL, settings: aacSettings(for: format), commonFormat: .pcmFormatFloat32, interleaved: format.isInterleaved
         )
         let endFrame = min(reader.length, AVAudioFramePosition(range.upperBound * format.sampleRate))
-        reader.framePosition = AVAudioFramePosition(range.lowerBound * format.sampleRate)
+        reader.framePosition = min(reader.length, AVAudioFramePosition(range.lowerBound * format.sampleRate))
         let chunk: AVAudioFrameCount = 48_000
         guard let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: chunk) else { return copyURL }
         while reader.framePosition < endFrame {

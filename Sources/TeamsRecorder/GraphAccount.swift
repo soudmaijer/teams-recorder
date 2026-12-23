@@ -35,6 +35,8 @@ final class GraphAccount: NSObject, ObservableObject {
 
     private var list = GraphAccountList()
     private var session: ASWebAuthenticationSession?
+    /// Identifies the sign-in the window is open for; an answer to an older one is ignored.
+    private var embeddedState: String?
     private var loopback: LoopbackRedirectServer?
     private var signInTask: Task<Void, Never>?
 
@@ -134,8 +136,14 @@ final class GraphAccount: NSObject, ObservableObject {
 
     func cancelSignIn() {
         loopback?.cancel()
-        session?.cancel()
         signInTask?.cancel()
+        // Cancelling the window here does not always call its completion handler, so stop waiting for it.
+        if let session {
+            self.session = nil
+            embeddedState = nil
+            isBusy = false
+            session.cancel()
+        }
     }
 
     /// Authorization code with PKCE in the default browser, redirected to a listener on this Mac.
@@ -166,14 +174,18 @@ final class GraphAccount: NSObject, ObservableObject {
         }
         session.presentationContextProvider = self
         self.session = session
+        embeddedState = state
         if !session.start() {
             isBusy = false
+            self.session = nil
+            embeddedState = nil
             show(error: ErrorLog.shared.record(AppError(area: .calendar, title: String(localized: "Het aanmeldvenster kon niet worden geopend."))))
         }
     }
 
     private func finishEmbedded(config: GraphAuthConfig, pkce: PKCE, state: String, url: URL?, error: Error?) async {
-        defer { isBusy = false; session = nil }
+        guard embeddedState == state else { return }
+        defer { isBusy = false; session = nil; embeddedState = nil }
         if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
             return show(status: String(localized: "Aanmelden afgebroken."))
         }

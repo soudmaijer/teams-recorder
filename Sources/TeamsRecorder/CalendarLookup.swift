@@ -16,8 +16,12 @@ final class CalendarLookup {
             withStart: date.addingTimeInterval(-12 * 3600), end: date.addingTimeInterval(12 * 3600), calendars: nil
         )
         return store.events(matching: predicate)
-            .filter { !$0.isAllDay }
+            .filter { !$0.isAllDay && $0.status != .canceled && !Self.isDeclined($0) }
             .map(Self.meeting)
+    }
+
+    private static func isDeclined(_ event: EKEvent) -> Bool {
+        (event.attendees ?? []).contains { $0.isCurrentUser && $0.participantStatus == .declined }
     }
 
     private static func meeting(from event: EKEvent) -> CalendarMeeting {

@@ -29,8 +29,8 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
     }
 
     func start(processObjectIDs: [AudioObjectID], outputURL: URL) throws {
-        self.processObjectIDs = processObjectIDs
         try controlQueue.sync {
+            self.processObjectIDs = processObjectIDs
             let format = try startTap(outputURL: outputURL)
             logger.notice("Recording Teams audio in format \(format.description, privacy: .public)")
         }
@@ -45,6 +45,33 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
         recovery.startWatching()
         listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice)
         listen(to: AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultSystemOutputDevice)
+        listenForNewProcesses()
+    }
+
+    /// Teams can start the process that plays the call after the recording started. A tap keeps the
+    /// processes it was made with, so without a new tap that sound is recorded as silence.
+    private func listenForNewProcesses() {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var address = globalAddress(kAudioHardwarePropertyProcessObjectList)
+        let block: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+            guard let self, self.file != nil, self.hasNewProcesses() else { return }
+            self.logger.notice("Teams started another audio process")
+            self.recovery?.deviceChanged()
+        }
+        if AudioObjectAddPropertyListenerBlock(system, &address, controlQueue, block) == noErr {
+            listeners.append((system, address, block))
+        }
+        // A process can have started between the first tap and this listener.
+        controlQueue.async { [weak self] in
+            guard let self, self.file != nil, self.hasNewProcesses() else { return }
+            self.recovery?.deviceChanged()
+        }
+    }
+
+    /// Runs on the control queue.
+    private func hasNewProcesses() -> Bool {
+        guard let current = try? TeamsAudioProcesses.current() else { return false }
+        return !Set(current.map(\.objectID)).isSubset(of: processObjectIDs)
     }
 
     func stop() {
@@ -149,6 +176,7 @@ final class TeamsAudioTapRecorder: @unchecked Sendable {
     /// Runs on the control queue, through `ChannelRecovery`.
     private func restartOnNewDevice() throws {
         guard file != nil else { return }
+        if let current = try? TeamsAudioProcesses.current().map(\.objectID), !current.isEmpty { processObjectIDs = current }
         stopTap()
         do {
             try startTap()

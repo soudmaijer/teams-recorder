@@ -20,6 +20,16 @@ echo "Downloading $(basename "$url")…"
 curl -fsSL "$url" -o "$work/TeamsRecorder.dmg"
 hdiutil attach "$work/TeamsRecorder.dmg" -nobrowse -quiet -mountpoint "$work/mount"
 
+# Quitting ends a running recording, so wait for the call. The audio files grow while it records.
+is_recording() {
+    pgrep -x TeamsRecorder >/dev/null || return 1
+    [[ -n $(find "$HOME/Library/Application Support/TeamsRecorder/Recordings" -name '*.aac' -mtime -15s 2>/dev/null | head -1) ]]
+}
+if is_recording; then
+    echo "Teams Recorder is recording a call. Waiting until it ends (Ctrl-C to cancel)…"
+    while is_recording; do sleep 5; done
+fi
+
 osascript -e 'quit app "Teams Recorder"' 2>/dev/null || true
 rm -rf "$APP"
 ditto "$work/mount/Teams Recorder.app" "$APP"

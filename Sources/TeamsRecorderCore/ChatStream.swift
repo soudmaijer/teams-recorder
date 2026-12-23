@@ -7,6 +7,8 @@ public enum ChatStreamEvent: Equatable, Sendable {
     case content(String)
     case done
     case error(String)
+    /// The model stopped at its output limit: the answer is not complete.
+    case cutOff
 }
 
 public enum ChatStreamParser {
@@ -20,6 +22,7 @@ public enum ChatStreamParser {
             struct Choice: Decodable {
                 struct Delta: Decodable { let content: String? }
                 let delta: Delta?
+                let finish_reason: String?
             }
             struct Failure: Decodable { let message: String? }
             let choices: [Choice]?
@@ -33,6 +36,7 @@ public enum ChatStreamParser {
             let cache = progress.cache ?? 0
             return .promptProgress(processed: progress.processed + cache, total: progress.total + cache)
         }
+        if chunk.choices?.first?.finish_reason == "length" { return .cutOff }
         if let content = chunk.choices?.first?.delta?.content, !content.isEmpty { return .content(content) }
         return nil
     }

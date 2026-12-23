@@ -38,7 +38,7 @@ enum ScreenshotRenderer {
             }
             UserDefaults.standard.set(previousTab, forKey: "detailTab")
             try render(
-                SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries, graphAccount: GraphAccount(persistent: false)).transcriptionTab,
+                SettingsView(settings: settings, updater: Updater(isBusy: { false }), models: models, transcription: transcription, summaries: summaries, graphAccount: GraphAccount(persistent: false)).transcriptionTab,
                 size: CGSize(width: 600, height: 620),
                 to: outputDirectory.appendingPathComponent("settings.png")
             )
@@ -130,7 +130,7 @@ enum ScreenshotRenderer {
                                to: outputDirectory.appendingPathComponent("upcoming-detail.png"))
                 }
                 try render(
-                    SettingsView(settings: settings, updater: Updater(isRecording: { false }), models: models, transcription: transcription, summaries: summaries, graphAccount: GraphAccount(persistent: false)).summaryTab,
+                    SettingsView(settings: settings, updater: Updater(isBusy: { false }), models: models, transcription: transcription, summaries: summaries, graphAccount: GraphAccount(persistent: false)).summaryTab,
                     size: CGSize(width: 600, height: 700),
                     to: outputDirectory.appendingPathComponent("settings-summary.png")
                 )

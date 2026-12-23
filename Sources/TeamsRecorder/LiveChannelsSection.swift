@@ -48,7 +48,7 @@ private struct ChannelRow: View {
     }
 
     private var device: String {
-        guard let name = state.deviceName else { return String(localized: "Wacht op audio…") }
+        guard let name = state.deviceName else { return state.deviceLabel }
         guard let sampleRate = state.sampleRate else { return name }
         return "\(name) · \((sampleRate / 1000).formatted(.number.precision(.fractionLength(0...1)))) kHz"
     }

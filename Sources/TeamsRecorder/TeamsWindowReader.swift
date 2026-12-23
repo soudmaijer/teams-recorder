@@ -59,38 +59,48 @@ enum TeamsWindowReader {
     }
 
     /// The user's mute state in Teams: read from the mute button, with the own video tile as fallback.
-    static func muteState() -> TeamsMuteState {
-        TeamsMuteState.resolve(buttonLabel: microphoneButtonLabel(), tileLabels: tileLabels)
+    /// Also returns the button, so `muteState(of:)` can read it again without searching.
+    static func findMuteState() -> (state: TeamsMuteState, button: AXUIElement?) {
+        let button = microphoneButton()
+        return (TeamsMuteState.resolve(buttonLabel: button.map(label), tileLabels: tileLabels), button)
     }
 
-    /// The description of the mute button, found by its language independent DOM identifier.
-    private static func microphoneButtonLabel() -> String? {
+    /// The mute state from a button found before; nil when the button is gone or its text is not known.
+    static func muteState(of button: AXUIElement) -> TeamsMuteState? {
+        guard let muted = TeamsMuteLabels.muteState(fromButtonLabel: label(of: button)) else { return nil }
+        return muted ? .muted : .unmuted
+    }
+
+    private static func label(of button: AXUIElement) -> String {
+        var description: CFTypeRef?
+        AXUIElementCopyAttributeValue(button, kAXDescriptionAttribute as CFString, &description)
+        return description as? String ?? ""
+    }
+
+    /// The mute button, found by its language independent DOM identifier.
+    private static func microphoneButton() -> AXUIElement? {
         guard AXIsProcessTrusted(),
               let teams = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first
         else { return nil }
         var budget = 20_000
-        return findMicrophoneButtonLabel(in: AXUIElementCreateApplication(teams.processIdentifier), budget: &budget, depth: 0)
+        return findMicrophoneButton(in: AXUIElementCreateApplication(teams.processIdentifier), budget: &budget, depth: 0)
     }
 
     /// Walks the accessibility tree and stops at the first element with identifier "microphone-button".
-    private static func findMicrophoneButtonLabel(in element: AXUIElement, budget: inout Int, depth: Int) -> String? {
+    private static func findMicrophoneButton(in element: AXUIElement, budget: inout Int, depth: Int) -> AXUIElement? {
         guard budget > 0, depth < 60 else { return nil }
         budget -= 1
 
         var identifier: CFTypeRef?
         AXUIElementCopyAttributeValue(element, "AXDOMIdentifier" as CFString, &identifier)
-        if identifier as? String == "microphone-button" {
-            var description: CFTypeRef?
-            AXUIElementCopyAttributeValue(element, kAXDescriptionAttribute as CFString, &description)
-            return description as? String ?? ""
-        }
+        if identifier as? String == "microphone-button" { return element }
 
         var children: CFTypeRef?
         guard AXUIElementCopyAttributeValue(element, kAXChildrenAttribute as CFString, &children) == .success,
               let list = children as? [AXUIElement]
         else { return nil }
         for child in list {
-            if let label = findMicrophoneButtonLabel(in: child, budget: &budget, depth: depth + 1) { return label }
+            if let button = findMicrophoneButton(in: child, budget: &budget, depth: depth + 1) { return button }
         }
         return nil
     }

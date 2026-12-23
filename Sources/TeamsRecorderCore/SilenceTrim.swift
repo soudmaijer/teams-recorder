@@ -25,7 +25,7 @@ public enum SilenceTrim {
     /// The part to keep of tracks with these sound spans, or nil to keep everything.
     /// - Parameters:
     ///   - spans: the sound span of each track; nil for a silent track.
-    ///   - duration: the length of the shortest track.
+    ///   - duration: the length of the longest track; a shorter track is cut at its own end.
     public static func keptRange(spans: [ClosedRange<Double>?], duration: Double) -> ClosedRange<Double>? {
         let sounding = spans.compactMap { $0 }
         // A meeting without any sound is kept whole: nothing to go by.

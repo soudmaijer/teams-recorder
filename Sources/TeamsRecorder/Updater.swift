@@ -37,13 +37,14 @@ final class Updater: ObservableObject {
 
     let currentVersion = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
     private let preferences = UpdatePreferences()
-    private let isRecording: () -> Bool
+    private let isBusy: () -> Bool
     private var timer: Timer?
-    private var stagedApp: URL?
+    /// From the click or the check until the restart: one install at a time.
+    private var installRuns = false
     private let logger = Logger(subsystem: "nl.sourcelabs.teamsrecorder", category: "update")
 
-    init(isRecording: @escaping () -> Bool) {
-        self.isRecording = isRecording
+    init(isBusy: @escaping () -> Bool) {
+        self.isBusy = isBusy
         automaticallyUpdate = UpdatePreferences().automaticallyUpdate
     }
 
@@ -68,6 +69,8 @@ final class Updater: ObservableObject {
     }
 
     func check() async {
+        // An install shows its own status and already knows its version.
+        guard !installRuns else { return }
         status = .checking
         let previous = available
         do {
@@ -82,7 +85,7 @@ final class Updater: ObservableObject {
                 update.notes = await Self.remoteNotes(after: current, upTo: update.version)
                 available = update
             }
-            status = available == nil ? .upToDate : .idle
+            if !installRuns { status = available == nil ? .upToDate : .idle }
             lastChecked = Date()
             UserDefaults.standard.set(lastChecked, forKey: "lastUpdateCheck")
             if let available, available != previous {
@@ -113,9 +116,11 @@ final class Updater: ObservableObject {
         return Changelog.entries(Changelog.parse(text), after: from, upTo: current)
     }
 
-    /// Downloads, verifies and installs the available update, then restarts. Waits while a call is recorded.
+    /// Downloads, verifies and installs the available update, then restarts. Waits while a call runs or a recording is processed.
     func install() async {
-        guard let update = available else { return }
+        guard !installRuns, let update = available else { return }
+        installRuns = true
+        defer { installRuns = false }
         let version = update.version.description
         guard let installTarget = installTarget() else {
             fail(Self.updateError(String(localized: "Automatisch bijwerken kan hier niet"),
@@ -123,19 +128,16 @@ final class Updater: ObservableObject {
             return
         }
         do {
-            if stagedApp == nil {
-                status = .downloading(version)
-                stagedApp = try await download(update)
-            }
-            while isRecording() {
+            status = .downloading(version)
+            let staged = try await Self.download(update)
+            while isBusy() {
                 status = .waitingForCallToEnd(version)
                 try await Task.sleep(for: .seconds(15))
             }
-            try replace(installTarget, with: stagedApp!)
+            try replace(installTarget, with: staged)
             logger.notice("Installed update \(version, privacy: .public), restarting")
             AppRelaunch.relaunch(installTarget, inBackground: true)
         } catch {
-            stagedApp = nil
             fail(error, title: String(localized: "Bijwerken naar \(version) mislukt"))
         }
     }
@@ -146,7 +148,7 @@ final class Updater: ObservableObject {
         status = .failed(ErrorLog.shared.record(error, area: .update, fallbackTitle: title, log: !quietFailures))
     }
 
-    private static func updateError(_ title: String, fix: String? = nil, detail: String = "") -> AppError {
+    private nonisolated static func updateError(_ title: String, fix: String? = nil, detail: String = "") -> AppError {
         AppError(area: .update, title: title, fix: fix, detail: detail)
     }
 
@@ -159,7 +161,8 @@ final class Updater: ObservableObject {
         return app
     }
 
-    private func download(_ update: AvailableUpdate) async throws -> URL {
+    /// Not on the main thread: unpacking takes seconds, and a call may be running.
+    private nonisolated static func download(_ update: AvailableUpdate) async throws -> URL {
         let work = FileManager.default.temporaryDirectory.appending(path: "TeamsRecorderUpdate-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         let (downloaded, _) = try await URLSession.shared.download(from: update.dmgURL)
@@ -180,7 +183,7 @@ final class Updater: ObservableObject {
     }
 
     /// Refuses an app that does not meet the designated requirement of the running app (same certificate).
-    private func verifySignature(of app: URL) throws {
+    private nonisolated static func verifySignature(of app: URL) throws {
         var selfCode: SecCode?
         var requirement: SecRequirement?
         var staticSelf: SecStaticCode?
@@ -202,7 +205,7 @@ final class Updater: ObservableObject {
         _ = try FileManager.default.replaceItemAt(target, withItemAt: staged)
     }
 
-    private func run(_ tool: String, _ arguments: [String]) throws {
+    private nonisolated static func run(_ tool: String, _ arguments: [String]) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments

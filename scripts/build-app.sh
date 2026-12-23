@@ -14,7 +14,8 @@ BINARY="build/TeamsRecorder"
 mkdir -p build
 
 build_for() {
-    swift build -c release --triple "$1-apple-macosx15.0" >&2
+    # `set -e` does not work inside $(...): without this a failed build would ship the previous binary.
+    swift build -c release --triple "$1-apple-macosx15.0" >&2 || return 1
     echo "$(swift build -c release --triple "$1-apple-macosx15.0" --show-bin-path)/TeamsRecorder"
 }
 

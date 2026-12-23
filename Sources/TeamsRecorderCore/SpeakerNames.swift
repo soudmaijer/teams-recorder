@@ -64,6 +64,34 @@ public struct SpeakerNames: Equatable, Sendable {
     }
 }
 
+extension SpeakerNames {
+    /// The names for the speakers of a new transcript of the same audio. Each transcription numbers the speakers
+    /// again, so a name goes to the new speaker who talks most at the moments its old speaker did.
+    /// A name without such a speaker is left out: no name is better than the wrong one.
+    public static func carriedOver(_ names: [Int: String], from old: Transcript, to new: Transcript) -> [Int: String] {
+        struct Match { let old: Int; let new: Int; let seconds: TimeInterval }
+        var shared: [Int: [Int: TimeInterval]] = [:]
+        let newSegments = new.segments.filter { $0.otherSpeaker != nil }
+        for before in old.segments {
+            guard let oldNumber = before.otherSpeaker, names[oldNumber] != nil else { continue }
+            for after in newSegments {
+                guard let newNumber = after.otherSpeaker else { continue }
+                let seconds = min(before.end, after.end) - max(before.start, after.start)
+                if seconds > 0 { shared[oldNumber, default: [:]][newNumber, default: 0] += seconds }
+            }
+        }
+        let matches = shared.flatMap { old, others in others.map { Match(old: old, new: $0.key, seconds: $0.value) } }
+            .sorted { ($1.seconds, $0.old, $0.new) < ($0.seconds, $1.old, $1.new) }
+        var result: [Int: String] = [:]
+        var used: Set<Int> = []
+        for match in matches where !used.contains(match.old) && result[match.new] == nil {
+            result[match.new] = names[match.old]
+            used.insert(match.old)
+        }
+        return result
+    }
+}
+
 /// Someone who spoke in a meeting, and for how long.
 public struct SpeakerTime: Equatable, Sendable {
     public let name: String

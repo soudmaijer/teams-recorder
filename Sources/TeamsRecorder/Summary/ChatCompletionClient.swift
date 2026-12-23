@@ -14,6 +14,25 @@ struct ChatCompletionClient {
     /// llama-server reports how much of the prompt it has read; other servers may reject the unknown field.
     var reportsPromptProgress = false
 
+    /// The context size Ollama gives this model; nil for another server, or when Ollama does not tell.
+    /// Loads the model first (a request without a prompt): only a loaded model has a known size.
+    func ollamaContextSize() async -> Int? {
+        guard let server = OllamaContext.serverURL(forBaseURL: baseURL) else { return nil }
+        var load = URLRequest(url: server.appendingPathComponent("api/generate"))
+        load.httpMethod = "POST"
+        load.timeoutInterval = 600
+        load.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var running = URLRequest(url: server.appendingPathComponent("api/ps"))
+        for (name, value) in provider.authHeaders(apiKey: apiKey, model: model) {
+            load.setValue(value, forHTTPHeaderField: name)
+            running.setValue(value, forHTTPHeaderField: name)
+        }
+        load.httpBody = try? JSONEncoder().encode(["model": model])
+        guard (try? await URLSession.shared.data(for: load)) != nil,
+              let (data, _) = try? await URLSession.shared.data(for: running) else { return nil }
+        return OllamaContext.size(of: model, inRunningModels: data)
+    }
+
     /// Streams the answer and calls `onEvent` for prompt progress and each piece of text. Returns the whole answer.
     func complete(_ messages: [ChatMessage], onEvent: @MainActor (ChatStreamEvent) -> Void = { _ in }) async throws -> String {
         struct Body: Encodable {
@@ -38,7 +57,7 @@ struct ChatCompletionClient {
         guard (200..<300).contains(status) else {
             var body = ""
             for try await line in bytes.lines where body.count < 1000 { body += line }
-            logger.error("Chat API returned HTTP \(status): \(body, privacy: .public)")
+            logger.error("Chat API returned HTTP \(status): \(body, privacy: .private)")
             throw ChatRequestError(status: status, body: body)
         }
 
@@ -50,8 +69,11 @@ struct ChatCompletionClient {
             case .content(let text): answer += text
             case .done: break
             case .error(let message):
-                logger.error("Chat API error in stream: \(message, privacy: .public)")
+                logger.error("Chat API error in stream: \(message, privacy: .private)")
                 throw ChatRequestError(status: 400, body: message)
+            case .cutOff:
+                logger.error("The model stopped at its output limit after \(answer.count) characters")
+                throw ChatCompletionParser.Failure(message: String(localized: "Het model stopte halverwege: het antwoord is te lang voor dit model. Kies een ander model."))
             case .promptProgress: break
             }
             await onEvent(event)

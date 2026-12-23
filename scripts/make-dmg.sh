@@ -8,6 +8,8 @@ VERSION="${1:?Usage: $0 <version>}"
 # Opens the real floating recorder panel with demo data; a release stops if it crashes or has no size.
 swift build -q
 .build/debug/TeamsRecorder --check-floating
+# Writes audio in every format a microphone can report, and reads it back.
+.build/debug/TeamsRecorder --check-audio-formats
 
 plutil -replace CFBundleShortVersionString -string "$VERSION" Resources/Info.plist
 # The same build number: the About panel then shows "0.9.5" instead of "0.9.5 (1)".

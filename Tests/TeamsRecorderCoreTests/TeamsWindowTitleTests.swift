@@ -16,6 +16,12 @@ struct TeamsWindowTitleTests {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Klantoverleg Acme"]) == "Klantoverleg Acme")
     }
 
+    @Test func aChatInTheMainWindowIsNotTheMeeting() {
+        let titles = ["Chat | Sanne de Boer | Microsoft Teams", "Sprint review | Microsoft Teams"]
+        #expect(TeamsWindowTitle.meetingTitle(from: titles) == "Sprint review")
+        #expect(TeamsWindowTitle.meetingTitle(from: ["Chat | Sanne de Boer | Microsoft Teams"]) == nil)
+    }
+
     @Test func skipsJoinScreen() {
         #expect(TeamsWindowTitle.meetingTitle(from: ["Deelnemen aan vergadering | Microsoft Teams"]) == nil)
         #expect(TeamsWindowTitle.meetingTitle(from: ["Join meeting | Microsoft Teams", "Klantoverleg"]) == "Klantoverleg")

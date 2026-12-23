@@ -516,3 +516,10 @@
 "Uitklappen" = "Uitklappen";
 "Inklappen" = "Inklappen";
 "Stop" = "Stop";
+"Wordt niet opgenomen" = "Wordt niet opgenomen";
+"Alleen het Teams-geluid wordt opgenomen." = "Alleen het Teams-geluid wordt opgenomen.";
+"De audio van deze meeting ontbreekt of is leeg." = "De audio van deze meeting ontbreekt of is leeg.";
+"Het transcript is leeg: er is niets om samen te vatten." = "Het transcript is leeg: er is niets om samen te vatten.";
+"Deze call wordt niet opgenomen." = "Deze call wordt niet opgenomen.";
+"Het model stopte halverwege: het antwoord is te lang voor dit model. Kies een ander model." = "Het model stopte halverwege: het antwoord is te lang voor dit model. Kies een ander model.";
+"De context van Ollama is te klein voor deze meeting (%lld tokens). Start Ollama met OLLAMA_CONTEXT_LENGTH=32768." = "De context van Ollama is te klein voor deze meeting (%lld tokens). Start Ollama met OLLAMA_CONTEXT_LENGTH=32768.";

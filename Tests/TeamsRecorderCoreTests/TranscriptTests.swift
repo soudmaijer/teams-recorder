@@ -56,10 +56,12 @@ struct TranscriptionResponseParserTests {
         #expect(segments[1].start == 1.2)
     }
 
-    @Test func fallsBackToWholeChunkWithoutSegments() throws {
+    @Test func withoutSegmentsTheTextStaysAtTheStartOfTheChunk() throws {
         let json = #"{"text":"Alles in een keer."}"#
         let segments = try TranscriptionResponseParser.parseOpenAI(Data(json.utf8), chunkDuration: 300)
-        #expect(segments == [RawSegment(start: 0, end: 300, text: "Alles in een keer.")])
+        #expect(segments == [RawSegment(start: 0, end: 1.6, text: "Alles in een keer.")])
+        let line = TranscriptSegment(speaker: .others, start: segments[0].start, end: segments[0].end, text: segments[0].text)
+        #expect(SegmentTiming.corrected([line]) == [line])
     }
 
     @Test func returnsNothingForEmptyText() throws {

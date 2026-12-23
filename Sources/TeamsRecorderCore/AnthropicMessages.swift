@@ -36,7 +36,7 @@ public enum AnthropicMessages {
         guard line.hasPrefix("data:") else { return nil }
         let payload = line.dropFirst(5).trimmingCharacters(in: .whitespaces)
         struct Event: Decodable {
-            struct Delta: Decodable { let type: String?; let text: String? }
+            struct Delta: Decodable { let type: String?; let text: String?; let stop_reason: String? }
             struct Failure: Decodable { let type: String?; let message: String? }
             let type: String
             let delta: Delta?
@@ -47,6 +47,8 @@ public enum AnthropicMessages {
         case "content_block_delta":
             guard event.delta?.type == "text_delta", let text = event.delta?.text, !text.isEmpty else { return nil }
             return .content(text)
+        case "message_delta":
+            return event.delta?.stop_reason == "max_tokens" ? .cutOff : nil
         case "message_stop":
             return .done
         case "error":

@@ -134,6 +134,8 @@ struct RemoteTranscriber: Transcriber {
     let baseURL: URL
     let model: String
     let apiKey: String
+    /// The key headers of the provider, such as `api-key` for a gateway.
+    let extraHeaders: [String: String]
     let converter: AudioConverter
 
     func transcribe(_ audio: URL, language: String, workDirectory: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> [RawSegment] {
@@ -156,6 +158,7 @@ struct RemoteTranscriber: Transcriber {
         request.httpMethod = "POST"
         request.timeoutInterval = 300
         request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        for (name, value) in extraHeaders { request.setValue(value, forHTTPHeaderField: name) }
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         request.httpBody = try MultipartBody.make(boundary: boundary, fields: fields, file: file, mimeType: "audio/mpeg")
 

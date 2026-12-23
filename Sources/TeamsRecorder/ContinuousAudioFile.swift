@@ -34,7 +34,7 @@ final class ContinuousAudioFile: @unchecked Sendable {
         guard let fileFormat = AVAudioFormat(
             commonFormat: .pcmFormatFloat32,
             sampleRate: Self.fileSampleRate,
-            channels: format.channelCount,
+            channels: FirstChannel.storedChannels(for: format.channelCount),
             interleaved: format.isInterleaved
         ) else {
             throw CoreAudioError(status: -1, operation: String(localized: "Lezen van tap-formaat"))
@@ -98,8 +98,8 @@ final class ContinuousAudioFile: @unchecked Sendable {
     }
 
     /// Called with the lock held.
-    private func writeLocked(_ buffer: AVAudioPCMBuffer) {
-        guard let file else { return }
+    private func writeLocked(_ original: AVAudioPCMBuffer) {
+        guard let file, let buffer = FirstChannel.reduce(original) else { return }
         lastBufferAt = Date()
         if buffer.format == file.processingFormat {
             converter = nil
